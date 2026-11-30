@@ -4901,6 +4901,12 @@
     </div>
 
     <div class="giq-modal-body">
+      <div class="watch-nav" id="watchNav" hidden>
+        <button type="button" class="btn-secondary" id="watchNavPrev" onclick="watchQueuePrev()">&larr; Previous</button>
+        <span id="watchNavCount" aria-live="polite"></span>
+        <label class="watch-nav-auto"><input type="checkbox" id="watchAutoNext" checked> Auto-play next clip</label>
+        <button type="button" class="btn-primary" id="watchNavNext" onclick="watchQueueNext(true)">Next clip &rarr;</button>
+      </div>
       <div id="watchModalStatus" class="empty-state">Loading clip…</div>
       <div class="watch-stage" id="watchStage">
         <video id="watchModalVideo" controls muted onvolumechange="if(!this.muted){this.muted=true}" style="display:none"></video>
@@ -8018,6 +8024,10 @@ function renderShotLogTable(){
     return;
   }
 
+  shotLogWatchIds = gameShotsList
+    .filter(s => s.game_video_id && s.clip_start_seconds !== null && s.clip_start_seconds !== undefined)
+    .map(s => s.shot_id ?? s.id);
+
   const releaseLabel = {
     extended:"Extended Possession",
     quick:"Quick Release",
@@ -8049,7 +8059,7 @@ function renderShotLogTable(){
       const fb = shotLogFeedback[String(shotId)];
       const fbNew = fb && fbIsNew(shotId);
       const fbFlag = fb
-        ? `<button type="button" class="fb-flag${fbNew ? " is-new" : ""}" onclick="watchShotClip(${arg})" title="Open the clip to see the feedback">${fbNew ? '<span class="fb-new">NEW</span> ' : ""}${fb.video ? "&#127909;" : fb.voice ? "&#127908;" : "&#128172;"} Coach feedback${fb.n > 1 ? " (" + fb.n + ")" : ""}</button>`
+        ? `<button type="button" class="fb-flag${fbNew ? " is-new" : ""}" onclick="watchShotLogClip(${arg})" title="Open the clip to see the feedback">${fbNew ? '<span class="fb-new">NEW</span> ' : ""}${fb.video ? "&#127909;" : fb.voice ? "&#127908;" : "&#128172;"} Coach feedback${fb.n > 1 ? " (" + fb.n + ")" : ""}</button>`
         : "";
 
       const editBtn =
@@ -8069,7 +8079,7 @@ function renderShotLogTable(){
         // enforces it.
         actionCell = `
           <div class="clip-actions">
-            <button type="button" class="watch-btn" onclick="watchShotClip(${arg})">▶ Watch</button>
+            <button type="button" class="watch-btn" onclick="watchShotLogClip(${arg})">▶ Watch</button>
             ${fbFlag}
             ${editBtn}
             ${
@@ -9416,19 +9426,66 @@ async function deleteShotClip(shotId, button){
 // Set while playing a list of clips back to back (Rebound Review).
 let watchQueue = null;
 
-function watchQueueNext(){
+// Open a clip from the shot log and line up the rest of the visible
+// clips behind it, in the order they're listed, so Next (or the end of
+// the clip) moves straight on to the next one.
+let shotLogWatchIds = [];
 
-  if(!watchQueue){ return; }
+function watchShotLogClip(shotId){
 
-  watchQueue.i++;
+  const ids = shotLogWatchIds.map(String);
+  const i = ids.indexOf(String(shotId));
 
-  if(watchQueue.i >= watchQueue.ids.length){
-    watchQueue = null;
-    showToast("That was the last clip.", "success");
+  if(i === -1 || ids.length < 2){
+    watchShotClip(shotId);
     return;
   }
 
-  showToast(`Clip ${watchQueue.i + 1} of ${watchQueue.ids.length}`, "success");
+  watchQueue = { ids: shotLogWatchIds.slice(), i };
+  watchShotClip(shotId, true);
+
+}
+
+function watchQueuePrev(){
+
+  if(!watchQueue || watchQueue.i <= 0){ return; }
+
+  watchQueue.i--;
+  watchShotClip(watchQueue.ids[watchQueue.i], true);
+
+}
+
+function watchNavUpdate(){
+
+  const nav = document.getElementById("watchNav");
+  if(!nav){ return; }
+
+  const q = watchQueue;
+  nav.hidden = !(q && q.ids.length > 1);
+  if(nav.hidden){ return; }
+
+  document.getElementById("watchNavCount").textContent =
+    `Clip ${q.i + 1} of ${q.ids.length}`;
+  document.getElementById("watchNavPrev").disabled = q.i <= 0;
+  document.getElementById("watchNavNext").disabled = q.i >= q.ids.length - 1;
+
+}
+
+function watchQueueNext(manual){
+
+  if(!watchQueue){ return; }
+
+  if(!manual){
+    const auto = document.getElementById("watchAutoNext");
+    if(auto && !auto.checked){ return; }
+  }
+
+  if(watchQueue.i >= watchQueue.ids.length - 1){
+    if(!manual){ showToast("That was the last clip.", "success"); }
+    return;
+  }
+
+  watchQueue.i++;
   watchShotClip(watchQueue.ids[watchQueue.i], true);
 
 }
@@ -9463,6 +9520,8 @@ async function watchShotClip(shotId, keepQueue, shotLike){
   statusEl.textContent = "Loading clip…";
 
   overlay.classList.add("open");
+
+  watchNavUpdate();
 
   watchAnnLoad(shot);
 
@@ -10712,6 +10771,7 @@ async function watchMarkSaveWatch(){
 function closeWatchModal(){
 
   watchQueue = null;
+  watchNavUpdate();
 
   watchAnnShot = null;
   watchAnnShown = null;

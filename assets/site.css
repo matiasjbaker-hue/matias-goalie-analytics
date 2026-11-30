@@ -5839,3 +5839,10 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .fb-flag.is-new{ border-color:#16a34a; background:rgba(22,163,74,.16); color:#15803d; }
 .fb-new{ background:#16a34a; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; letter-spacing:.04em; margin-right:2px; }
 :root[data-theme="dark"] .fb-flag.is-new{ color:#86efac; }
+
+/* Clip viewer: previous / next through the list */
+.watch-nav{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+.watch-nav[hidden]{ display:none; }
+.watch-nav button{ padding:8px 14px; }
+.watch-nav-auto{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+#watchNavCount{ font-size:14px; font-weight:600; }
