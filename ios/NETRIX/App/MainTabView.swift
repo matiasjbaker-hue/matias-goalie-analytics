@@ -210,9 +210,9 @@ extension View {
     func withAppDestinations() -> some View {
         navigationDestination(for: AppRoute.self) { route in
             switch route {
-            case .game(let m): GameSummaryView(metrics: m)
+            case .game(let m): GameDetailView(metrics: m)
             case .request(let v): AnalysisProgressView(video: v)
-            case .report(let m): GameReportView(metrics: m)
+            case .report(let m): GameDetailView(metrics: m)
             case .skills: SkillsOverTimeView()
             case .patterns: PatternsView()
             case .personalInfo: PersonalInfoView()

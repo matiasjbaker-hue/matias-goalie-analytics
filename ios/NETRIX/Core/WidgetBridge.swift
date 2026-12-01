@@ -22,7 +22,7 @@ enum WidgetBridge {
 
     /// Background refresh path: only game totals are fetched, so shot-based numbers keep their last value.
     static func publish(goalieId: String, games: [Game]) async {
-        let metrics = games.map { GameMetrics(game: $0, shots: [], rebound: nil) }
+        let metrics = games.map { GameMetrics(game: $0, shots: [], rebounds: []) }
             .sorted { ($0.game.date ?? .distantPast) > ($1.game.date ?? .distantPast) }
         var snap = WidgetSnapshot.load() ?? WidgetSnapshot(goalieName: "", seasonSvPct: nil, gsax: nil, gamesCount: 0,
                                                            recentSv: [], lastGame: nil, pending: nil, updatedAt: Date())

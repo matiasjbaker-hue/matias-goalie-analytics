@@ -35,6 +35,15 @@ extension KeyedDecodingContainer {
         if let d = try? decodeIfPresent(Double.self, forKey: key) { return String(d) }
         return nil
     }
+    /// Website shotBoolean(): true, 1, "1", "true", "yes", "y", "x".
+    func siteBool(_ key: Key) -> Bool {
+        if let b = try? decodeIfPresent(Bool.self, forKey: key) { return b }
+        if let d = try? decodeIfPresent(Double.self, forKey: key) { return d == 1 }
+        if let s = try? decodeIfPresent(String.self, forKey: key) {
+            return ["1", "true", "yes", "y", "x"].contains(s.trimmingCharacters(in: .whitespaces).lowercased())
+        }
+        return false
+    }
     func flexBool(_ key: Key) -> Bool? {
         if let b = try? decodeIfPresent(Bool.self, forKey: key) { return b }
         if let i = flexInt(key) { return i != 0 }
@@ -204,6 +213,8 @@ struct Game: Decodable, Identifiable, Hashable {
 }
 
 struct Shot: Decodable, Hashable {
+    let id: String?
+    let shotId: String?
     let gameId: String?
     let outcome: String?
     let xg: Double?
@@ -214,6 +225,23 @@ struct Shot: Decodable, Hashable {
     /// Where the shot sits in the game film, when it was tagged from video.
     let gameVideoId: String?
     let clipStart: Double?
+    let clipEnd: Double?
+    // Situation and location tags (website: shotBoolean, shotType, shotLocation, loc_x / loc_y)
+    let rush: Bool, screened: Bool, breakaway: Bool, crossIce: Bool, deflection: Bool, isReboundShot: Bool
+    let shotTypeRaw: String?
+    let location: String?
+    let locX: Double?, locY: Double?
+    let distance: Double
+    let releaseType: String?
+
+    var shotKey: String { shotId ?? id ?? "" }
+    var shotType: String { ShotRules.norm(shotTypeRaw) }
+    /// Website isHighDanger: within 12 ft, or a crease / slot / hashmark / dot location.
+    var isHighDangerByLocation: Bool {
+        if distance > 0 && distance <= 12 { return true }
+        let l = ShotRules.norm(location)
+        return l == "crease" || l == "dot" || l.contains("slot") || l.contains("hash") || l == "high danger"
+    }
 
     /// Website: isGoal() checks outcome, result, shot_result and event.
     var isGoal: Bool { goalFlag }
@@ -234,6 +262,19 @@ struct Shot: Decodable, Hashable {
         period = c.flexString(AnyKey("period"))
         gameVideoId = c.flexString(AnyKey("game_video_id"))
         clipStart = c.flexDouble(AnyKey("clip_start_seconds"))
+        clipEnd = c.flexDouble(AnyKey("clip_end_seconds"))
+        id = c.flexString(AnyKey("id"))
+        shotId = c.flexString(AnyKey("shot_id"))
+        func b(_ k: String) -> Bool { c.siteBool(AnyKey(k)) }
+        rush = b("rush"); screened = b("screened"); breakaway = b("breakaway")
+        crossIce = b("cross_ice"); deflection = b("deflection")
+        isReboundShot = b("rebound") || b("is_rebound") || b("rebound_shot")
+        shotTypeRaw = [c.flexString(AnyKey("shot_type")), c.flexString(AnyKey("type"))].compactMap { $0 }.first { !$0.isEmpty }
+        location = [c.flexString(AnyKey("location")), c.flexString(AnyKey("shot_location"))].compactMap { $0 }.first { !$0.isEmpty }
+        let lx = c.flexDouble(AnyKey("loc_x")), ly = c.flexDouble(AnyKey("loc_y"))
+        if let lx, let ly, lx.isFinite, ly.isFinite { locX = lx; locY = ly } else { locX = nil; locY = nil }
+        distance = [c.flexDouble(AnyKey("distance")), c.flexDouble(AnyKey("shot_distance"))].compactMap { $0 }.first { $0 != 0 } ?? 0
+        releaseType = c.flexString(AnyKey("release_type"))
     }
 }
 
@@ -262,6 +303,10 @@ struct ReboundControl: Decodable, Hashable {
     let good: Int
     let bad: Int
     let goalsFromRebounds: Int
+    let gloveCaught: Int, gloveRebound: Int, gloveGoal: Int
+    let blockerGood: Int, blockerBad: Int, blockerGoal: Int
+    let midsectionGood: Int, midsectionBad: Int, midsectionGoal: Int
+    let padStickGood: Int, padStickBad: Int, padStickGoal: Int
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -271,6 +316,10 @@ struct ReboundControl: Decodable, Hashable {
         good = n("glove_caught") + n("blocker_good") + n("midsection_good") + n("pad_stick_good")
         bad = n("glove_rebound") + n("blocker_bad") + n("midsection_bad") + n("pad_stick_bad")
         goalsFromRebounds = n("blocker_goal") + n("midsection_goal") + n("pad_stick_goal") + n("glove_goal")
+        gloveCaught = n("glove_caught"); gloveRebound = n("glove_rebound"); gloveGoal = n("glove_goal")
+        blockerGood = n("blocker_good"); blockerBad = n("blocker_bad"); blockerGoal = n("blocker_goal")
+        midsectionGood = n("midsection_good"); midsectionBad = n("midsection_bad"); midsectionGoal = n("midsection_goal")
+        padStickGood = n("pad_stick_good"); padStickBad = n("pad_stick_bad"); padStickGoal = n("pad_stick_goal")
     }
 }
 
@@ -308,6 +357,18 @@ struct GameVideo: Decodable, Identifiable, Hashable {
     let approvedAt: Date?
     let adminNote: String?
     let parentVideoId: String?
+    /// Raw review status (the website treats a missing value as approved for game film).
+    let reviewStatusRaw: String?
+    let storagePath: String?
+    let durationSeconds: Double?
+    let partOrder: Double?
+    /// Shot times the analyst published (period_marks._published.times), cut ranges and flagged moments.
+    let publishedTimes: [String: Double]
+    let cuts: [ClosedRange<Double>]
+    let flags: [(t: Double, note: String)]
+
+    static func == (l: GameVideo, r: GameVideo) -> Bool { l.id == r.id && l.reviewStatusRaw == r.reviewStatusRaw && l.gameId == r.gameId }
+    func hash(into h: inout Hasher) { h.combine(id) }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -321,8 +382,44 @@ struct GameVideo: Decodable, Identifiable, Hashable {
         approvedAt = DateParse.parse(c.flexString(AnyKey("approved_at")))
         adminNote = c.flexString(AnyKey("admin_note"))
         parentVideoId = c.flexString(AnyKey("parent_video_id"))
+        reviewStatusRaw = c.flexString(AnyKey("review_status"))
+        storagePath = c.flexString(AnyKey("storage_path"))
+        durationSeconds = c.flexDouble(AnyKey("duration_seconds"))
+        partOrder = c.flexDouble(AnyKey("part_order"))
+        let marks = try? c.decodeIfPresent(PeriodMarks.self, forKey: AnyKey("period_marks"))
+        publishedTimes = marks?.times ?? [:]
+        cuts = marks?.cuts ?? []
+        flags = marks?.flags ?? []
     }
 }
+
+/// The parts of game_videos.period_marks the film player uses.
+struct PeriodMarks: Decodable {
+    var times: [String: Double] = [:]
+    var cuts: [ClosedRange<Double>] = []
+    var flags: [(t: Double, note: String)] = []
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        if let pub = try? c.nestedContainer(keyedBy: AnyKey.self, forKey: AnyKey("_published")),
+           let t = try? pub.nestedContainer(keyedBy: AnyKey.self, forKey: AnyKey("times")) {
+            for k in t.allKeys { if let v = t.flexDouble(k), v.isFinite { times[k.stringValue] = v } }
+        }
+        if let raw = try? c.decodeIfPresent([[Double]].self, forKey: AnyKey("_cuts")) {
+            cuts = raw.compactMap { $0.count >= 2 && $0[1] > $0[0] ? $0[0]...$0[1] : nil }.sorted { $0.lowerBound < $1.lowerBound }
+        }
+        if var arr = try? c.nestedUnkeyedContainer(forKey: AnyKey("_flags")) {
+            while !arr.isAtEnd {
+                if let f = try? arr.nestedContainer(keyedBy: AnyKey.self), let t = f.flexDouble(AnyKey("t")) {
+                    flags.append((t, f.flexString(AnyKey("note")) ?? ""))
+                } else { _ = try? arr.decode(AnyDecodable.self) }
+            }
+            flags.sort { $0.t < $1.t }
+        }
+    }
+}
+
+/// Skips one value of any type in an unkeyed container.
+struct AnyDecodable: Decodable { init(from decoder: Decoder) throws {} }
 
 struct CoachNote: Decodable, Identifiable, Hashable {
     let id: FlexID

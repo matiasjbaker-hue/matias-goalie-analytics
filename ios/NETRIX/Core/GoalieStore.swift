@@ -50,6 +50,11 @@ enum GameStatus: String, CaseIterable, Identifiable {
 final class GoalieStore: ObservableObject {
     @Published private(set) var profile: Profile?
     @Published private(set) var games: [GameMetrics] = []
+    // Raw rows behind the game page (website: shots, periodStats, reboundControls, puckPlaying).
+    private(set) var shotsByGame: [String: [Shot]] = [:]
+    private(set) var periodsByGame: [String: [PeriodStatRow]] = [:]
+    private(set) var reboundsByGame: [String: [ReboundControl]] = [:]
+    private(set) var puckByGame: [String: [PuckRow]] = [:]
     @Published private(set) var requests: [GameVideo] = []
     @Published private(set) var notes: [CoachNote] = []
     @Published private(set) var access: GoalieAccess?
@@ -83,15 +88,20 @@ final class GoalieStore: ObservableObject {
                 query: "user_id=\(uid)&parent_video_id=is.null&select=*&order=created_at.desc")) ?? []
             async let notesQ: [CoachNote] = (try? await db.select("coach_notes", query: "goalie_id=\(uid)&select=*&order=created_at.desc")) ?? []
             async let accessQ: [GoalieAccess] = (try? await db.select("goalie_access", query: "user_id=\(uid)&select=*")) ?? []
+            async let periodsQ: [PeriodStatRow] = (try? await db.select("Period Stats", query: "user_id=\(uid)&select=*")) ?? []
+            async let puckQ: [PuckRow] = (try? await db.select("puck_playing", query: "user_id=\(uid)&select=*")) ?? []
 
             let (profiles, gameRows, shots, rebounds, videos, noteRows, accessRows) =
                 try await (profilesQ, gamesQ, shotsQ, reboundsQ, videosQ, notesQ, accessQ)
+            let (periodRows, puckRows) = await (periodsQ, puckQ)
 
-            let shotsByGame = Dictionary(grouping: shots, by: { $0.gameId ?? "" })
-            let reboundByGame = Dictionary(rebounds.map { ($0.gameId ?? "", $0) }, uniquingKeysWith: { a, _ in a })
+            shotsByGame = Dictionary(grouping: shots, by: { $0.gameId ?? "" })
+            reboundsByGame = Dictionary(grouping: rebounds, by: { $0.gameId ?? "" })
+            periodsByGame = Dictionary(grouping: periodRows, by: { $0.gameId ?? "" })
+            puckByGame = Dictionary(grouping: puckRows, by: { $0.gameId ?? "" })
             profile = profiles.first
             games = gameRows
-                .map { GameMetrics(game: $0, shots: shotsByGame[$0.id.value] ?? [], rebound: reboundByGame[$0.id.value]) }
+                .map { GameMetrics(game: $0, shots: shotsByGame[$0.id.value] ?? [], rebounds: reboundsByGame[$0.id.value] ?? []) }
                 .sorted { ($0.game.date ?? .distantPast) > ($1.game.date ?? .distantPast) }
             // Film whose game already exists is shown as that game; the rest are open requests.
             requests = videos.filter { $0.gameId == nil && $0.reviewStatus != .approved && ($0.status ?? "") != "clip" }
@@ -113,6 +123,7 @@ final class GoalieStore: ObservableObject {
 
     func reset() {
         profile = nil; games = []; requests = []; notes = []; access = nil; approvedFilms = []; lastChanges = []
+        shotsByGame = [:]; periodsByGame = [:]; reboundsByGame = [:]; puckByGame = [:]
         hasLoaded = false
     }
 
@@ -183,6 +194,18 @@ final class GoalieStore: ObservableObject {
         case .month: return seasonGames.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-30 * 86400) }
         case .week: return seasonGames.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-7 * 86400) }
         }
+    }
+
+    /// The website's full game report for one game.
+    func report(for m: GameMetrics) -> GameReport {
+        let id = m.game.id.value
+        return GameReport(metrics: m, shots: shotsByGame[id] ?? [], periods: periodsByGame[id] ?? [],
+                          rebounds: reboundsByGame[id] ?? [], puck: puckByGame[id] ?? [])
+    }
+
+    /// The selected season's games, oldest first (website: gameOverviewGames).
+    var chronologicalSeasonGames: [GameMetrics] {
+        seasonGames.sorted { ($0.game.date ?? .distantPast, Int($0.game.id.value) ?? 0) < ($1.game.date ?? .distantPast, Int($1.game.id.value) ?? 0) }
     }
 
     func note(for game: Game) -> CoachNote? {
@@ -268,14 +291,23 @@ extension GoalieStore {
             for k in 0..<r.0 {
                 let grade = ["A+", "A", "B", "C", "C", "B"][k % 6]
                 let xg = ["A+": 0.2, "A": 0.1, "B": 0.05, "C": 0.02][grade]!
-                shotJSON.append(#"{"game_id":\#(i + 1),"outcome":"\#(k < r.0 - r.1 ? "goal" : "save")","xg":\#(xg),"xg_grade":"\#(grade)","game_video_id":\#(500 + i),"clip_start_seconds":\#(k * 410 + 95),"period":"\#(k % 3 + 1)"}"#)
+                let lx = [-20.0, 4, 12, -8, 25, -30, 0, 18, -14, 30][k % 10], ly = [12.0, 8, 22, 30, 18, 50, 4, 9, 26, 20][k % 10]
+                let type = ["wrist", "snap", "slap", "backhand", "wrist", "deflection"][k % 6]
+                let strength = ["5v5", "5v5", "4v5", "5v4", "5v5"][k % 5]
+                shotJSON.append(#"{"id":\#(i * 100 + k),"game_id":\#(i + 1),"outcome":"\#(k < r.0 - r.1 ? "goal" : "save")","xg":\#(xg),"xg_grade":"\#(grade)","game_video_id":\#(500 + i),"clip_start_seconds":\#(k * 140 + 95),"period":"\#(k % 3 + 1)","loc_x":\#(lx),"loc_y":\#(ly),"shot_type":"\#(type)","strength":"\#(strength)","rush":\#(k % 4 == 0),"screened":\#(k % 5 == 0),"rebound":\#(k % 7 == 0),"release_type":"\#(k % 3 == 0 ? "one_timer" : "quick_release")"}"#)
             }
             shots += decode("[" + shotJSON.joined(separator: ",") + "]")
         }
         let games: [Game] = decode("[" + gameJSON.joined(separator: ",") + "]")
         let byGame = Dictionary(grouping: shots, by: { $0.gameId ?? "" })
-        let reb: [ReboundControl] = decode(#"[{"game_id":1,"blocker_good":5,"blocker_bad":2,"pad_stick_good":6,"pad_stick_bad":1}]"#)
-        self.games = games.map { GameMetrics(game: $0, shots: byGame[$0.id.value] ?? [], rebound: $0.id.value == "1" ? reb.first : nil) }
+        let reb: [ReboundControl] = decode(#"[{"game_id":1,"glove_caught":4,"glove_rebound":1,"blocker_good":5,"blocker_bad":2,"pad_stick_good":6,"pad_stick_bad":1,"pad_stick_goal":1}]"#)
+        let periods: [PeriodStatRow] = decode(#"[{"game_id":1,"period":"1","shots_against":9,"saves":9,"goals_against":0},{"game_id":1,"period":"2","shots_against":11,"saves":10,"goals_against":1},{"game_id":1,"period":"3","shots_against":8,"saves":7,"goals_against":1}]"#)
+        let puck: [PuckRow] = decode(#"[{"game_id":1,"rims_faced":6,"rims_stopped":5,"rims_faced_forehand_ice":4,"rims_stopped_forehand_ice":4,"rims_faced_backhand_ice":2,"rims_stopped_backhand_ice":1,"pass_attempts":7,"passes_completed":5,"pass_attempts_stretch":2,"passes_completed_stretch":1}]"#)
+        shotsByGame = byGame
+        reboundsByGame = Dictionary(grouping: reb, by: { $0.gameId ?? "" })
+        periodsByGame = Dictionary(grouping: periods, by: { $0.gameId ?? "" })
+        puckByGame = Dictionary(grouping: puck, by: { $0.gameId ?? "" })
+        self.games = games.map { GameMetrics(game: $0, shots: byGame[$0.id.value] ?? [], rebounds: reboundsByGame[$0.id.value] ?? []) }
         requests = decode(#"[{"id":99,"user_id":"sample","review_status":"in_review","created_at":"\#(ISO8601DateFormatter().string(from: Date()))","requested_game":{"date":"\#(Fmt.isoDay.string(from: Date()))","opponent":"Bay Storm","team_goals":2,"opponent_goals":1,"goalie_note":"Watch my post integration.","focus_areas":["Positioning"]}}]"#)
         notes = decode(#"[{"id":1,"text":"Strong lateral movement. Work on tracking the second-chance rebound earlier.","game_id":1,"created_at":"\#(ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7200)))"}]"#)
     }

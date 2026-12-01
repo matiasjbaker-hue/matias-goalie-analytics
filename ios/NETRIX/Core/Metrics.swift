@@ -58,7 +58,7 @@ struct GameMetrics: Hashable {
     /// Goals on tagged shots, by shot grade.
     func goals(grade: String) -> Int { gradeCounts[grade].map { $0.shots - $0.saves } ?? 0 }
 
-    init(game: Game, shots: [Shot], rebound: ReboundControl?) {
+    init(game: Game, shots: [Shot], rebounds: [ReboundControl]) {
         self.game = game
         let tagged = shots
         let taggedGoals = tagged.filter(\.isGoal).count
@@ -77,8 +77,9 @@ struct GameMetrics: Hashable {
         let hd = tagged.filter(\.isHighDanger)
         highDangerShots = hd.count
         highDangerSaves = hd.filter { !$0.isGoal }.count
-        reboundGood = rebound?.good ?? 0
-        reboundTracked = (rebound?.good ?? 0) + (rebound?.bad ?? 0)
+        // Every rebound row for the game counts (website: reboundGoodPctForRows).
+        reboundGood = rebounds.reduce(0) { $0 + $1.good }
+        reboundTracked = rebounds.reduce(0) { $0 + $1.good + $1.bad }
         var grades: [String: (Int, Int)] = [:]
         for s in tagged {
             let g = s.grade ?? "—"
