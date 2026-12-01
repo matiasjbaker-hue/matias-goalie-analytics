@@ -123,18 +123,65 @@ final class GoalieStore: ObservableObject {
         return all.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
     }
 
-    /// Games in the profile's current season (all games if seasons weren't recorded).
+    // MARK: Seasons (same rules as the website's season picker)
+
+    static let allSeasons = "__all__"
+    /// The season picked in the app; nil means "the newest season with games".
+    @Published var selectedSeason: String? = UserDefaults.standard.string(forKey: "selectedSeason") {
+        didSet { UserDefaults.standard.set(selectedSeason, forKey: "selectedSeason") }
+    }
+
+    static func normalizeSeason(_ v: String?) -> String {
+        let s = (v ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+            .replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
+            .split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return ["2026 preseason", "2026 pre season", "2026 pre season"].contains(s) ? "2026 preseason" : s
+    }
+
+    /// Newer seasons rank higher; a "2026-27" range outranks other labels from the same year.
+    static func seasonRank(_ v: String?) -> Int {
+        let raw = (v ?? "").lowercased()
+        let s = normalizeSeason(v)
+        let year = s.range(of: #"\d{4}"#, options: .regularExpression).flatMap { Int(s[$0]) } ?? 0
+        let pre = s.contains("preseason")
+        let range = raw.range(of: #"\d{4}\s*[-–/]\s*\d{2,4}"#, options: .regularExpression) != nil
+        return year * 10 + (pre ? 0 : 1) + (range && !pre ? 2 : 0)
+    }
+
+    /// Seasons this goalie has games in, newest first.
+    var seasons: [String] {
+        var seen: [String: String] = [:]
+        for g in games {
+            let key = Self.normalizeSeason(g.game.season)
+            if !key.isEmpty, seen[key] == nil { seen[key] = g.game.season!.trimmingCharacters(in: .whitespaces) }
+        }
+        return seen.sorted { (Self.seasonRank($1.key), $0.key) < (Self.seasonRank($0.key), $1.key) }.map(\.value)
+    }
+
+    /// The season the stats are showing.
+    var currentSeason: String? {
+        if selectedSeason == Self.allSeasons { return Self.allSeasons }
+        if let s = selectedSeason, games.contains(where: { Self.normalizeSeason($0.game.season) == Self.normalizeSeason(s) }) { return s }
+        return seasons.first
+    }
+
+    var seasonTitle: String {
+        guard let s = currentSeason else { return "All games" }
+        return s == Self.allSeasons ? "All games" : s
+    }
+
+    /// Games in the chosen season (all games when seasons weren't recorded or "All games" is picked).
     var seasonGames: [GameMetrics] {
-        guard let season = profile?.season?.trimmingCharacters(in: .whitespaces).lowercased(), !season.isEmpty else { return games }
-        let inSeason = games.filter { ($0.game.season ?? "").trimmingCharacters(in: .whitespaces).lowercased() == season }
-        return inSeason.isEmpty ? games : inSeason
+        guard let season = currentSeason, season != Self.allSeasons else { return games }
+        let key = Self.normalizeSeason(season)
+        return games.filter { Self.normalizeSeason($0.game.season) == key }
     }
 
     func games(in period: StatPeriod) -> [GameMetrics] {
         switch period {
         case .season: return seasonGames
-        case .month: return games.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-30 * 86400) }
-        case .week: return games.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-7 * 86400) }
+        case .month: return seasonGames.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-30 * 86400) }
+        case .week: return seasonGames.filter { ($0.game.date ?? .distantPast) > Date().addingTimeInterval(-7 * 86400) }
         }
     }
 
@@ -216,7 +263,7 @@ extension GoalieStore {
         var gameJSON: [String] = [], shots: [Shot] = []
         for (i, r) in rows.enumerated() {
             let d = Fmt.isoDay.string(from: Date().addingTimeInterval(Double(r.2) * 86400))
-            gameJSON.append(#"{"id":\#(i + 1),"date":"\#(d)","opponent":"\#(opps[i])","home_away":"\#(i % 2 == 0 ? "Home" : "Away")","team_goals":\#(3 + i % 2),"opponent goals":\#(r.0 - r.1),"shots_against":\#(r.0),"saves":\#(r.1),"goals_against":\#(r.0 - r.1),"minutes_played":60,"season":"2026-27"}"#)
+            gameJSON.append(#"{"id":\#(i + 1),"date":"\#(d)","opponent":"\#(opps[i])","home_away":"\#(i % 2 == 0 ? "Home" : "Away")","team_goals":\#(3 + i % 2),"opponent goals":\#(r.0 - r.1),"shots_against":\#(r.0),"saves":\#(r.1),"goals_against":\#(r.0 - r.1),"minutes_played":\#(i % 2 == 0 ? 34 : 60),"game_length":\#(i % 2 == 0 ? 34 : 60),"season":"\#(i < 5 ? "2026-27" : "2025-26")"}"#)
             var shotJSON: [String] = []
             for k in 0..<r.0 {
                 let grade = ["A+", "A", "B", "C", "C", "B"][k % 6]

@@ -189,7 +189,9 @@ struct Game: Decodable, Identifiable, Hashable {
         shotsAgainst = c.flexInt(AnyKey("shots_against"))
         saves = c.flexInt(AnyKey("saves"))
         goalsAgainst = c.flexInt(AnyKey("goals_against"))
-        minutesPlayed = c.flexDouble(AnyKey("minutes_played"))
+        // Same fallbacks as the website's gameMinutes(): minutes, minutes_played, goalie_minutes.
+        minutesPlayed = [c.flexDouble(AnyKey("minutes")), c.flexDouble(AnyKey("minutes_played")), c.flexDouble(AnyKey("goalie_minutes"))]
+            .compactMap { $0 }.first { $0 > 0 }
         gameLength = c.flexDouble(AnyKey("game_length"))
         season = c.flexString(AnyKey("season"))
         team = c.flexString(AnyKey("team"))

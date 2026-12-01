@@ -411,7 +411,7 @@ struct GameRow: View {
         HStack(spacing: NX.S.m) {
             FilmThumb()
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.title).font(.sora(15, .semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(entry.title).font(.sora(15, .semibold)).foregroundStyle(.white).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(subtitle).font(.nxCaption).foregroundStyle(NX.textMuted).lineLimit(1)
             }
             Spacer(minLength: 8)

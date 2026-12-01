@@ -49,11 +49,11 @@ struct HomeView: View {
         let sv = s.svPct
         return VStack(spacing: NX.S.l) {
             ZStack {
-                TickDial(fraction: sv.map { ($0 - 80) / 20 } ?? 0)
+                TickDial(fraction: svRingFraction(sv))
                     .frame(width: 250, height: 250)
                 VStack(spacing: 4) {
                     Text(Fmt.pct(sv)).font(.sora(64, .light)).foregroundStyle(.white).monospacedDigit()
-                    Text("Season save %").font(.nxBodyS).foregroundStyle(NX.textSecondary)
+                    Text("Save % · \(store.seasonTitle)").font(.nxBodyS).foregroundStyle(NX.textSecondary)
                     if let g = s.gsax {
                         HStack(spacing: 6) {
                             Image(systemName: g >= 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8))
@@ -127,7 +127,7 @@ struct HomeView: View {
         let last3 = SummaryMetrics(games: Array(store.seasonGames.prefix(3)))
         return VStack(alignment: .leading, spacing: NX.S.m) {
             HStack {
-                Text("This \(period == .season ? "season" : period.rawValue.lowercased())").font(.nxH3).foregroundStyle(.white)
+                Text(period == .season ? (store.currentSeason == GoalieStore.allSeasons ? "All games" : "This season") : "This \(period.rawValue.lowercased())").font(.nxH3).foregroundStyle(.white)
                 Spacer()
                 PillSegment(options: [StatPeriod.month, .season], selection: $period, title: { $0.rawValue }, height: 36)
                     .frame(width: 160)
@@ -222,6 +222,7 @@ struct HomeHeader: View {
                 Text(app.me?.fullName ?? "Welcome").font(.sora(17, .semibold)).foregroundStyle(.white).lineLimit(1)
             }
             Spacer()
+            SeasonPicker()
             if app.isCoach { GoaliePicker() }
             NavigationLink(value: AppRoute.inbox) {
                 Image(systemName: "bell")
@@ -237,6 +238,31 @@ struct HomeHeader: View {
             .accessibilityLabel(store.unreadCount > 0 ? "Notifications, \(store.unreadCount) new" : "Notifications")
         }
         .padding(.top, NX.S.s)
+    }
+}
+
+/// Switch the season every stat is computed from (same choices as the website's season menu).
+struct SeasonPicker: View {
+    @EnvironmentObject private var store: GoalieStore
+    var body: some View {
+        if store.seasons.count > 1 {
+            Menu {
+                Picker("Season", selection: Binding(get: { store.currentSeason ?? "" }, set: { store.selectedSeason = $0; Haptics.select() })) {
+                    ForEach(store.seasons, id: \.self) { Text($0).tag($0) }
+                    Text("All games").tag(GoalieStore.allSeasons)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(store.seasonTitle).font(.sora(12, .semibold)).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+                .overlay(Capsule().stroke(NX.borderSubtle))
+            }
+            .accessibilityLabel("Season: \(store.seasonTitle)")
+        }
     }
 }
 

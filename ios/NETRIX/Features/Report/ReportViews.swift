@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Ring fill for a save percentage: 80% (empty) to 100% (full), the range goalies live in.
-func svRingFraction(_ sv: Double?) -> Double { sv.map { ($0 - 80) / 20 } ?? 0 }
+/// Rings and bars fill to the real percentage (90.2% save percentage = 90.2% full), so they never mislead.
+func svRingFraction(_ sv: Double?) -> Double { sv.map { $0 / 100 } ?? 0 }
 
 // MARK: 06.05 Game summary
 
@@ -10,7 +11,8 @@ struct GameSummaryView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: GoalieStore
 
-    private var seasonAvg: SummaryMetrics { SummaryMetrics(games: store.seasonGames.filter { $0.game.id != metrics.game.id }) }
+    /// The season figures shown elsewhere in the app (this game included), so comparisons add up on screen.
+    private var seasonAvg: SummaryMetrics { SummaryMetrics(games: store.seasonGames) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +73,7 @@ private struct RingCard: View {
                 Text(metrics.gsax.map { Fmt.signed($0) } ?? "—").font(.sora(28, .bold)).foregroundStyle(.white)
                 if let sv = metrics.svPct, let avg = season.svPct, season.count > 0 {
                     let d = sv - avg
-                    Label("\(Fmt.signed(d)) pts vs your season", systemImage: d >= 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
+                    Label("\(Fmt.signed(d)) pts vs season avg \(Fmt.pct(avg))", systemImage: d >= 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
                         .font(.nxCaption).foregroundStyle(d >= 0 ? NX.success : NX.error)
                         .labelStyle(TightLabel())
                 }
@@ -251,6 +253,7 @@ struct SkillsOverTimeView: View {
     var body: some View {
         let games = store.games(in: period)
         let current = SummaryMetrics(games: Array(games.prefix(5)))
+        let shown = min(5, games.count)
         let previous = SummaryMetrics(games: Array(games.dropFirst(5).prefix(5)))
         let season = SummaryMetrics(games: store.seasonGames)
         VStack(spacing: 0) {
@@ -258,7 +261,7 @@ struct SkillsOverTimeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NX.S.l) {
                     Text("Skills over time").font(.nxH1).foregroundStyle(.white).padding(.top, NX.S.s)
-                    Text("Your last 5 games compared with the 5 before.").font(.nxBodyS).foregroundStyle(NX.textMuted)
+                    Text(games.count > 5 ? "Your last 5 games compared with the 5 before · \(store.seasonTitle)." : "Your last \(shown) game\(shown == 1 ? "" : "s") · \(store.seasonTitle).").font(.nxBodyS).foregroundStyle(NX.textMuted)
                     PillSegment(options: StatPeriod.allCases, selection: $period, title: { $0.rawValue })
                     if games.isEmpty {
                         EmptyStateCard(icon: "chart.bar", title: "No games in this period", message: "Pick a longer period to see your trends.")
@@ -286,7 +289,7 @@ struct SkillsOverTimeView: View {
                               positive: abs(cur - prev) < 0.05 ? nil : cur >= prev)
                 }
             }
-            MeterRow(title: "Last 5 games", valueText: Fmt.pct(cur, digits: digits), fraction: cur.map(frac) ?? 0)
+            MeterRow(title: "Last \(min(5, store.games(in: period).count)) games", valueText: Fmt.pct(cur, digits: digits), fraction: cur.map(frac) ?? 0)
             Text("Season \(Fmt.pct(season, digits: digits))\(prev != nil ? " · Previous 5 \(Fmt.pct(prev, digits: digits))" : "")")
                 .font(.nxCaption).foregroundStyle(NX.textMuted)
         }
@@ -304,7 +307,7 @@ struct PatternsView: View {
 
     /// Across the last 5 games: how often each number beat (or fell short of) the goalie's season average.
     private var patterns: (good: [Pattern], work: [Pattern]) {
-        let recent = Array(store.games.prefix(5))
+        let recent = Array(store.seasonGames.prefix(5))
         let season = SummaryMetrics(games: store.seasonGames)
         guard recent.count >= 3 else { return ([], []) }
         var good: [Pattern] = [], work: [Pattern] = []
@@ -330,7 +333,7 @@ struct PatternsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NX.S.m) {
                     Text("Recurring patterns").font(.nxH1).foregroundStyle(.white).padding(.top, NX.S.s)
-                    Text("Seen across your last \(min(5, store.games.count)) analysed games.").font(.nxBodyS).foregroundStyle(NX.textMuted)
+                    Text("Seen across your last \(min(5, store.seasonGames.count)) analysed games · \(store.seasonTitle).").font(.nxBodyS).foregroundStyle(NX.textMuted)
                     if p.good.isEmpty && p.work.isEmpty {
                         EmptyStateCard(icon: "chart.line.uptrend.xyaxis", title: "Not enough data yet",
                                        message: "Patterns unlock after 3 analysed games.")

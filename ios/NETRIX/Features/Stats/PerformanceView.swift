@@ -11,9 +11,13 @@ struct PerformanceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NX.S.l) {
+                HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Performance").font(.nxH1).foregroundStyle(.white)
                     Text("Your progress across analysed games.").font(.nxBodyS).foregroundStyle(NX.textMuted)
+                }
+                Spacer()
+                SeasonPicker().padding(.top, 6)
                 }
                 .padding(.top, NX.S.l)
                 if !store.hasLoaded && store.isLoading {
@@ -27,7 +31,7 @@ struct PerformanceView: View {
                     let games = store.games(in: period)
                     if games.isEmpty {
                         EmptyStateCard(icon: "calendar", title: "No games this \(period.rawValue.lowercased())",
-                                       message: "Switch to Season to see all your analysed games.")
+                                       message: "Switch to Season to see all your analysed games in \(store.seasonTitle).")
                     } else {
                         trendChart(games)
                         averages(games)

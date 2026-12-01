@@ -41,9 +41,16 @@ struct MainTabView: View {
                     NavigationStack(path: $profilePath) { ProfileView().withAppDestinations() }
                 }
             }
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 76 : 0) }
+            // Room for the floating bar, so the last card always scrolls fully clear of it.
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 84 : 0) }
 
             if atRoot {
+                // Content fades out behind the bar instead of colliding with it.
+                LinearGradient(colors: [NX.base.opacity(0), NX.base.opacity(0.92), NX.base], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
                 TabBar(tab: $tab, onPlus: { showSubmit = true })
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

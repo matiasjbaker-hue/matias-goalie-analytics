@@ -23,10 +23,13 @@ struct GameMetrics: Hashable {
     func hash(into h: inout Hasher) { h.combine(game.id) }
 
     var svPct: Double? { shotsAgainst > 0 ? Double(saves) / Double(shotsAgainst) * 100 : nil }
-    var gaa: Double? {
-        guard let minutes, minutes > 0 else { return nil }
-        return Double(goals) / (minutes / 60)
+    /// Minutes scaled to a 60-minute game (website: gameRateMinutes). A goalie in a league with
+    /// shorter periods (e.g. 10/12/12) isn't penalised on GAA or shots per 60.
+    var rateMinutes: Double {
+        let length = (game.gameLength ?? 0) > 0 ? game.gameLength! : 60
+        return (minutes ?? 60) * 60 / length
     }
+    var gaa: Double? { rateMinutes > 0 ? Double(goals) / rateMinutes * 60 : nil }
     /// Goals saved above expected: expected goals from tagged shots minus actual goals on them.
     var gsax: Double? {
         guard let xGA, taggedShots > 0 else { return nil }
@@ -52,7 +55,7 @@ struct GameMetrics: Hashable {
         shotsAgainst = sa
         goals = ga
         saves = game.saves ?? max(0, sa - ga)
-        minutes = game.minutesPlayed ?? game.gameLength
+        minutes = game.minutesPlayed
         taggedShots = tagged.count
         taggedGoalsCount = taggedGoals
         let xgs = tagged.compactMap(\.xg)
@@ -90,11 +93,10 @@ struct SummaryMetrics {
     var saves: Int { games.reduce(0) { $0 + $1.saves } }
     var goals: Int { games.reduce(0) { $0 + $1.goals } }
     var svPct: Double? { shotsAgainst > 0 ? Double(saves) / Double(shotsAgainst) * 100 : nil }
-    var gaa: Double? {
-        let mins = games.compactMap(\.minutes).reduce(0, +)
-        let goalsWithMinutes = games.filter { $0.minutes != nil }.reduce(0) { $0 + $1.goals }
-        return mins > 0 ? Double(goalsWithMinutes) / (mins / 60) : nil
-    }
+    /// Same as the website: total goals per 60 scaled minutes.
+    var rateMinutes: Double { games.reduce(0) { $0 + $1.rateMinutes } }
+    var gaa: Double? { count > 0 && rateMinutes > 0 ? Double(goals) / rateMinutes * 60 : nil }
+    var shotsPer60: Double? { count > 0 && rateMinutes > 0 ? Double(shotsAgainst) / rateMinutes * 60 : nil }
     var goalsPerGame: Double? { count > 0 ? Double(goals) / Double(count) : nil }
     var shotsPerGame: Double? { count > 0 ? Double(shotsAgainst) / Double(count) : nil }
     var savesPerGame: Double? { count > 0 ? Double(saves) / Double(count) : nil }

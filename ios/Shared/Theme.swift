@@ -127,6 +127,15 @@ struct NXBackground: View {
 extension View {
     func nxScreen(glow: Double = 1) -> some View {
         background(NXBackground(glow: glow))
+            // Scrolled content fades out under the status bar and Dynamic Island instead of running through it.
+            .overlay(alignment: .top) {
+                GeometryReader { geo in
+                    LinearGradient(colors: [NX.base, NX.base.opacity(0.85), NX.base.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: geo.safeAreaInsets.top + 10)
+                        .ignoresSafeArea(edges: .top)
+                }
+                .allowsHitTesting(false)
+            }
             .toolbar(.hidden, for: .navigationBar)
     }
 
