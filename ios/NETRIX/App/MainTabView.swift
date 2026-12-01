@@ -121,6 +121,11 @@ extension MainTabView {
         case "summary": if let g = store.games.first { homePath.append(AppRoute.game(g)) }
         case "skills": homePath.append(AppRoute.skills)
         case "patterns": homePath.append(AppRoute.patterns)
+        case "periods": tab = .stats; statsPath.append(AppRoute.periods)
+        case "situations": tab = .stats; statsPath.append(AppRoute.situations)
+        case "rebounds": tab = .stats; statsPath.append(AppRoute.rebounds)
+        case "puck": tab = .stats; statsPath.append(AppRoute.puck)
+        case "trends": tab = .stats; statsPath.append(AppRoute.skills)
         case "progress": if let v = store.requests.first { homePath.append(AppRoute.request(v)) }
         case "account": tab = .profile; profilePath.append(AppRoute.accountSettings)
         case "inbox": homePath.append(AppRoute.inbox)
@@ -202,6 +207,7 @@ enum AppRoute: Hashable {
     case report(GameMetrics)
     case skills
     case patterns
+    case periods, situations, rebounds, puck
     case personalInfo, athleteInfo, teamLevel, notifications, accountSettings, help
     case inbox
 }
@@ -213,7 +219,11 @@ extension View {
             case .game(let m): GameDetailView(metrics: m)
             case .request(let v): AnalysisProgressView(video: v)
             case .report(let m): GameDetailView(metrics: m)
-            case .skills: SkillsOverTimeView()
+            case .skills: SkillTrendsView()
+            case .periods: PeriodBreakdownView()
+            case .situations: ShotSituationsView()
+            case .rebounds: ReboundControlView()
+            case .puck: PuckPlayingView()
             case .patterns: PatternsView()
             case .personalInfo: PersonalInfoView()
             case .athleteInfo: AthleteInfoView()

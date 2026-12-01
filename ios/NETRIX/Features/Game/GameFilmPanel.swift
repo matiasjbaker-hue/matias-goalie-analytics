@@ -287,7 +287,7 @@ struct GameFilmPanel: View {
 /// Website goFilmSelect detail: the facts about one shot and where it came from.
 struct ShotDetailSheet: View {
     let shot: Shot
-    let t: Double
+    let t: Double?
     let onWatchClip: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -297,7 +297,7 @@ struct ShotDetailSheet: View {
                      (s.crossIce, "Royal road"), (s.deflection, "Deflection")].filter(\.0).map(\.1)
         let facts: [(String, String)] = [
             ("Result", s.isGoal ? "Goal" : "Save"),
-            ("Time in film", clock(t)),
+            ("Time in film", t.map(clock) ?? "—"),
             ("Period", s.period.map { $0.uppercased() == "OT" ? "OT" : "P\($0)" } ?? "—"),
             ("Strength", s.strength ?? "—"),
             ("Location", ShotRules.zoneDisplay(s).isEmpty ? "—" : ShotRules.zoneDisplay(s)),
@@ -309,7 +309,7 @@ struct ShotDetailSheet: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("Shot at \(clock(t))").font(.sora(20, .semibold)).foregroundStyle(.white)
+                    Text(t.map { "Shot at \(clock($0))" } ?? "Shot details").font(.sora(20, .semibold)).foregroundStyle(.white)
                     Spacer()
                     CircleIconButton(systemName: "xmark") { dismiss() }.accessibilityLabel("Close")
                 }

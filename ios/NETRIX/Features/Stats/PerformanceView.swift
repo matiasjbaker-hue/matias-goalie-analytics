@@ -36,10 +36,7 @@ struct PerformanceView: View {
                         trendChart(games)
                         averages(games)
                         comparison(games)
-                        HStack(spacing: NX.S.s) {
-                            NavigationLink(value: AppRoute.skills) { Text("Skills over time") }.buttonStyle(.nxSecondary)
-                            NavigationLink(value: AppRoute.patterns) { Text("Patterns") }.buttonStyle(.nxSecondary)
-                        }
+                        seasonSections
                     }
                 }
             }
@@ -47,6 +44,43 @@ struct PerformanceView: View {
         }
         .refreshable { await app.refreshStore() }
         .nxScreen()
+    }
+
+    /// The website's season tabs, one tap away.
+    private var seasonSections: some View {
+        let items: [(AppRoute, String, String, String)] = [
+            (.skills, "chart.line.uptrend.xyaxis", "Skill trends", "Recent form, baseline, peers, game factors"),
+            (.situations, "scope", "Shot situations", "Shot map, situations, passing lanes, strength"),
+            (.rebounds, "arrow.uturn.backward", "Rebound control", "By direction, with clips to review"),
+            (.periods, "clock", "Period breakdown", "Each period, with shot maps"),
+            (.puck, "hockey.puck", "Puck playing", "Rims and passes"),
+            (.patterns, "list.bullet.rectangle", "Recurring patterns", "What keeps showing up"),
+        ]
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Season breakdown").font(.fgSection).foregroundStyle(.white).padding(.top, 8)
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { i, it in
+                    NavigationLink(value: it.0) {
+                        HStack(spacing: 12) {
+                            Image(systemName: it.1).font(.system(size: 15, weight: .semibold)).foregroundStyle(NX.ice)
+                                .frame(width: 38, height: 38).background(Circle().fill(NX.ice.opacity(0.12)))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(it.2).font(.sora(15, .semibold)).foregroundStyle(.white)
+                                Text(it.3).font(.sora(12)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+                        }
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if i < items.count - 1 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(FGCardBackground())
+        }
     }
 
     private struct Point: Identifiable { let id: Int; let label: String; let sv: Double }

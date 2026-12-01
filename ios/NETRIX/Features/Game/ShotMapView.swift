@@ -6,7 +6,24 @@ import SwiftUI
 struct ShotMapView: View {
     let shots: [Shot]
     var showLabels = true
+    /// Draw passing lanes (website shotMapPassLinesMarkup): from where the pass came from to the shot.
+    var lanes = false
     var onTap: ((Shot) -> Void)? = nil
+
+    /// Website PASS_ORIGIN_ANCHORS: typical spot for each "pass from" zone, mirrored to the far side.
+    static let passAnchors: [String: (x: Double, y: Double, noSide: Bool)] = [
+        "behind_net": (9, -6, false), "corner": (35, 6, false), "below_goal_line": (24, -5, false),
+        "half_wall": (37, 22, false), "slot": (0, 14, true), "point": (26, 54, false),
+    ]
+    static let passLabels = ["behind_net": "Behind the net", "corner": "Corner", "below_goal_line": "Below goal line (wall)",
+                             "half_wall": "Half wall", "slot": "Slot / middle", "point": "Point", "other": "Other"]
+    static func passOrigin(_ s: Shot) -> (x: Double, y: Double)? {
+        guard let lx = s.locX else { return nil }
+        if let px = s.prePassX, let py = s.prePassY { return (px, py) }
+        guard let a = passAnchors[s.prePassLocation ?? ""] else { return nil }
+        let side: Double = a.noSide ? 1 : (lx > 0 ? -1 : 1)
+        return (a.x * side, a.y)
+    }
 
     // viewBox "-42.5 -1.5 85 77"
     private let vbX = -42.5, vbY = -1.5, vbW = 85.0, vbH = 77.0
@@ -49,6 +66,27 @@ struct ShotMapView: View {
                     ctx.stroke(net, with: .color(red), lineWidth: 0.4 * s)
                 }
                 if showLabels { labels(p, sy, s) }
+                if lanes {
+                    Canvas { ctx, _ in
+                        for shot in shots {
+                            guard let o = Self.passOrigin(shot), let lx = shot.locX, let ly = shot.locY else { continue }
+                            let col = shot.isGoal ? Color(hex: 0xB3261E) : Color(hex: 0x0F5C8A)
+                            let a = p(o.x, sy(o.y)), b = p(lx, sy(ly))
+                            let ang = atan2(b.y - a.y, b.x - a.x)
+                            let e = CGPoint(x: b.x - cos(ang) * 2.6 * s, y: b.y - sin(ang) * 2.6 * s)
+                            var line = Path(); line.move(to: a); line.addLine(to: e)
+                            ctx.stroke(line, with: .color(col.opacity(0.8)), style: StrokeStyle(lineWidth: 0.55 * s, dash: shot.isGoal ? [1.4 * s, 0.8 * s] : []))
+                            var head = Path()
+                            head.move(to: e)
+                            head.addLine(to: CGPoint(x: e.x + cos(ang + 2.7) * 1.6 * s, y: e.y + sin(ang + 2.7) * 1.6 * s))
+                            head.addLine(to: CGPoint(x: e.x + cos(ang - 2.7) * 1.6 * s, y: e.y + sin(ang - 2.7) * 1.6 * s))
+                            head.closeSubpath()
+                            ctx.fill(head, with: .color(col.opacity(0.8)))
+                            ctx.fill(Path(ellipseIn: CGRect(x: a.x - 0.9 * s, y: a.y - 0.9 * s, width: 1.8 * s, height: 1.8 * s)), with: .color(col.opacity(0.8)))
+                        }
+                    }
+                    .allowsHitTesting(false)
+                }
                 // shots: saves first so goals draw on top
                 let pinned = shots.filter { $0.locX != nil && $0.locY != nil }
                 ForEach(Array((pinned.filter { !$0.isGoal } + pinned.filter(\.isGoal)).enumerated()), id: \.offset) { _, shot in

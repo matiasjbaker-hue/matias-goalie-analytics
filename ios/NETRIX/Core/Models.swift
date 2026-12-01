@@ -233,6 +233,31 @@ struct Shot: Decodable, Hashable {
     let locX: Double?, locY: Double?
     let distance: Double
     let releaseType: String?
+    // Pass / possession context and rebound outcome tags
+    let oneTimerFlag: Bool, passLowToHigh: Bool, doubleRoyalRoad: Bool, tripleRoyalRoad: Bool, turnoverShot: Bool, drawShot: Bool
+    let prePassLocation: String?
+    let prePassX: Double?, prePassY: Double?
+    let reboundTag: String?
+    let possessionSeconds: Double?
+
+    /// Website isOneTimer: release_type one_timer, an old "one timer" shot type, or the one_timer flag.
+    var isOneTimer: Bool { releaseType == "one_timer" || shotType == "one timer" || oneTimerFlag }
+    /// Website releaseCategory: explicit tag first, else possession time against a 2 s threshold.
+    var releaseCategory: String {
+        if releaseType == "extended_possession" { return "extended" }
+        if ["one_timer", "catch_and_release", "quick_release"].contains(releaseType ?? "") { return "quick" }
+        if let d = possessionSeconds { return d > 2 ? "extended" : "quick" }
+        return "unknown"
+    }
+    /// Website reboundTagKind: good / bad / goal from the rebound outcome tag.
+    var reboundKind: String? {
+        guard let t = reboundTag, !t.isEmpty else { return nil }
+        if t.hasSuffix("_goal") { return "goal" }
+        if t == "glove_caught" || t.hasSuffix("_good") { return "good" }
+        if t == "glove_rebound" || t.hasSuffix("_bad") { return "bad" }
+        return nil
+    }
+    var reboundZone: String? { reboundTag.flatMap { t in ["glove", "blocker", "midsection", "pad_stick"].first { t.hasPrefix($0) } } }
 
     var shotKey: String { shotId ?? id ?? "" }
     var shotType: String { ShotRules.norm(shotTypeRaw) }
@@ -275,6 +300,14 @@ struct Shot: Decodable, Hashable {
         if let lx, let ly, lx.isFinite, ly.isFinite { locX = lx; locY = ly } else { locX = nil; locY = nil }
         distance = [c.flexDouble(AnyKey("distance")), c.flexDouble(AnyKey("shot_distance"))].compactMap { $0 }.first { $0 != 0 } ?? 0
         releaseType = c.flexString(AnyKey("release_type"))
+        oneTimerFlag = b("one_timer"); passLowToHigh = b("pass_low_to_high")
+        doubleRoyalRoad = b("double_royal_road"); tripleRoyalRoad = b("triple_royal_road")
+        turnoverShot = b("turnover_shot"); drawShot = b("draw_shot")
+        prePassLocation = c.flexString(AnyKey("pre_pass_location"))
+        let px = c.flexDouble(AnyKey("pre_pass_x")), py = c.flexDouble(AnyKey("pre_pass_y"))
+        if let px, let py, px.isFinite, py.isFinite { prePassX = px; prePassY = py } else { prePassX = nil; prePassY = nil }
+        reboundTag = c.flexString(AnyKey("rebound_tag"))
+        possessionSeconds = c.flexDouble(AnyKey("possession_duration_seconds"))
     }
 }
 

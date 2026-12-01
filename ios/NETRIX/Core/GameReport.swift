@@ -17,9 +17,10 @@ struct PeriodStatRow: Decodable, Hashable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         gameId = c.flexString(AnyKey("game_id"))
         period = c.flexString(AnyKey("period")) ?? c.flexString(AnyKey("period_number"))
-        shotsAgainst = c.flexInt(AnyKey("shots_against")) ?? 0
+        // Website renderPeriods: shots || shots_against || shots_faced, goals_against || goals || ga.
+        shotsAgainst = [c.flexInt(AnyKey("shots")), c.flexInt(AnyKey("shots_against")), c.flexInt(AnyKey("shots_faced"))].compactMap { $0 }.first { $0 != 0 } ?? 0
         saves = c.flexInt(AnyKey("saves")) ?? 0
-        goalsAgainst = c.flexInt(AnyKey("goals_against")) ?? 0
+        goalsAgainst = [c.flexInt(AnyKey("goals_against")), c.flexInt(AnyKey("goals")), c.flexInt(AnyKey("ga"))].compactMap { $0 }.first { $0 != 0 } ?? 0
     }
 }
 
@@ -287,9 +288,16 @@ struct GameReport {
         hdShots = hd.count
         hdSV = hd.isEmpty ? nil : Double(hd.count - hd.filter(\.isGoal).count) / Double(hd.count) * 100
 
-        // Per-period detail (website buildPeriodDetail; high danger here = A+ / A grade)
+        periodDetail = GameReport.periodDetail(shots)
+    }
+}
+
+
+extension GameReport {
+    /// Website buildPeriodDetail: per-period shots, xG, grades, strength (high danger here = A+ / A grade).
+    static func periodDetail(_ shots: [Shot]) -> [PeriodDetail] {
         func sv(_ l: [Shot]) -> Double? { l.isEmpty ? nil : Double(l.count - l.filter(\.isGoal).count) / Double(l.count) * 100 }
-        periodDetail = ["1", "2", "3", "OT"].compactMap { key in
+        return ["1", "2", "3", "OT"].compactMap { key in
             let list = shots.filter { ShotRules.periodKey($0.period) == key }
             guard !list.isEmpty else { return nil }
             let high = list.filter { $0.grade == "A+" || $0.grade == "A" }
@@ -300,6 +308,19 @@ struct GameReport {
                                 hdShots: high.count, hdSV: sv(high), pinned: list.filter { $0.locX != nil && $0.locY != nil }.count,
                                 even: (ev.count, sv(ev)), outnumbered: (pk.count, sv(pk)), advantage: (pp.count, sv(pp)))
         }
+    }
+}
+
+/// Shots / goals / SV% / xGA / GSAx for a list of shots (website subsetStats + strengthRowStats).
+struct SubsetStats {
+    let shots: Int, goals: Int
+    let xga: Double?
+    var sv: Double? { shots > 0 ? Double(shots - goals) / Double(shots) * 100 : nil }
+    var gsax: Double? { xga.map { $0 - Double(goals) } }
+    init(_ list: [Shot]) {
+        shots = list.count
+        goals = list.filter(\.isGoal).count
+        xga = list.isEmpty ? nil : list.reduce(0) { $0 + ($1.xg ?? 0) }
     }
 }
 

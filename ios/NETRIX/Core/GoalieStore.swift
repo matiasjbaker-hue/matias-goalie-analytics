@@ -203,6 +203,12 @@ final class GoalieStore: ObservableObject {
                           rebounds: reboundsByGame[id] ?? [], puck: puckByGame[id] ?? [])
     }
 
+    // Season-scoped raw rows (website: seasonShots, seasonReboundControls, seasonPuckPlaying, seasonPeriods)
+    var seasonShots: [Shot] { seasonGames.flatMap { shotsByGame[$0.game.id.value] ?? [] } }
+    var seasonRebounds: [ReboundControl] { seasonGames.flatMap { reboundsByGame[$0.game.id.value] ?? [] } }
+    var seasonPuck: [PuckRow] { seasonGames.flatMap { puckByGame[$0.game.id.value] ?? [] } }
+    var seasonPeriods: [PeriodStatRow] { seasonGames.flatMap { periodsByGame[$0.game.id.value] ?? [] } }
+
     /// The selected season's games, oldest first (website: gameOverviewGames).
     var chronologicalSeasonGames: [GameMetrics] {
         seasonGames.sorted { ($0.game.date ?? .distantPast, Int($0.game.id.value) ?? 0) < ($1.game.date ?? .distantPast, Int($1.game.id.value) ?? 0) }
