@@ -23,7 +23,7 @@ enum NX {
     static let cream = Color(hex: 0xF6F3EE)
 
     // Surfaces
-    static let base = Color(hex: 0x08090D)
+    static let base = Color(hex: 0x0B0E14)   // Figma page background
     static let raised = Color.white.opacity(0.045)
     static let overlay = Color.white.opacity(0.075)
     static let field = Color(hex: 0x05060A)
@@ -130,8 +130,10 @@ extension View {
             // Scrolled content fades out under the status bar and Dynamic Island instead of running through it.
             .overlay(alignment: .top) {
                 GeometryReader { geo in
-                    LinearGradient(colors: [NX.base, NX.base.opacity(0.85), NX.base.opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: geo.safeAreaInsets.top + 10)
+                    // Figma "Status scrim": 110pt, 90% → 55% at 45% → clear.
+                    LinearGradient(stops: [.init(color: NX.base.opacity(0.9), location: 0), .init(color: NX.base.opacity(0.55), location: 0.45),
+                                           .init(color: NX.base.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: max(geo.safeAreaInsets.top + 10, 60))
                         .ignoresSafeArea(edges: .top)
                 }
                 .allowsHitTesting(false)

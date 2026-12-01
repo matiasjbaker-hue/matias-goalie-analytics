@@ -263,7 +263,7 @@ extension GoalieStore {
         var gameJSON: [String] = [], shots: [Shot] = []
         for (i, r) in rows.enumerated() {
             let d = Fmt.isoDay.string(from: Date().addingTimeInterval(Double(r.2) * 86400))
-            gameJSON.append(#"{"id":\#(i + 1),"date":"\#(d)","opponent":"\#(opps[i])","home_away":"\#(i % 2 == 0 ? "Home" : "Away")","team_goals":\#(3 + i % 2),"opponent goals":\#(r.0 - r.1),"shots_against":\#(r.0),"saves":\#(r.1),"goals_against":\#(r.0 - r.1),"minutes_played":\#(i % 2 == 0 ? 34 : 60),"game_length":\#(i % 2 == 0 ? 34 : 60),"season":"\#(i < 5 ? "2026-27" : "2025-26")"}"#)
+            gameJSON.append(#"{"id":\#(i + 1),"date":"\#(d)","opponent":"\#(opps[i])","home_away":"\#(i % 2 == 0 ? "Home" : "Away")","team_goals":\#(3 + i % 2),"opponent goals":\#(r.0 - r.1),"shots_against":\#(r.0),"saves":\#(r.1),"goals_against":\#(r.0 - r.1),"minutes_played":\#(i % 2 == 0 ? 34 : 60),"game_length":\#(i % 2 == 0 ? 34 : 60),"season":"\#(i < 5 ? "2026-27" : "2025-26")","result":"\#(["W", "L", "W", "OTL", "W", "W", "L", "W"][i])"}"#)
             var shotJSON: [String] = []
             for k in 0..<r.0 {
                 let grade = ["A+", "A", "B", "C", "C", "B"][k % 6]

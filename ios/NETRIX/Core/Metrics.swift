@@ -43,6 +43,20 @@ struct GameMetrics: Hashable {
     }
     var highDangerSvPct: Double? { highDangerShots > 0 ? Double(highDangerSaves) / Double(highDangerShots) * 100 : nil }
     var reboundGoodPct: Double? { reboundTracked > 0 ? Double(reboundGood) / Double(reboundTracked) * 100 : nil }
+    var shotsPer60: Double? { rateMinutes > 0 && shotsAgainst > 0 ? Double(shotsAgainst) / rateMinutes * 60 : nil }
+
+    enum Outcome { case win, loss, otOrTie }
+    /// Website: W / win, L / loss, OTL / OT / tie count as the record's third number.
+    var outcome: Outcome? {
+        switch (game.result ?? "").trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ") {
+        case "w", "win": return .win
+        case "l", "loss": return .loss
+        case "otl", "ot", "overtime loss", "t", "tie", "tied": return .otOrTie
+        default: return nil
+        }
+    }
+    /// Goals on tagged shots, by shot grade.
+    func goals(grade: String) -> Int { gradeCounts[grade].map { $0.shots - $0.saves } ?? 0 }
 
     init(game: Game, shots: [Shot], rebound: ReboundControl?) {
         self.game = game
@@ -120,6 +134,45 @@ struct SummaryMetrics {
         return tagged > 0 ? (1 - xga / Double(tagged)) * 100 : nil
     }
     var taggedShots: Int { games.reduce(0) { $0 + $1.taggedShots } }
+
+    // Website Season Overview extras
+    var record: (w: Int, l: Int, ot: Int) {
+        games.reduce((0, 0, 0)) { r, g in
+            switch g.outcome { case .win: (r.0 + 1, r.1, r.2); case .loss: (r.0, r.1 + 1, r.2); case .otOrTie: (r.0, r.1, r.2 + 1); case nil: r }
+        }
+    }
+    var recordText: String { count > 0 ? "\(record.w)-\(record.l)-\(record.ot)" : "—" }
+    var xGA: Double? { let v = games.compactMap(\.xGA); return v.isEmpty ? nil : v.reduce(0, +) }
+    /// Actual SV% on tagged shots minus expected SV% (website: overviewSVDelta).
+    var svDeltaVsExpected: Double? {
+        let tagged = taggedShots
+        guard tagged > 0, let xga = xGA else { return nil }
+        let goals = games.reduce(0) { $0 + $1.taggedGoalsCount }
+        return Double(tagged - goals) / Double(tagged) * 100 - (1 - xga / Double(tagged)) * 100
+    }
+    /// Games per .020 save-percentage band (website: svDistributionChart).
+    static let svBands: [(label: String, min: Double, max: Double)] = [
+        ("<.880", -.infinity, 0.880), (".880", 0.880, 0.900), (".900", 0.900, 0.920),
+        (".920", 0.920, 0.940), (".940", 0.940, 0.960), (".960+", 0.960, .infinity),
+    ]
+    var svDistribution: [(label: String, count: Int)] {
+        Self.svBands.map { band in
+            (band.label, games.filter { g in
+                guard g.shotsAgainst > 0 else { return false }
+                let p = Double(g.saves) / Double(g.shotsAgainst)
+                return p >= band.min && p < band.max
+            }.count)
+        }
+    }
+    /// Games by goals allowed, 0 up to the most (at least 0–4), website: gaDistributionChart.
+    var gaDistribution: [(goals: Int, count: Int)] {
+        let maxGA = games.map(\.goals).max() ?? 0
+        return (0...max(4, maxGA)).map { n in (n, games.filter { $0.goals == n }.count) }
+    }
+    /// Goals on tagged shots by grade (website: goalsByGradeChart).
+    var goalsByGrade: [(grade: String, goals: Int)] {
+        ["A+", "A", "B", "C"].map { gr in (gr, games.reduce(0) { $0 + $1.goals(grade: gr) }) }
+    }
 }
 
 // MARK: - Formatting

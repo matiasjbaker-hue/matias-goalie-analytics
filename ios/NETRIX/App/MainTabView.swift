@@ -42,12 +42,14 @@ struct MainTabView: View {
                 }
             }
             // Room for the floating bar, so the last card always scrolls fully clear of it.
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 84 : 0) }
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 88 : 0) }
 
             if atRoot {
                 // Content fades out behind the bar instead of colliding with it.
-                LinearGradient(colors: [NX.base.opacity(0), NX.base.opacity(0.92), NX.base], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 110)
+                // Figma "Bottom fade": 170pt, clear → 85% at 55% → solid.
+                LinearGradient(stops: [.init(color: NX.base.opacity(0), location: 0), .init(color: NX.base.opacity(0.85), location: 0.55),
+                                       .init(color: NX.base, location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 150)
                     .ignoresSafeArea(edges: .bottom)
                     .allowsHitTesting(false)
                     .transition(.opacity)
@@ -138,8 +140,11 @@ private struct TabBar: View {
         (.home, "house", "Home"), (.history, "clock", "History"), (.stats, "chart.bar", "Stats"), (.profile, "person", "Profile"),
     ]
 
+    // Figma "Tab bar": 268×64 pill (radius 32) with a 76×52 active capsule, and a 68pt round "+".
+    private let barFill = LinearGradient(colors: [Color(hex: 0x262933).opacity(0.92), Color(hex: 0x14171F).opacity(0.92)], startPoint: .top, endPoint: .bottom)
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             HStack(spacing: 0) {
                 ForEach(items, id: \.0) { item in
                     Button {
@@ -147,14 +152,15 @@ private struct TabBar: View {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { tab = item.0 }
                     } label: {
                         Image(systemName: item.1)
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(tab == item.0 ? .white : NX.textMuted)
-                            .frame(maxWidth: .infinity).frame(height: 50)
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(tab == item.0 ? .white : .white.opacity(0.45))
+                            .frame(maxWidth: .infinity).frame(height: 52)
                             .background {
                                 if tab == item.0 {
-                                    Capsule().fill(Color.white.opacity(0.1))
-                                        .overlay(Capsule().stroke(NX.borderSubtle))
-                                        .padding(.horizontal, 4)
+                                    Capsule()
+                                        .fill(LinearGradient(colors: [Color(hex: 0x3D424F), Color(hex: 0x292B36)], startPoint: .top, endPoint: .bottom))
+                                        .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.25), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                                        .frame(width: 76)
                                 }
                             }
                     }
@@ -164,24 +170,27 @@ private struct TabBar: View {
                 }
             }
             .padding(6)
+            .frame(height: 64)
             .background(Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark))
-            .background(Capsule().fill(Color(hex: 0x12141A).opacity(0.85)))
-            .overlay(Capsule().stroke(NX.borderSubtle))
+            .background(Capsule().fill(barFill))
+            .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: .black.opacity(0.45), radius: 15, y: 14)
 
             Button { Haptics.tap(.medium); onPlus() } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(.white)
-                    .frame(width: 62, height: 62)
-                    .background(Circle().fill(Color(hex: 0x12141A).opacity(0.95)))
-                    .overlay(Circle().stroke(NX.borderStrong))
+                    .frame(width: 68, height: 68)
+                    .background(Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark))
+                    .background(Circle().fill(barFill))
+                    .overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
+                    .shadow(color: .black.opacity(0.45), radius: 15, y: 14)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Submit a game")
         }
         .padding(.horizontal, NX.margin)
-        .padding(.bottom, 4)
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 6)
+        .padding(.bottom, 2)
     }
 }
 

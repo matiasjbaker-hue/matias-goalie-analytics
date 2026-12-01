@@ -173,6 +173,8 @@ struct Game: Decodable, Identifiable, Hashable {
     let gameLength: Double?
     let season: String?
     let team: String?
+    /// "W", "L", "OTL"... as entered (website: game.result || game.outcome).
+    let result: String?
 
     var date: Date? { DateParse.parse(dateString) }
     var opponentName: String { (opponent?.isEmpty == false ? opponent! : "Opponent") }
@@ -186,15 +188,18 @@ struct Game: Decodable, Identifiable, Hashable {
         homeAway = c.flexString(AnyKey("home_away"))
         teamGoals = c.flexInt(AnyKey("team_goals"))
         opponentGoals = c.flexInt(AnyKey("opponent goals")) ?? c.flexInt(AnyKey("opponent_goals"))
-        shotsAgainst = c.flexInt(AnyKey("shots_against"))
-        saves = c.flexInt(AnyKey("saves"))
-        goalsAgainst = c.flexInt(AnyKey("goals_against"))
+        // Same field fallbacks as the website (gameShots / gameSaves / gameGoals).
+        shotsAgainst = [c.flexInt(AnyKey("shots")), c.flexInt(AnyKey("shots_against")), c.flexInt(AnyKey("shots_faced"))].compactMap { $0 }.first { $0 != 0 }
+        saves = c.flexInt(AnyKey("saves")) ?? c.flexInt(AnyKey("save_count"))
+        goalsAgainst = [c.flexInt(AnyKey("goals_against")), c.flexInt(AnyKey("goals")), c.flexInt(AnyKey("ga"))].compactMap { $0 }.first { $0 != 0 }
+            ?? c.flexInt(AnyKey("goals_against"))
         // Same fallbacks as the website's gameMinutes(): minutes, minutes_played, goalie_minutes.
         minutesPlayed = [c.flexDouble(AnyKey("minutes")), c.flexDouble(AnyKey("minutes_played")), c.flexDouble(AnyKey("goalie_minutes"))]
             .compactMap { $0 }.first { $0 > 0 }
         gameLength = c.flexDouble(AnyKey("game_length"))
         season = c.flexString(AnyKey("season"))
         team = c.flexString(AnyKey("team"))
+        result = [c.flexString(AnyKey("result")), c.flexString(AnyKey("outcome"))].compactMap { $0 }.first { !$0.isEmpty }
     }
 }
 
@@ -210,13 +215,18 @@ struct Shot: Decodable, Hashable {
     let gameVideoId: String?
     let clipStart: Double?
 
-    var isGoal: Bool { (outcome ?? "").lowercased() == "goal" }
+    /// Website: isGoal() checks outcome, result, shot_result and event.
+    var isGoal: Bool { goalFlag }
+    private var goalFlag: Bool
     var isHighDanger: Bool { grade == "A+" || grade == "A" }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         gameId = c.flexString(AnyKey("game_id"))
         outcome = c.flexString(AnyKey("outcome"))
+        goalFlag = ["outcome", "result", "shot_result", "event"].contains {
+            (c.flexString(AnyKey($0)) ?? "").trimmingCharacters(in: .whitespaces).lowercased() == "goal"
+        }
         xg = c.flexDouble(AnyKey("xg"))
         grade = c.flexString(AnyKey("xg_grade"))
         rebound = c.flexString(AnyKey("rebound"))
@@ -257,8 +267,9 @@ struct ReboundControl: Decodable, Hashable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         gameId = c.flexString(AnyKey("game_id"))
         func n(_ k: String) -> Int { c.flexInt(AnyKey(k)) ?? 0 }
-        good = n("blocker_good") + n("midsection_good") + n("pad_stick_good")
-        bad = n("blocker_bad") + n("midsection_bad") + n("pad_stick_bad")
+        // Same as the website's getReboundTotals(): glove catches count as good, glove rebounds as bad.
+        good = n("glove_caught") + n("blocker_good") + n("midsection_good") + n("pad_stick_good")
+        bad = n("glove_rebound") + n("blocker_bad") + n("midsection_bad") + n("pad_stick_bad")
         goalsFromRebounds = n("blocker_goal") + n("midsection_goal") + n("pad_stick_goal") + n("glove_goal")
     }
 }

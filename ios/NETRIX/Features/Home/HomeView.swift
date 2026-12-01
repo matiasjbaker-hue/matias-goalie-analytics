@@ -1,6 +1,9 @@
 import SwiftUI
+import Charts
 
-/// 03 — Home dashboard ("Home A · Score hero"), with the empty, loading and error states.
+/// 03 — Home dashboard. Layout and styling from Figma "Home A · Score hero"; the numbers are the
+/// website's Season Overview (Save %, Expected SV%, GSAx, GAA, Shots against/60, Games played,
+/// Record, Good rebound %, then its charts and Recent form), as Matias asked.
 struct HomeView: View {
     let onSubmit: () -> Void
     let onSeeAll: () -> Void
@@ -11,14 +14,17 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: NX.S.xxl) {
+            VStack(alignment: .leading, spacing: 0) {
                 HomeHeader()
-                CoachRoster()
-                if uploads.job != nil { UploadStatusCard() }
+                CoachRoster().padding(.top, NX.S.l)
+                if uploads.job != nil { UploadStatusCard().padding(.top, NX.S.l) }
                 content
             }
             .padding(.horizontal, NX.margin)
             .padding(.bottom, NX.S.xxl)
+            .background(alignment: .top) {
+                if !store.games.isEmpty { HeroBackdrop() }
+            }
         }
         .refreshable { await app.refreshStore() }
         .nxScreen()
@@ -26,65 +32,69 @@ struct HomeView: View {
 
     @ViewBuilder private var content: some View {
         if !store.hasLoaded && store.isLoading {
-            VStack(spacing: NX.S.l) { SkeletonCard(); SkeletonCard() }
+            VStack(spacing: NX.S.l) { SkeletonCard(); SkeletonCard() }.padding(.top, NX.S.xxl)
         } else if let error = store.error, !store.hasLoaded {
-            ErrorStateCard(message: error.localizedDescription) { Task { await app.refreshStore() } }
+            ErrorStateCard(message: error.localizedDescription) { Task { await app.refreshStore() } }.padding(.top, NX.S.xxl)
         } else if store.games.isEmpty {
             emptyHero
-            if !store.entries.isEmpty { recent }
+            if !store.entries.isEmpty { recent.padding(.top, 34) }
         } else {
             hero
-            season
-            if let note = store.latestNote { NoteCard(note: note) }
-            recent
+            season.padding(.top, 54)
+            stopping.padding(.top, 34)
+            goalsProfile.padding(.top, 34)
+            recentForm.padding(.top, 34)
+            insight.padding(.top, 34)
+            recent.padding(.top, 34)
         }
     }
 
-    // MARK: Hero
+    private var summary: SummaryMetrics { SummaryMetrics(games: store.seasonGames) }
 
-    private var seasonSummary: SummaryMetrics { SummaryMetrics(games: store.seasonGames) }
+    // MARK: Hero (gauge, GSAx badge, three headline numbers)
 
     private var hero: some View {
-        let s = seasonSummary
-        let sv = s.svPct
-        return VStack(spacing: NX.S.l) {
+        let s = summary
+        return VStack(spacing: 0) {
             ZStack {
-                TickDial(fraction: svRingFraction(sv))
-                    .frame(width: 250, height: 250)
-                VStack(spacing: 4) {
-                    Text(Fmt.pct(sv)).font(.sora(64, .light)).foregroundStyle(.white).monospacedDigit()
-                    Text("Save % · \(store.seasonTitle)").font(.nxBodyS).foregroundStyle(NX.textSecondary)
-                    if let g = s.gsax {
-                        HStack(spacing: 6) {
-                            Image(systemName: g >= 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8))
-                                .foregroundStyle(g >= 0 ? NX.success : NX.error)
-                            Text("\(Fmt.signed(g)) goals saved above expected").font(.nxCaption).foregroundStyle(.white)
-                        }
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
-                        .overlay(Capsule().stroke(NX.borderSubtle))
-                        .padding(.top, 6)
+                Circle().fill(RadialGradient(colors: [FG.glow.opacity(0.45), FG.glow.opacity(0)], center: .center, startRadius: 0, endRadius: 110))
+                    .frame(width: 220, height: 220)
+                FGGauge(fraction: svRingFraction(s.svPct)).frame(width: 300, height: 300)
+                VStack(spacing: 0) {
+                    Text(Fmt.pct(s.svPct)).font(.sora(80, .light)).tracking(80 * -0.04).foregroundStyle(.white)
+                        .monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
+                    Text("Save % · \(store.seasonTitle)").font(.sora(12)).foregroundStyle(.white.opacity(0.55))
+                }
+                .offset(y: -6)
+                if let g = s.gsax {
+                    FGGlassPill {
+                        Text("\(g >= 0 ? "▲" : "▼") \(Fmt.signed(g, digits: 2))").font(.sora(12, .semibold)).foregroundStyle(g >= 0 ? NX.success : NX.error)
+                        Text("goals vs expected").font(.sora(12)).foregroundStyle(.white.opacity(0.85))
                     }
+                    .offset(y: 96)
                 }
             }
+            .frame(height: 300)
             .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
+            .padding(.top, 18)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Save percentage \(Fmt.pct(s.svPct)), \(store.seasonTitle). Goals saved above expected \(Fmt.signed(s.gsax, digits: 2)).")
 
             HStack(spacing: 0) {
-                heroStat(Fmt.pct(s.highDangerSvPct, digits: 0), "High-danger SV%")
-                Divider().frame(height: 32).overlay(NX.borderSubtle)
-                heroStat(Fmt.pct(s.reboundGoodPct, digits: 0), "Rebound control")
-                Divider().frame(height: 32).overlay(NX.borderSubtle)
+                heroStat(s.expectedSvPct.map { Fmt.pct($0) + "%" } ?? "—", "Expected SV%")
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
                 heroStat(Fmt.num(s.gaa, digits: 2), "GAA")
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
+                heroStat(s.reboundGoodPct.map { Fmt.pct($0) + "%" } ?? "—", "Good rebound %")
             }
+            .padding(.top, -14)
         }
-        .padding(.top, NX.S.s)
     }
 
     private func heroStat(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value).font(.sora(20, .semibold)).foregroundStyle(.white).monospacedDigit()
-            Text(label).font(.nxCaption).foregroundStyle(NX.textMuted).lineLimit(1).minimumScaleFactor(0.8)
+        VStack(spacing: 2) {
+            Text(value).font(.sora(20, .semibold)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.sora(12)).foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -107,7 +117,7 @@ struct HomeView: View {
             if !waiting {
                 VStack(spacing: 6) {
                     Text("No analysis yet").font(.nxH3).foregroundStyle(.white)
-                    Text("Your score, stats and coach feedback will appear here after your first game.")
+                    Text("Your stats and coach feedback will appear here after your first game.")
                         .font(.nxBodyS).foregroundStyle(NX.textMuted).multilineTextAlignment(.center)
                 }
                 .padding(.top, NX.S.x3)
@@ -117,79 +127,283 @@ struct HomeView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: This season
+    // MARK: This season (four cards with mini graphs)
 
     private var season: some View {
         let games = store.games(in: period)
         let s = SummaryMetrics(games: games)
-        let chrono = games.reversed()
-        let prior = SummaryMetrics(games: Array(store.seasonGames.dropFirst(min(3, store.seasonGames.count))))
-        let last3 = SummaryMetrics(games: Array(store.seasonGames.prefix(3)))
-        return VStack(alignment: .leading, spacing: NX.S.m) {
+        let chrono = Array(games.reversed())
+        let last5 = SummaryMetrics(games: Array(store.seasonGames.prefix(5)))
+        let showDeltas = store.seasonGames.count >= 6 && period == .season
+        return VStack(alignment: .leading, spacing: 17) {
             HStack {
-                Text(period == .season ? (store.currentSeason == GoalieStore.allSeasons ? "All games" : "This season") : "This \(period.rawValue.lowercased())").font(.nxH3).foregroundStyle(.white)
+                Text(period == .season ? (store.currentSeason == GoalieStore.allSeasons ? "All games" : "This season") : "This month")
+                    .font(.fgSection).foregroundStyle(.white)
                 Spacer()
-                PillSegment(options: [StatPeriod.month, .season], selection: $period, title: { $0.rawValue }, height: 36)
-                    .frame(width: 160)
+                FGRangePill(options: [StatPeriod.month, .season], selection: $period, title: { $0.rawValue })
             }
             if games.isEmpty {
-                Text("No analysed games in the last \(period == .month ? "30 days" : "7 days").")
-                    .font(.nxBodyS).foregroundStyle(NX.textMuted).padding(.vertical, NX.S.l)
+                Text("No analysed games in the last 30 days.").font(.nxBodyS).foregroundStyle(NX.textMuted).padding(.vertical, NX.S.l)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: NX.S.m), GridItem(.flexible(), spacing: NX.S.m)], spacing: NX.S.m) {
-                    StatTile(title: "Save %", value: Fmt.pct(s.svPct), unit: "%") {
-                        trend(last3.svPct, prior.svPct, higherIsBetter: true, digits: 1)
-                        Sparkline(values: chrono.compactMap(\.svPct)).frame(height: 34)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    card("Save %", Fmt.pct(s.svPct), "%",
+                         delta: showDeltas ? deltaPill(last5.svPct, s.svPct, higherIsBetter: true, digits: 1) : nil) {
+                        FGGlowLine(values: chrono.compactMap(\.svPct))
                     }
-                    StatTile(title: "Goals / game", value: Fmt.num(s.goalsPerGame, digits: 1)) {
-                        trend(last3.goalsPerGame, prior.goalsPerGame, higherIsBetter: false, digits: 1)
-                        Sparkline(values: chrono.map { Double($0.goals) }).frame(height: 34)
+                    card("Shots against / 60", Fmt.num(s.shotsPer60, digits: 1), nil,
+                         delta: showDeltas ? deltaPill(last5.shotsPer60, s.shotsPer60, higherIsBetter: nil, digits: 1) : nil) {
+                        FGBarStrip(values: chrono.compactMap(\.shotsPer60))
                     }
-                    StatTile(title: "Games analysed", value: "\(s.count)", unit: s.count == 1 ? "game" : "games") {
-                        DotGrid(count: s.count).frame(height: 40)
+                    card("Games played", "\(s.count)", s.count == 1 ? "game" : "games",
+                         delta: AnyView(recordPill(s))) {
+                        FGDotGrid(cells: chrono.map { $0.outcome == .win })
                     }
-                    StatTile(title: "Shots faced", value: "\(s.shotsAgainst)", unit: "shots") {
-                        BarWave(values: chrono.map { Double($0.shotsAgainst) }).frame(height: 40)
+                    card("GSAx", Fmt.signed(s.gsax, digits: 2), nil,
+                         delta: showDeltas ? deltaPill(last5.gsax, nil, higherIsBetter: true, digits: 2, absolute: true) : nil) {
+                        FGGlowLine(values: cumulative(chrono.map { $0.gsax ?? 0 }))
                     }
+                }
+                if showDeltas {
+                    Text("Arrows compare your last 5 games with the \(period == .season ? "season" : "month"). Lit squares are wins.")
+                        .font(.nxCaption).foregroundStyle(NX.textMuted)
+                } else {
+                    Text("Lit squares are wins.").font(.nxCaption).foregroundStyle(NX.textMuted)
                 }
             }
         }
     }
 
-    /// Last 3 games vs the rest of the season, the comparison the website's goalie summary uses.
-    @ViewBuilder private func trend(_ recent: Double?, _ base: Double?, higherIsBetter: Bool, digits: Int) -> some View {
-        if let recent, let base, store.seasonGames.count >= 4 {
-            let diff = recent - base
-            let good = higherIsBetter ? diff >= 0 : diff <= 0
-            HStack(spacing: 4) {
-                Image(systemName: diff >= 0 ? "arrow.up.right" : "arrow.down.right").font(.system(size: 9, weight: .bold))
-                Text(Fmt.num(abs(diff), digits: digits)).font(.sora(12, .semibold))
+    private func cumulative(_ v: [Double]) -> [Double] { var t = 0.0; return v.map { t += $0; return t } }
+
+    private func card<G: View>(_ title: String, _ value: String, _ unit: String?, delta: AnyView?, @ViewBuilder graph: () -> G) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FGCardLabel(text: title)
+            FGValue(value: value, unit: unit).padding(.top, 7)
+            Group { if let delta { delta } else { Color.clear } }.frame(height: 30, alignment: .leading).padding(.top, 4)
+            Spacer(minLength: 10)
+            graph().frame(height: 46)
+        }
+        .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200, alignment: .topLeading)
+        .background(FGCardBackground())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func deltaPill(_ recent: Double?, _ base: Double?, higherIsBetter: Bool?, digits: Int, absolute: Bool = false) -> AnyView? {
+        guard let recent else { return nil }
+        let d = absolute ? recent : recent - (base ?? recent)
+        guard absolute || base != nil else { return nil }
+        let good: Bool? = higherIsBetter.map { $0 ? d >= 0 : d <= 0 }
+        return AnyView(FGDelta(text: absolute ? Fmt.signed(d, digits: digits) : Fmt.num(abs(d), digits: digits), good: good, up: d >= 0)
+            .accessibilityLabel("Last 5 games \(Fmt.signed(d, digits: digits))"))
+    }
+
+    private func recordPill(_ s: SummaryMetrics) -> some View {
+        Text(s.recordText).font(.sora(14, .semibold)).foregroundStyle(.white.opacity(0.85)).monospacedDigit()
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Capsule().fill(Color.white.opacity(0.08)))
+            .overlay(Capsule().stroke(Color.white.opacity(0.12)))
+            .accessibilityLabel("Record \(s.recordText)")
+    }
+
+    // MARK: Stopping performance (website: SV% vs Expected SV%, Save % distribution)
+
+    private var stopping: some View {
+        let games = Array(store.seasonGames.reversed())
+        let s = summary
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Stopping performance").font(.fgSection).foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    FGCardLabel(text: "SV% vs Expected SV%")
+                    Spacer()
+                    legend(.white, "Actual"); legend(NX.ice, "Expected")
+                }
+                let pts = games.enumerated().flatMap { i, g -> [(Int, String, Double)] in
+                    var out: [(Int, String, Double)] = []
+                    if let a = g.svPct { out.append((i + 1, "Actual", a)) }
+                    if let e = g.expectedSvPct { out.append((i + 1, "Expected", e)) }
+                    return out
+                }
+                let vals = pts.map(\.2)
+                let lo = max(0, (vals.min() ?? 85) - 2), hi = min(100, (vals.max() ?? 95) + 2)
+                Chart {
+                    ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
+                        LineMark(x: .value("Game", p.0), y: .value("SV%", p.2), series: .value("Series", p.1))
+                            .foregroundStyle(p.1 == "Actual" ? Color.white : NX.ice)
+                            .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: p.1 == "Actual" ? [] : [4, 3]))
+                            .interpolationMethod(.monotone)
+                    }
+                }
+                .chartYScale(domain: lo...hi)
+                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisValueLabel().foregroundStyle(NX.textMuted).font(.nxCaption) } }
+                .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine().foregroundStyle(Color.white.opacity(0.07)); AxisValueLabel().foregroundStyle(NX.textMuted).font(.nxCaption) } }
+                .frame(height: 170)
+                if let d = s.svDeltaVsExpected {
+                    (Text(d >= 0 ? "Positive result: " : "Development opportunity: ").font(.sora(13, .semibold))
+                     + Text("your actual SV% is \(Fmt.num(abs(d))) percentage points \(d >= 0 ? "above" : "below") expected based on the current shot model."))
+                        .font(.sora(13)).foregroundStyle(.white.opacity(0.75))
+                } else {
+                    Text("Shot-level data is required for this comparison.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                }
             }
-            .foregroundStyle(good ? NX.success : NX.error)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(Capsule().fill((good ? NX.success : NX.error).opacity(0.14)))
-            .accessibilityLabel("Last 3 games \(diff >= 0 ? "up" : "down") \(Fmt.num(abs(diff), digits: digits))")
-        } else {
-            Text(" ").font(.sora(12)).padding(.vertical, 4)
+            .fgCard()
+
+            VStack(alignment: .leading, spacing: 12) {
+                FGCardLabel(text: "Save % distribution")
+                Chart(s.svDistribution, id: \.label) { b in
+                    BarMark(x: .value("Band", b.label), y: .value("Games", b.count))
+                        .foregroundStyle(LinearGradient(colors: [FG.litTop, FG.barBottom], startPoint: .top, endPoint: .bottom))
+                        .cornerRadius(5)
+                        .annotation(position: .top) { if b.count > 0 { Text("\(b.count)").font(.sora(11, .semibold)).foregroundStyle(.white.opacity(0.8)) } }
+                }
+                .chartYAxis(.hidden)
+                .chartXAxis { AxisMarks { _ in AxisValueLabel().foregroundStyle(NX.textMuted).font(.sora(10)) } }
+                .frame(height: 150)
+                Text("Each game sits in a .020 save-percentage band, from under .880 to .960+.").font(.nxCaption).foregroundStyle(NX.textMuted)
+            }
+            .fgCard()
         }
     }
 
-    // MARK: Recent
+    private func legend(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 5) { Capsule().fill(c).frame(width: 12, height: 3); Text(t).font(.sora(11)).foregroundStyle(.white.opacity(0.6)) }
+    }
+
+    // MARK: Goals against profile (website: GA distribution, GA by shot grade)
+
+    private var goalsProfile: some View {
+        let s = summary
+        let grades = s.goalsByGrade
+        let totalTaggedGoals = grades.reduce(0) { $0 + $1.goals }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Goals against profile").font(.fgSection).foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 12) {
+                FGCardLabel(text: "Goals against distribution")
+                Chart(s.gaDistribution, id: \.goals) { b in
+                    BarMark(x: .value("Goals against", "\(b.goals)"), y: .value("Games", b.count))
+                        .foregroundStyle(LinearGradient(colors: [FG.litTop, FG.barBottom], startPoint: .top, endPoint: .bottom))
+                        .cornerRadius(5)
+                        .annotation(position: .top) { if b.count > 0 { Text("\(b.count)").font(.sora(11, .semibold)).foregroundStyle(.white.opacity(0.8)) } }
+                }
+                .chartYAxis(.hidden)
+                .chartXAxis { AxisMarks { _ in AxisValueLabel().foregroundStyle(NX.textMuted).font(.sora(11)) } }
+                .frame(height: 140)
+                Text("Games by goals allowed.").font(.nxCaption).foregroundStyle(NX.textMuted)
+            }
+            .fgCard()
+            VStack(alignment: .leading, spacing: 12) {
+                FGCardLabel(text: "Goals against by shot grade")
+                Chart(grades, id: \.grade) { g in
+                    BarMark(x: .value("Grade", g.grade), y: .value("Goals", g.goals))
+                        .foregroundStyle(g.grade == "A+" || g.grade == "A" ? NX.error.opacity(0.85) : NX.ice.opacity(0.85))
+                        .cornerRadius(5)
+                        .annotation(position: .top) { Text("\(g.goals)").font(.sora(11, .semibold)).foregroundStyle(.white.opacity(0.8)) }
+                }
+                .chartYAxis(.hidden)
+                .chartXAxis { AxisMarks { _ in AxisValueLabel().foregroundStyle(NX.textMuted).font(.sora(12, .semibold)) } }
+                .frame(height: 140)
+                if totalTaggedGoals > 0 {
+                    let high = grades.filter { $0.grade == "A+" || $0.grade == "A" }.reduce(0) { $0 + $1.goals }
+                    Text("\(high) of \(totalTaggedGoals) tagged goals came on A+ or A shots (the most dangerous chances).")
+                        .font(.sora(13)).foregroundStyle(.white.opacity(0.75))
+                } else {
+                    Text("No tagged goals yet.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                }
+            }
+            .fgCard()
+        }
+    }
+
+    // MARK: Recent form (website: Last 5 games vs Core performance)
+
+    private var recentForm: some View {
+        let s = summary
+        let l5 = SummaryMetrics(games: Array(store.seasonGames.prefix(5)))
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Recent form").font(.fgSection).foregroundStyle(.white)
+            HStack(alignment: .top, spacing: 12) {
+                statList("Last \(l5.count) games", [
+                    ("SV%", l5.svPct.map { Fmt.pct($0) + "%" } ?? "—"),
+                    ("GAA", Fmt.num(l5.gaa, digits: 2)),
+                    ("Shots / 60", Fmt.num(l5.shotsPer60, digits: 1)),
+                    ("Record", l5.recordText),
+                    ("GSAx", Fmt.signed(l5.gsax, digits: 2)),
+                ])
+                statList("Core performance", [
+                    ("Total shots", "\(s.shotsAgainst)"),
+                    ("Saves", "\(s.saves)"),
+                    ("Goals against", "\(s.goals)"),
+                    ("Expected GA", Fmt.num(s.xGA, digits: 2)),
+                    ("SV% − xSV%", s.svDeltaVsExpected.map { Fmt.signed($0) + "%" } ?? "—"),
+                ])
+            }
+        }
+    }
+
+    private func statList(_ title: String, _ rows: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            FGCardLabel(text: title)
+            ForEach(rows, id: \.0) { r in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(r.0).font(.sora(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    Text(r.1).font(.sora(14, .semibold)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .fgCard(padding: 16)
+    }
+
+    // MARK: Insight (Figma "AI insight" card, filled with the analyst's latest note or a fact from the data)
+
+    @ViewBuilder private var insight: some View {
+        if let note = store.latestNote {
+            InsightCard(label: "From your analyst", sub: note.createdAt.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "Latest note",
+                        text: note.text)
+        } else if let d = summary.svDeltaVsExpected {
+            InsightCard(label: "Insight", sub: store.seasonTitle,
+                        text: d >= 0 ? "You're saving \(Fmt.num(d)) points above what the shots you face predict. Keep the habits that are working."
+                                     : "You're \(Fmt.num(abs(d))) points below what the shots you face predict. Your analyst's notes show where to focus.")
+        }
+    }
+
+    // MARK: Recent analysis
 
     private var recent: some View {
-        VStack(alignment: .leading, spacing: NX.S.m) {
-            SectionHeader(title: "Recent analysis", action: "See all", onAction: onSeeAll)
+        VStack(alignment: .leading, spacing: 17) {
+            HStack {
+                Text("Recent analysis").font(.fgSection).foregroundStyle(.white)
+                Spacer()
+                Button(action: onSeeAll) {
+                    HStack(spacing: 4) { Text("See all").font(.sora(14)); Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)) }
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .buttonStyle(.plain)
+            }
             VStack(spacing: 0) {
                 ForEach(Array(store.entries.prefix(3).enumerated()), id: \.element.id) { i, entry in
                     NavigationLink(value: route(for: entry)) {
-                        GameRow(entry: entry, subtitle: subtitle(for: entry))
+                        HStack(spacing: 12) {
+                            FGThumb()
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(entry.title).font(.sora(14, .semibold)).foregroundStyle(.white).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                                Text(subtitle(for: entry)).font(.sora(12)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
+                            FGStatusChip(status: entry.status)
+                        }
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if i < min(3, store.entries.count) - 1 { Divider().overlay(NX.borderSubtle) }
+                    if i < min(3, store.entries.count) - 1 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
                 }
             }
-            .padding(.horizontal, NX.S.m)
-            .nxCard(padding: 0, radius: 20)
+            .padding(.horizontal, 14)
+            .background(FGCardBackground())
         }
     }
 
@@ -202,6 +416,65 @@ struct HomeView: View {
         let date = e.date.map { Fmt.shortDate.string(from: $0) } ?? ""
         let level = store.profile?.level.map { " · \($0)" } ?? ""
         return date + level
+    }
+}
+
+/// Figma hero: the goalie photo, blurred, under a royal tint, fading into the page.
+struct HeroBackdrop: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width + 60
+            ZStack {
+                Image("HeroPhoto").resizable().scaledToFill().frame(width: w, height: 660).clipped().blur(radius: 6, opaque: true)
+                NX.royal.opacity(0.55)
+                LinearGradient(stops: [.init(color: FG.base.opacity(0.55), location: 0), .init(color: FG.base.opacity(0.35), location: 0.30),
+                                       .init(color: FG.base.opacity(0.85), location: 0.75), .init(color: FG.base, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .frame(width: w, height: 660)
+            .compositingGroup()
+            // Fade the whole backdrop out at the bottom so there is no edge where it ends.
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .offset(x: -30, y: -30 - geo.safeAreaInsets.top)
+        }
+        .frame(height: 600)
+        .padding(.horizontal, -NX.margin)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Figma "AI insight" card: glowing orb, label, body text.
+struct InsightCard: View {
+    let label: String
+    let sub: String
+    let text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 14) {
+                Circle()
+                    .fill(RadialGradient(stops: [.init(color: Color(hex: 0xE6F0FF), location: 0), .init(color: NX.ice, location: 0.35),
+                                                 .init(color: NX.royal, location: 0.75), .init(color: NX.navy, location: 1)],
+                                         center: .center, startRadius: 0, endRadius: 24))
+                    .frame(width: 48, height: 48)
+                    .shadow(color: NX.ice.opacity(0.55), radius: 12)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(label.uppercased()).font(.sora(12, .semibold)).tracking(12 * 0.14).foregroundStyle(NX.ice)
+                    Text(sub).font(.sora(12)).foregroundStyle(.white.opacity(0.45))
+                }
+            }
+            Text(text).font(.sora(16)).lineSpacing(16 * 0.5 - 4).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) {
+            Circle().fill(RadialGradient(colors: [FG.glow.opacity(0.5), FG.glow.opacity(0)], center: .center, startRadius: 0, endRadius: 60))
+                .frame(width: 120, height: 120).offset(x: -30, y: -30)
+        }
+        .background(FGCardBackground(radius: 28))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
