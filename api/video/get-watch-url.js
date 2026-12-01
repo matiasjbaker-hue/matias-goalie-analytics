@@ -56,9 +56,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, gameVideoId, download, gameVideoIds, fileNames } = req.body || {};
+  const { accessToken, gameVideoId, practiceVideoId, download, gameVideoIds, fileNames } = req.body || {};
   const batch = Array.isArray(gameVideoIds) ? gameVideoIds.slice(0, MAX_BATCH) : null;
-  if (!accessToken || (!gameVideoId && !(batch && batch.length))) {
+  if (!accessToken || (!gameVideoId && !practiceVideoId && !(batch && batch.length))) {
     res.status(400).json({ error: "Missing accessToken or gameVideoId." });
     return;
   }
@@ -76,6 +76,27 @@ export default async function handler(req, res) {
     const user = await verifyUser(accessToken);
     if (!user) {
       res.status(401).json({ error: "Invalid or expired session." });
+      return;
+    }
+
+    // Practice film (practice_videos): private to the person who uploaded
+    // it. RLS on practice_videos only returns the caller's own rows.
+    if (practiceVideoId) {
+      if (download || batch || !/^\d+$/.test(String(practiceVideoId))) {
+        res.status(400).json({ error: "Practice film can only be watched." });
+        return;
+      }
+      const found = await userSelect("practice_videos", `id=eq.${encodeURIComponent(practiceVideoId)}&select=*`, accessToken);
+      const practice = found[0];
+      if (!practice || !(await storagePathIsTrusted(practice))) {
+        res.status(404).json({ error: "Video not found, or you don't have access to it." });
+        return;
+      }
+      const url = await getSignedUrl(r2Client(), new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: practice.storage_path,
+      }), { expiresIn: WATCH_URL_EXPIRY_SECONDS });
+      res.status(200).json({ url });
       return;
     }
 

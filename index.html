@@ -560,6 +560,10 @@
       AI Coach
     </button>
 
+    <button onclick="showTab('practice',this)">
+      Practice
+    </button>
+
     <button onclick="showTab('about',this)">
       About
     </button>
@@ -600,6 +604,10 @@
       AI Coach
     </button>
 
+    <button onclick="showTab('practice',this)">
+      Practice
+    </button>
+
     <button onclick="showTab('about',this)">
       About
     </button>
@@ -634,6 +642,10 @@
 
     <button onclick="showTab('adminvideoreview',this)">
       Review
+    </button>
+
+    <button onclick="showTab('practice',this)">
+      Practice
     </button>
 
     <button onclick="showTab('about',this)">
@@ -756,6 +768,81 @@
 <!-- ========================================================= -->
 <!-- COACH NOTES -->
 <!-- ========================================================= -->
+
+<!-- PRACTICE FILM: upload practice video, keep your own notes -->
+<section id="practice" class="tab">
+
+  <div class="page-title">
+    <h2>Practice Film</h2>
+    <p>Upload practice video and mark it up with your own notes. No stats, no review: just film to watch before a game. Private to you.</p>
+  </div>
+
+  <div id="practiceLibraryView">
+
+    <div class="card practice-upload">
+      <h3>Upload practice film</h3>
+      <div class="practice-upload-grid">
+        <div class="field"><label for="practiceTitle">Title</label><input type="text" id="practiceTitle" maxlength="80" placeholder="e.g. Tuesday practice, post play"></div>
+        <div class="field"><label for="practiceDate">Date</label><input type="date" id="practiceDate"></div>
+        <div class="field"><label for="practiceFile">Video file</label><input type="file" id="practiceFile" accept="video/*"></div>
+      </div>
+      <button type="button" class="btn-primary" id="practiceUploadBtn" onclick="uploadPracticeFilm()">Upload</button>
+      <div class="small-note" id="practiceUploadStatus" style="display:none"></div>
+    </div>
+
+    <div class="card section-space" id="practiceStarredCard" hidden>
+      <h3>Before your next game</h3>
+      <p class="small-note">The notes you starred, across all your practice film. Tap one to watch it.</p>
+      <div id="practiceStarredList"></div>
+    </div>
+
+    <div class="card section-space">
+      <h3>Your practice film</h3>
+      <div id="practiceLibrary"><div class="empty-state">Loading...</div></div>
+    </div>
+
+  </div>
+
+  <div id="practicePlayerView" hidden>
+
+    <a href="#" class="back-link" onclick="closePracticeFilm(); return false;">&larr; Back to practice film</a>
+
+    <div class="card section-space">
+      <div class="practice-head">
+        <h3 id="practicePlayerTitle"></h3>
+        <span class="small-note" id="practicePlayerDate"></span>
+      </div>
+      <div id="practicePlayerMsg" class="empty-state" hidden></div>
+      <video id="practiceVideo" class="practice-video" controls playsinline></video>
+      <div class="practice-controls">
+        <button type="button" class="btn-primary" onclick="practiceNoteStart()">Add note here (N)</button>
+        <span class="small-note">Pauses the video and saves the spot you are on.</span>
+      </div>
+
+      <div class="practice-form" id="practiceNoteForm" hidden>
+        <div class="small-note" id="practiceNoteTime"></div>
+        <input type="text" id="practiceNoteTitle" maxlength="80" placeholder="What is this? (e.g. Late on the weak side)">
+        <textarea id="practiceNoteText" rows="3" placeholder="Your note: what to fix, what to remember..."></textarea>
+        <label class="practice-star"><input type="checkbox" id="practiceNoteStar"> Star for pre-game review</label>
+        <div class="practice-form-actions">
+          <button type="button" class="btn-primary" id="practiceNoteSave" onclick="practiceNoteSave()">Save note</button>
+          <button type="button" class="btn-secondary" onclick="practiceNoteCancel()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-space">
+      <div class="practice-head">
+        <h3>Notes <span class="small-note" id="practiceNoteCount"></span></h3>
+        <label class="practice-star"><input type="checkbox" id="practiceStarFilter" onchange="renderPracticeNotes()"> Starred only</label>
+      </div>
+      <div id="practiceNotesList"></div>
+    </div>
+
+  </div>
+
+</section>
+
 
 <section id="coachnotes" class="tab">
 
@@ -6525,6 +6612,10 @@ function showTab(id,button){
     loadAdminVideoReviewData();
   }
 
+  if(id === "practice"){
+    loadPracticeLibrary();
+  }
+
   if(id === "adminrevenue"){
     loadRevenueTab();
   }
@@ -10854,6 +10945,356 @@ async function watchMarkSaveWatch(){
     btn.disabled = false;
   }
 }
+
+
+
+/* ============================================================
+   PRACTICE FILM
+   Practice video the person uploads, with their own timestamped
+   notes. Separate from game film: no game, no review queue, no
+   stats. Private to the uploader
+   (supabase/migrations/20261201_practice_film.sql).
+============================================================ */
+
+let practiceVideos = [];
+let practiceNotesAll = [];
+let practiceOpen = null;
+let practiceNoteDraft = null;
+let practiceLoadToken = 0;
+let practiceUploading = false;
+
+function practiceMe(){
+  return currentSession && currentSession.user ? currentSession.user.id : null;
+}
+
+async function loadPracticeLibrary(){
+  const lib = document.getElementById("practiceLibrary");
+  if(!lib){ return; }
+  const me = practiceMe();
+  if(!me){ lib.innerHTML = `<div class="empty-state">Sign in to see your practice film.</div>`; return; }
+  const token = ++practiceLoadToken;
+  try{
+    const [v, n] = await Promise.all([
+      supabaseClient.from("practice_videos").select("*").eq("user_id", me).order("created_at", { ascending: false }),
+      supabaseClient.from("practice_notes").select("*").eq("user_id", me).order("t_seconds")
+    ]);
+    if(v.error){ throw v.error; }
+    if(n.error){ throw n.error; }
+    if(token !== practiceLoadToken){ return; }
+    practiceVideos = v.data || [];
+    practiceNotesAll = n.data || [];
+  }
+  catch(error){
+    console.error("Practice film not available:", error);
+    lib.innerHTML = `<div class="empty-state">Couldn't load practice film. Try again in a moment.</div>`;
+    return;
+  }
+  renderPracticeLibrary();
+}
+
+function practiceDateLabel(v){
+  const raw = v.session_date || (v.created_at ? String(v.created_at).slice(0, 10) : "");
+  return raw ? escapeHtml(raw) : "";
+}
+
+function renderPracticeLibrary(){
+  const lib = document.getElementById("practiceLibrary");
+  if(!lib){ return; }
+
+  practiceVideos.sort((a, b) => String(b.session_date || b.created_at).localeCompare(String(a.session_date || a.created_at)));
+
+  if(!practiceVideos.length){
+    lib.innerHTML = `<div class="empty-state">No practice film yet. Upload a video above.</div>`;
+  }
+  else{
+    lib.innerHTML = `<ul class="practice-list">${practiceVideos.map(v => {
+      const notes = practiceNotesAll.filter(n => String(n.practice_video_id) === String(v.id));
+      const stars = notes.filter(n => n.starred).length;
+      return `
+      <li>
+        <button type="button" class="practice-item" onclick="openPracticeFilm(${jsArg(v.id)})">
+          <strong>${escapeHtml(v.title || "Practice")}</strong>
+          <span class="small-note">${practiceDateLabel(v)} · ${notes.length} note${notes.length === 1 ? "" : "s"}${stars ? ` · ${stars} starred` : ""}</span>
+        </button>
+        <button type="button" class="watch-btn" onclick="openPracticeFilm(${jsArg(v.id)})">&#9654; Open</button>
+        <button type="button" class="watch-btn watch-btn-danger" onclick="deletePracticeFilm(${jsArg(v.id)})">Delete</button>
+      </li>`;
+    }).join("")}</ul>`;
+  }
+
+  const starred = practiceNotesAll.filter(n => n.starred);
+  const card = document.getElementById("practiceStarredCard");
+  const list = document.getElementById("practiceStarredList");
+  if(card && list){
+    card.hidden = !starred.length;
+    list.innerHTML = starred.map(n => {
+      const v = practiceVideos.find(x => String(x.id) === String(n.practice_video_id));
+      if(!v){ return ""; }
+      return `
+      <button type="button" class="practice-star-item" onclick="openPracticeFilm(${jsArg(v.id)}, ${Number(n.t_seconds)})">
+        <span class="rv-shot-time">${escapeHtml(formatClock(Number(n.t_seconds)))}</span>
+        <span class="practice-note-body"><strong>${escapeHtml(n.title || "Note")}</strong> <span class="small-note">${escapeHtml(v.title || "Practice")}</span>
+        ${n.note ? `<span class="practice-note-text">${escapeHtml(n.note)}</span>` : ""}</span>
+      </button>`;
+    }).join("");
+  }
+}
+
+async function uploadPracticeFilm(){
+  if(practiceUploading){ return; }
+  const me = practiceMe();
+  if(!me){ showToast("Sign in to upload.", "error"); return; }
+  const file = (document.getElementById("practiceFile").files || [])[0];
+  const title = textOrNull(document.getElementById("practiceTitle").value) || (file ? file.name.replace(/\.[^.]+$/, "") : "");
+  const date = textOrNull(document.getElementById("practiceDate").value);
+  if(!file){ showToast("Choose a video file first.", "error"); return; }
+
+  const btn = document.getElementById("practiceUploadBtn");
+  const status = document.getElementById("practiceUploadStatus");
+  practiceUploading = true;
+  btn.disabled = true;
+  status.style.display = "block";
+  status.textContent = "Uploading... 0%";
+  try{
+    const path = await uploadFileToR2(file, (uploaded, total) => {
+      const pct = total ? Math.floor((uploaded / total) * 100) : 0;
+      status.textContent = `Uploading... ${pct}%`;
+    });
+    status.textContent = "Saving...";
+    const { error } = await supabaseClient.from("practice_videos").insert({
+      user_id: me,
+      title: title || "Practice",
+      session_date: date,
+      storage_path: path
+    });
+    if(error){ throw error; }
+    status.textContent = "Uploaded. Open it to start adding notes.";
+    document.getElementById("practiceFile").value = "";
+    document.getElementById("practiceTitle").value = "";
+    showToast("Practice film uploaded.", "success");
+    await loadPracticeLibrary();
+  }
+  catch(error){
+    console.error(error);
+    status.textContent = "Upload failed: " + ((error && error.message) || error);
+  }
+  finally{
+    practiceUploading = false;
+    btn.disabled = false;
+  }
+}
+
+async function openPracticeFilm(id, startAt){
+  const v = practiceVideos.find(x => String(x.id) === String(id));
+  if(!v){ return; }
+  practiceOpen = v;
+  practiceNoteDraft = null;
+  document.getElementById("practiceLibraryView").hidden = true;
+  document.getElementById("practicePlayerView").hidden = false;
+  document.getElementById("practicePlayerTitle").textContent = v.title || "Practice";
+  document.getElementById("practicePlayerDate").textContent = v.session_date || "";
+  document.getElementById("practiceNoteForm").hidden = true;
+  document.getElementById("practiceStarFilter").checked = false;
+  renderPracticeNotes();
+
+  const video = document.getElementById("practiceVideo");
+  const msg = document.getElementById("practicePlayerMsg");
+  video.pause();
+  video.removeAttribute("src");
+  msg.hidden = false;
+  msg.textContent = "Loading film...";
+  try{
+    const accessToken = currentSession && currentSession.access_token;
+    if(!accessToken){ throw new Error("Sign in again to watch."); }
+    const res = await fetch("/api/video/get-watch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken, practiceVideoId: v.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load this film."); }
+    if(!practiceOpen || String(practiceOpen.id) !== String(v.id)){ return; }
+    video.src = data.url;
+    video.onloadedmetadata = () => {
+      if(startAt){ video.currentTime = Math.max(0, Number(startAt) - 3); }
+      if(video.duration && !v.duration_seconds){
+        v.duration_seconds = Math.round(video.duration);
+        supabaseClient.from("practice_videos").update({ duration_seconds: v.duration_seconds }).eq("id", v.id).then(() => {});
+      }
+    };
+    msg.hidden = true;
+    if(startAt){ video.play().catch(() => {}); }
+  }
+  catch(error){
+    msg.hidden = false;
+    msg.textContent = (error && error.message) || "Couldn't load this film.";
+  }
+}
+
+function closePracticeFilm(){
+  const video = document.getElementById("practiceVideo");
+  video.pause();
+  video.removeAttribute("src");
+  practiceOpen = null;
+  practiceNoteDraft = null;
+  document.getElementById("practicePlayerView").hidden = true;
+  document.getElementById("practiceLibraryView").hidden = false;
+  renderPracticeLibrary();
+}
+
+async function deletePracticeFilm(id){
+  const v = practiceVideos.find(x => String(x.id) === String(id));
+  if(!v){ return; }
+  if(!confirm(`Delete "${v.title || "this practice film"}" and all its notes? This can't be undone.`)){ return; }
+  try{
+    const res = await fetch("/api/video/delete-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, practiceVideoId: v.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ throw new Error(data.error || "Couldn't delete it."); }
+    showToast("Practice film deleted.", "success");
+    await loadPracticeLibrary();
+  }
+  catch(error){
+    showToast((error && error.message) || "Couldn't delete it.", "error");
+  }
+}
+
+function renderPracticeNotes(){
+  const box = document.getElementById("practiceNotesList");
+  if(!box || !practiceOpen){ return; }
+  const all = practiceNotesAll
+    .filter(n => String(n.practice_video_id) === String(practiceOpen.id))
+    .sort((a, b) => Number(a.t_seconds) - Number(b.t_seconds));
+  const onlyStars = document.getElementById("practiceStarFilter").checked;
+  const shown = onlyStars ? all.filter(n => n.starred) : all;
+  document.getElementById("practiceNoteCount").textContent = all.length ? `(${all.length})` : "";
+  if(!shown.length){
+    box.innerHTML = `<div class="empty-state">${all.length ? "No starred notes." : "No notes yet. Pause on a moment and press Add note here."}</div>`;
+    return;
+  }
+  box.innerHTML = `<ol class="practice-notes">${shown.map(n => `
+    <li>
+      <button type="button" class="practice-note-jump" onclick="practiceSeek(${Number(n.t_seconds)})">
+        <span class="rv-shot-time">${escapeHtml(formatClock(Number(n.t_seconds)))}</span>
+        <span class="practice-note-body"><strong>${n.starred ? "&#9733; " : ""}${escapeHtml(n.title || "Note")}</strong>
+        ${n.note ? `<span class="practice-note-text">${escapeHtml(n.note)}</span>` : ""}</span>
+      </button>
+      <div class="practice-note-actions">
+        <button type="button" class="watch-btn" onclick="practiceNoteToggleStar(${jsArg(n.id)})">${n.starred ? "Unstar" : "Star"}</button>
+        <button type="button" class="watch-btn" onclick="practiceNoteEdit(${jsArg(n.id)})">Edit</button>
+        <button type="button" class="watch-btn watch-btn-danger" onclick="practiceNoteDelete(${jsArg(n.id)})">Delete</button>
+      </div>
+    </li>`).join("")}</ol>`;
+}
+
+function practiceSeek(t){
+  const video = document.getElementById("practiceVideo");
+  video.currentTime = Math.max(0, Number(t) - 3);
+  video.play().catch(() => {});
+  video.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function practiceNoteStart(){
+  if(!practiceOpen){ return; }
+  const video = document.getElementById("practiceVideo");
+  video.pause();
+  const t = Math.round(video.currentTime * 10) / 10;
+  practiceNoteDraft = { t, editId: null };
+  document.getElementById("practiceNoteForm").hidden = false;
+  document.getElementById("practiceNoteTime").textContent = `At ${formatClock(t)}`;
+  document.getElementById("practiceNoteTitle").value = "";
+  document.getElementById("practiceNoteText").value = "";
+  document.getElementById("practiceNoteStar").checked = false;
+  document.getElementById("practiceNoteTitle").focus();
+}
+
+function practiceNoteEdit(id){
+  const n = practiceNotesAll.find(x => String(x.id) === String(id));
+  if(!n){ return; }
+  practiceNoteDraft = { t: Number(n.t_seconds), editId: n.id };
+  document.getElementById("practiceNoteForm").hidden = false;
+  document.getElementById("practiceNoteTime").textContent = `Editing the note at ${formatClock(Number(n.t_seconds))}`;
+  document.getElementById("practiceNoteTitle").value = n.title || "";
+  document.getElementById("practiceNoteText").value = n.note || "";
+  document.getElementById("practiceNoteStar").checked = !!n.starred;
+  document.getElementById("practiceNoteForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("practiceNoteTitle").focus();
+}
+
+function practiceNoteCancel(){
+  practiceNoteDraft = null;
+  document.getElementById("practiceNoteForm").hidden = true;
+}
+
+async function practiceNoteSave(){
+  const d = practiceNoteDraft;
+  const me = practiceMe();
+  if(!d || !practiceOpen || !me){ return; }
+  const title = textOrNull(document.getElementById("practiceNoteTitle").value);
+  const note = textOrNull(document.getElementById("practiceNoteText").value);
+  if(!title && !note){ showToast("Add a title or a note first.", "error"); return; }
+  const starred = document.getElementById("practiceNoteStar").checked;
+  const btn = document.getElementById("practiceNoteSave");
+  btn.disabled = true;
+  try{
+    if(d.editId){
+      const { data, error } = await supabaseClient.from("practice_notes")
+        .update({ title, note, starred, updated_at: new Date().toISOString() })
+        .eq("id", d.editId).select().single();
+      if(error){ throw error; }
+      practiceNotesAll = practiceNotesAll.map(n => String(n.id) === String(d.editId) ? data : n);
+    }
+    else{
+      const { data, error } = await supabaseClient.from("practice_notes")
+        .insert({ practice_video_id: practiceOpen.id, user_id: me, t_seconds: d.t, title, note, starred })
+        .select().single();
+      if(error){ throw error; }
+      practiceNotesAll.push(data);
+    }
+    practiceNoteCancel();
+    renderPracticeNotes();
+    showToast("Note saved.", "success");
+  }
+  catch(error){
+    showToast("Couldn't save: " + ((error && error.message) || error), "error");
+  }
+  finally{
+    btn.disabled = false;
+  }
+}
+
+async function practiceNoteToggleStar(id){
+  const n = practiceNotesAll.find(x => String(x.id) === String(id));
+  if(!n){ return; }
+  const { data, error } = await supabaseClient.from("practice_notes").update({ starred: !n.starred }).eq("id", n.id).select().single();
+  if(error){ showToast("Couldn't update: " + error.message, "error"); return; }
+  practiceNotesAll = practiceNotesAll.map(x => String(x.id) === String(id) ? data : x);
+  renderPracticeNotes();
+}
+
+async function practiceNoteDelete(id){
+  if(!confirm("Delete this note?")){ return; }
+  const { error } = await supabaseClient.from("practice_notes").delete().eq("id", id);
+  if(error){ showToast("Couldn't delete: " + error.message, "error"); return; }
+  practiceNotesAll = practiceNotesAll.filter(n => String(n.id) !== String(id));
+  renderPracticeNotes();
+}
+
+// N adds a note while a practice film is open (not while typing).
+document.addEventListener("keydown", e => {
+  if(!practiceOpen || e.metaKey || e.ctrlKey || e.altKey){ return; }
+  const tag = (e.target && e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select"){ return; }
+  const tab = document.getElementById("practice");
+  if(!tab || !tab.classList.contains("active")){ return; }
+  if(e.key === "n" || e.key === "N"){
+    e.preventDefault();
+    practiceNoteStart();
+  }
+});
 
 
 function closeWatchModal(){

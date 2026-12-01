@@ -20,7 +20,49 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, gameVideoId, keepOtherFiles } = req.body || {};
+  const { accessToken, gameVideoId, practiceVideoId, keepOtherFiles } = req.body || {};
+  if (accessToken && practiceVideoId && !gameVideoId) {
+    // Practice film (practice_videos): the owner's row and file, and its
+    // notes (they cascade with the row).
+    try {
+      const user = await verifyUser(accessToken);
+      if (!user) {
+        res.status(401).json({ error: "Invalid or expired session." });
+        return;
+      }
+      if (!/^\d+$/.test(String(practiceVideoId))) {
+        res.status(400).json({ error: "Bad practice video id." });
+        return;
+      }
+      const pFilter = `id=eq.${encodeURIComponent(practiceVideoId)}`;
+      const found = await userSelect("practice_videos", `${pFilter}&select=*`, accessToken);
+      const practice = found[0];
+      if (!practice) {
+        res.status(404).json({ error: "Video not found (or you don't have permission to delete it)." });
+        return;
+      }
+      const ownFile = await storagePathIsTrusted(practice);
+      const gone = await userDelete("practice_videos", pFilter, accessToken);
+      if (!gone || !gone.length) {
+        res.status(403).json({ error: "Nothing was deleted -- you may not have permission to delete this video." });
+        return;
+      }
+      if (ownFile && r2Configured()) {
+        try {
+          await r2Client().send(new DeleteObjectCommand({
+            Bucket: process.env.R2_BUCKET_NAME,
+            Key: practice.storage_path,
+          }));
+        } catch (r2Error) {
+          console.error("R2 delete failed after the practice row was removed:", r2Error);
+        }
+      }
+      res.status(200).json({ deleted: true });
+    } catch (error) {
+      sendServerError(res, error, "Could not delete the video.");
+    }
+    return;
+  }
   if (!accessToken || !gameVideoId) {
     res.status(400).json({ error: "Missing accessToken or gameVideoId." });
     return;

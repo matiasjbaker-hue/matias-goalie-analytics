@@ -5857,3 +5857,23 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .slm-item{ flex:1; min-width:0; text-align:left; display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--border, #d9dee5); border-radius:10px; background:transparent; cursor:pointer; font:inherit; color:inherit; }
 .slm-item:hover{ background:rgba(0,0,0,.04); }
 .slm-note{ font-size:13px; color:var(--muted); white-space:normal; }
+
+/* Practice film */
+.practice-upload-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:12px; }
+.practice-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.practice-video{ width:100%; max-height:70vh; background:#000; border-radius:10px; display:block; }
+.practice-controls{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; }
+.practice-form{ display:flex; flex-direction:column; gap:10px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border, #d9dee5); }
+.practice-form[hidden], #practiceLibraryView[hidden], #practicePlayerView[hidden], #practiceStarredCard[hidden], #practicePlayerMsg[hidden]{ display:none; }
+.practice-form input[type=text], .practice-form textarea{ width:100%; box-sizing:border-box; }
+.practice-form-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+.practice-star{ display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; }
+.practice-list, .practice-notes{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.practice-list li, .practice-notes li{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.practice-item, .practice-note-jump, .practice-star-item{ flex:1; min-width:200px; text-align:left; display:flex; gap:10px; padding:10px 12px; border:1px solid var(--border, #d9dee5); border-radius:10px; background:transparent; cursor:pointer; font:inherit; color:inherit; }
+.practice-item{ flex-direction:column; gap:2px; }
+.practice-item:hover, .practice-note-jump:hover, .practice-star-item:hover{ background:rgba(0,0,0,.04); }
+.practice-star-item{ width:100%; margin-bottom:8px; }
+.practice-note-body{ display:flex; flex-direction:column; gap:2px; }
+.practice-note-text{ display:block; font-size:14px; color:var(--muted); white-space:pre-wrap; }
+.practice-note-actions{ display:flex; gap:6px; }
