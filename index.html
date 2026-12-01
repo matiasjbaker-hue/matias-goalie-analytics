@@ -4913,7 +4913,7 @@
       </div>
       <div id="watchModalStatus" class="empty-state">Loading clip…</div>
       <div class="watch-stage" id="watchStage">
-        <video id="watchModalVideo" controls muted onvolumechange="if(!this.muted){this.muted=true}" style="display:none"></video>
+        <video id="watchModalVideo" controls muted playsinline onvolumechange="if(!this.muted){this.muted=true}" style="display:none"></video>
         <canvas id="watchMarkCanvas" class="watch-mark-canvas"></canvas>
       </div>
 
@@ -9519,6 +9519,19 @@ function watchShotLogClip(shotId){
 
 }
 
+// Every other list of clips (rebound review, catch-up, game film) registers
+// its clips in the order shown, so a clip opened from there moves on to the
+// next one too.
+const watchLists = {};
+
+function watchClipIn(listName, shotId){
+  const ids = watchLists[listName] || [];
+  const i = ids.map(String).indexOf(String(shotId));
+  if(i === -1 || ids.length < 2){ watchShotClip(shotId); return; }
+  watchQueue = { ids: ids.slice(), i };
+  watchShotClip(shotId, true);
+}
+
 function watchQueuePrev(){
 
   if(!watchQueue || watchQueue.i <= 0){ return; }
@@ -12698,6 +12711,7 @@ function renderReboundReview(){
   const withClip = list.filter(s => s.game_video_id);
 
   reboundReviewList = withClip;
+  watchLists.rebound = withClip.map(s => s.shot_id ?? s.id);
 
   const taggedAny = seasonShots.some(s => reboundTagKind(s.rebound_tag));
 
@@ -12718,7 +12732,7 @@ function renderReboundReview(){
         <td>${escapeHtml(outcome)}</td>
         <td><span class="result-pill ${isGoal(s) ? "result-loss" : "result-win"}">${isGoal(s) ? "Goal" : "Save"}</span></td>
         <td>${s.game_video_id
-          ? `<button type="button" class="watch-btn" onclick="watchShotClip(${jsArg(id)})">▶ Watch</button>`
+          ? `<button type="button" class="watch-btn" onclick="watchClipIn('rebound', ${jsArg(id)})">▶ Watch</button>`
           : `<button type="button" class="watch-btn" disabled>No clip</button>`}</td>
       </tr>
     `;
@@ -12783,6 +12797,8 @@ function renderReboundCatchup(){
     .filter(s => String(s.game_id) === sel.value)
     .sort((a, b) => String(a.period).localeCompare(String(b.period)) || num(a.shot_id ?? a.id) - num(b.shot_id ?? b.id));
 
+  watchLists.catchup = rows.filter(s => s.game_video_id).map(s => s.shot_id ?? s.id);
+
   document.getElementById("rcCatchupLeft").textContent = `${rows.length} left in this game, ${pending.length} overall.`;
 
   document.getElementById("rcCatchupBody").innerHTML = rows.map(s => {
@@ -12798,7 +12814,7 @@ function renderReboundCatchup(){
     return `<tr>
       <td>${escapeHtml(s.period) || "—"}</td>
       <td><span class="result-pill ${goal ? "result-loss" : "result-win"}">${goal ? "Goal" : "Save"}</span></td>
-      <td><button type="button" class="watch-btn" onclick="watchShotClip(${jsArg(id)})">▶ Watch</button></td>
+      <td><button type="button" class="watch-btn" onclick="watchClipIn('catchup', ${jsArg(id)})">▶ Watch</button></td>
       <td><select onchange="saveCatchupRebound(${jsArg(id)}, this)"><option value="">Pick outcome…</option>${opts}</select></td>
     </tr>`;
 
@@ -21405,6 +21421,7 @@ async function renderGameFilm(game){
         </div>` : ""}
       </div>
       <ol class="go-film-list" id="goFilmList">
+        ${(watchLists.film = shots.filter(({ s }) => s.game_video_id).map(({ s }) => s.shot_id ?? s.id), "")}
         ${shots.length ? shots.map(({ s, t }) => {
           const id = s.shot_id ?? s.id;
           const goal = isGoal(s);
@@ -21416,7 +21433,7 @@ async function renderGameFilm(game){
                 <span class="rv-shot-time">${escapeHtml(formatClock(t))}</span>
                 <span class="go-film-shot-main"><strong>${goal ? "Goal" : "Save"}</strong> · P${escapeHtml(s.period ?? "?")}${shotZoneDisplay(s) ? " · " + escapeHtml(shotZoneDisplay(s)) : ""}${grade ? ` · <span class="go-film-grade">${escapeHtml(grade)}</span>` : ""}</span>
               </button>
-              ${s.game_video_id ? `<button type="button" class="watch-btn" onclick="watchShotClip(${jsArg(id)})">Watch clip</button>` : ""}
+              ${s.game_video_id ? `<button type="button" class="watch-btn" onclick="watchClipIn('film', ${jsArg(id)})">Watch clip</button>` : ""}
             </li>`;
         }).join("") : `<li class="rv-empty">No shots linked to the film yet.</li>`}
       </ol>
