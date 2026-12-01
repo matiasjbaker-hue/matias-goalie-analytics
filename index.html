@@ -604,10 +604,6 @@
       AI Coach
     </button>
 
-    <button onclick="showTab('practice',this)">
-      Practice
-    </button>
-
     <button onclick="showTab('about',this)">
       About
     </button>
@@ -642,10 +638,6 @@
 
     <button onclick="showTab('adminvideoreview',this)">
       Review
-    </button>
-
-    <button onclick="showTab('practice',this)">
-      Practice
     </button>
 
     <button onclick="showTab('about',this)">
@@ -10970,6 +10962,10 @@ function practiceMe(){
 async function loadPracticeLibrary(){
   const lib = document.getElementById("practiceLibrary");
   if(!lib){ return; }
+  if(currentRole !== "goalie"){
+    lib.innerHTML = `<div class="empty-state">Practice film is for goalies.</div>`;
+    return;
+  }
   const me = practiceMe();
   if(!me){ lib.innerHTML = `<div class="empty-state">Sign in to see your practice film.</div>`; return; }
   const token = ++practiceLoadToken;
