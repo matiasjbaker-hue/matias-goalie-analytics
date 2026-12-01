@@ -16,11 +16,17 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCK"' EXIT
 
-DEVICE=$(xcrun devicectl list devices 2>/dev/null | awk '/connected/ && /iPhone/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{4}-/) {print $i; exit}}')
+# A real iPhone only: newer Xcode also lists simulators here (marked "simulated").
+LIST=$(xcrun devicectl list devices 2>/dev/null | grep -v simulated)
+pick() { { echo "$LIST" | grep -E "$1" | grep -oE '[0-9A-F]{8}-[0-9A-F]{4,16}(-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})?' | head -1; } || true; }
+DEVICE=$(pick 'connected')
+[[ -z "$DEVICE" ]] && DEVICE=$(pick 'available')
 if [[ -z "$DEVICE" ]]; then
-  echo "No iPhone connected. Plug it in, unlock it, and try again."
+  echo "No iPhone found. Plug it in, unlock it, and try again."
   exit 1
 fi
+echo "Using $(echo "$LIST" | grep "$DEVICE" | awk '{print $1, $2}')"
+
 
 echo "Building NETRIX..."
 xcodebuild -project NETRIX.xcodeproj -scheme NETRIX -configuration Debug \
