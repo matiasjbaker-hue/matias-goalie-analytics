@@ -5846,3 +5846,14 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .watch-nav button{ padding:8px 14px; }
 .watch-nav-auto{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
 #watchNavCount{ font-size:14px; font-weight:600; }
+
+/* Shot log: Coaching moments (all marked-up clips, at the bottom) */
+.slm{ margin-top:22px; padding-top:16px; border-top:1px solid var(--border, #d9dee5); }
+.slm[hidden], .slm-jump[hidden]{ display:none; }
+.slm h4{ margin:0 0 4px; }
+.slm-jump{ margin:0 0 10px; }
+.slm-list{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.slm-list li{ display:flex; align-items:center; gap:10px; }
+.slm-item{ flex:1; min-width:0; text-align:left; display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--border, #d9dee5); border-radius:10px; background:transparent; cursor:pointer; font:inherit; color:inherit; }
+.slm-item:hover{ background:rgba(0,0,0,.04); }
+.slm-note{ font-size:13px; color:var(--muted); white-space:normal; }

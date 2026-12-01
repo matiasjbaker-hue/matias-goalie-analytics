@@ -4638,6 +4638,8 @@
 
       </div>
 
+      <button type="button" class="btn-secondary slm-jump" id="shotLogMomentsJump" hidden onclick="document.getElementById('shotLogMoments').scrollIntoView({behavior:'smooth', block:'start'})"></button>
+
       <div style="overflow-x:auto">
         <table class="shot-log-table">
           <thead>
@@ -4655,6 +4657,8 @@
           <tbody id="shotLogTableBody"></tbody>
         </table>
       </div>
+
+      <div class="slm" id="shotLogMoments" hidden></div>
 
     </div>
 
@@ -7546,14 +7550,18 @@ async function loadShotLogFeedback(gameId){
   try{
     const ids = allShots.filter(s => String(s.game_id) === String(gameId)).map(s => s.shot_id ?? s.id);
     if(!ids.length){ shotLogFeedback = {}; return; }
-    const { data, error } = await supabaseClient.from("shot_annotations").select("shot_id,audio_path,video_path,created_at").in("shot_id", ids);
+    const { data, error } = await supabaseClient.from("shot_annotations").select("shot_id,audio_path,video_path,created_at,author_name,items,video_time").in("shot_id", ids);
     if(error){ throw error; }
     if(String(shotLogModalGameId) !== String(gameId)){ return; }
     const map = {};
     (data || []).forEach(a => {
       const k = String(a.shot_id);
-      const e = map[k] || (map[k] = { n: 0, video: false, voice: false, latest: 0 });
+      const e = map[k] || (map[k] = { n: 0, video: false, voice: false, latest: 0, authors: [], notes: [] });
       e.n++; if(a.video_path){ e.video = true; } if(a.audio_path){ e.voice = true; }
+      if(a.author_name && !e.authors.includes(a.author_name)){ e.authors.push(a.author_name); }
+      (Array.isArray(a.items) ? a.items : []).forEach(it => {
+        if(it && it.t === "text" && it.s && String(it.s).trim()){ e.notes.push(String(it.s).trim()); }
+      });
       const t = a.created_at ? Date.parse(a.created_at) : 0;
       if(t > e.latest){ e.latest = t; }
     });
@@ -7563,6 +7571,68 @@ async function loadShotLogFeedback(gameId){
   catch(e){ console.error("Feedback flags unavailable:", e); }
 }
 
+
+// "Coaching moments": every clip in this game that has feedback, in game
+// order, at the bottom of the shot log, so nobody has to scan the table
+// for the clips that were marked up.
+function shotLogMomentShots(){
+  if(!shotLogModalGameId){ return []; }
+  return allShots
+    .filter(s => String(s.game_id) === String(shotLogModalGameId) && shotLogFeedback[String(s.shot_id ?? s.id)])
+    .sort((a, b) =>
+      bulkPeriodRank(a.period) - bulkPeriodRank(b.period) ||
+      Number(a.shot_id ?? a.id) - Number(b.shot_id ?? b.id));
+}
+
+function renderShotLogMoments(){
+  const box = document.getElementById("shotLogMoments");
+  const jump = document.getElementById("shotLogMomentsJump");
+  if(!box){ return; }
+  const shots = shotLogMomentShots();
+  if(!shots.length){
+    box.hidden = true; box.innerHTML = "";
+    if(jump){ jump.hidden = true; }
+    return;
+  }
+  box.hidden = false;
+  if(jump){
+    jump.hidden = false;
+    jump.textContent = `Coaching moments (${shots.length}) \u2193`;
+  }
+  box.innerHTML = `
+    <h4>Coaching moments <span class="small-note">(${shots.length})</span></h4>
+    <p class="small-note">Every clip that has been marked up, in game order.</p>
+    <ol class="slm-list">
+      ${shots.map(s => {
+        const id = s.shot_id ?? s.id;
+        const fb = shotLogFeedback[String(id)];
+        const isNew = fbIsNew(id);
+        const note = fb.notes && fb.notes[0] ? fb.notes[0] : "";
+        const by = fb.authors && fb.authors.length ? fb.authors.join(", ") : "Coach";
+        const media = (fb.video ? " &#127909;" : "") + (fb.voice ? " &#127908;" : "");
+        return `
+        <li>
+          <button type="button" class="slm-item" onclick="watchMomentClip(${jsArg(id)})">
+            <span class="slm-title">${isNew ? '<span class="fb-new">NEW</span> ' : ""}<strong>${escapeHtml(bulkShotLabel(s))}</strong> <span class="small-note">${escapeHtml(by)}${fb.n > 1 ? " \u00b7 " + fb.n + " notes" : ""}${media}</span></span>
+            ${note ? `<span class="slm-note">${escapeHtml(note.length > 140 ? note.slice(0, 137) + "..." : note)}</span>` : ""}
+          </button>
+          <button type="button" class="watch-btn" onclick="watchMomentClip(${jsArg(id)})">&#9654; Watch</button>
+        </li>`;
+      }).join("")}
+    </ol>`;
+}
+
+// Watching from the list queues just the marked-up clips, so Next goes
+// straight to the next coaching moment.
+function watchMomentClip(shotId){
+  const ids = shotLogMomentShots()
+    .filter(s => s.game_video_id && s.clip_start_seconds !== null && s.clip_start_seconds !== undefined)
+    .map(s => s.shot_id ?? s.id);
+  const i = ids.map(String).indexOf(String(shotId));
+  if(i === -1 || ids.length < 2){ watchShotClip(shotId); return; }
+  watchQueue = { ids, i };
+  watchShotClip(shotId, true);
+}
 
 function openShotLogModal(gameId){
 
@@ -7949,8 +8019,11 @@ function renderShotLogTable(){
 
   if(!shotLogModalGameId){
     tbody.innerHTML = "";
+    renderShotLogMoments();
     return;
   }
+
+  renderShotLogMoments();
 
   const periodFilter =
     document.getElementById("shotLogFilterPeriod").value;
@@ -9936,6 +10009,7 @@ async function watchAnnDelete(id){
   watchAnns = watchAnns.filter(a => a.id !== id);
   if(watchAnnShown === id){ watchAnnShown = null; watchPaint([]); }
   renderWatchAnnList();
+  if(shotLogModalGameId){ loadShotLogFeedback(shotLogModalGameId); }
 }
 
 /* ----- drawing ----- */
@@ -10757,6 +10831,7 @@ async function watchMarkSaveWatch(){
     renderWatchAnnList();
     watchVoicePlay(data, "watchAnnAudioBox", false);
     showToast(editing ? "Feedback updated." : "Feedback saved.", "success");
+    if(shotLogModalGameId){ loadShotLogFeedback(shotLogModalGameId); }
   }
   catch(error){
     // Nothing was saved: leave the markup (and voice take) open to retry.
