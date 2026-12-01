@@ -73,6 +73,11 @@ enum APIClient {
 
     // MARK: Transport
 
+    /// Admin endpoints (api/admin/:action); the server checks the admin role on every call.
+    static func adminPost<T: Decodable>(_ path: String, _ fields: [String: AnyEncodable]) async throws -> T {
+        try await post(path, fields)
+    }
+
     private static func post<T: Decodable>(_ path: String, _ fields: [String: AnyEncodable]) async throws -> T {
         let session = try await SupabaseClient.shared.validSession()
         var body = fields

@@ -496,7 +496,7 @@ struct HomeHeader: View {
             }
             Spacer()
             SeasonPicker()
-            if app.isCoach { GoaliePicker() }
+            if app.canPickGoalie { GoaliePicker() }
             NavigationLink(value: AppRoute.inbox) {
                 Image(systemName: "bell")
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)

@@ -32,6 +32,9 @@ struct ProfileView: View {
                 }
                 group("Support") {
                     NavigationLink(value: AppRoute.help) { ListRow(icon: "questionmark.circle", title: "Help & support") }
+                    if app.isAdmin {
+                        NavigationLink(value: AppRoute.admin) { ListRow(icon: "shield.lefthalf.filled", title: "Admin") }
+                    }
                 }
                 Button("Log out") { confirmLogout = true }.buttonStyle(.nxDestructive).padding(.top, NX.S.s)
                 Text("NETRIX \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")

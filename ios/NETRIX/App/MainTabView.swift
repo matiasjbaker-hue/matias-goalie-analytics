@@ -126,6 +126,7 @@ extension MainTabView {
         case "rebounds": tab = .stats; statsPath.append(AppRoute.rebounds)
         case "puck": tab = .stats; statsPath.append(AppRoute.puck)
         case "trends": tab = .stats; statsPath.append(AppRoute.skills)
+        case "admin": tab = .profile; profilePath.append(AppRoute.admin)
         case "progress": if let v = store.requests.first { homePath.append(AppRoute.request(v)) }
         case "account": tab = .profile; profilePath.append(AppRoute.accountSettings)
         case "inbox": homePath.append(AppRoute.inbox)
@@ -199,6 +200,14 @@ private struct TabBar: View {
     }
 }
 
+/// Admin screen; "view goalie" switches the app to that goalie and goes Home.
+private struct AdminRoute: View {
+    @EnvironmentObject private var app: AppState
+    var body: some View {
+        AdminView(onViewGoalie: { id in app.selectedGoalieId = id; app.pendingRoute = "home" })
+    }
+}
+
 // MARK: - Shared navigation destinations
 
 enum AppRoute: Hashable {
@@ -208,6 +217,7 @@ enum AppRoute: Hashable {
     case skills
     case patterns
     case periods, situations, rebounds, puck
+    case admin
     case personalInfo, athleteInfo, teamLevel, notifications, accountSettings, help
     case inbox
 }
@@ -224,6 +234,7 @@ extension View {
             case .situations: ShotSituationsView()
             case .rebounds: ReboundControlView()
             case .puck: PuckPlayingView()
+            case .admin: AdminRoute()
             case .patterns: PatternsView()
             case .personalInfo: PersonalInfoView()
             case .athleteInfo: AthleteInfoView()

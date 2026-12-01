@@ -19,6 +19,9 @@ final class AppState: ObservableObject {
     let store = GoalieStore()
 
     var isCoach: Bool { me?.role == .coach }
+    var isAdmin: Bool { me?.role == .admin }
+    /// Coaches pick between their goalies; admins between every goalie.
+    var canPickGoalie: Bool { isCoach || isAdmin }
     var selectedGoalie: Profile? {
         if let id = selectedGoalieId, id != me?.id { return coachGoalies.first { $0.id == id } }
         return me
@@ -67,9 +70,9 @@ final class AppState: ObservableObject {
         } else {
             me = rows.first
         }
-        if me?.role == .coach { await loadCoachGoalies() }
+        if me?.role == .coach || me?.role == .admin { await loadCoachGoalies() }
         if selectedGoalieId == nil || (selectedGoalieId != me?.id && !coachGoalies.contains(where: { $0.id == selectedGoalieId })) {
-            selectedGoalieId = me?.role == .coach ? (coachGoalies.first?.id ?? me?.id) : me?.id
+            selectedGoalieId = canPickGoalie ? (coachGoalies.first?.id ?? me?.id) : me?.id
         }
     }
 
@@ -78,7 +81,8 @@ final class AppState: ObservableObject {
         // A coach can only read profiles of goalies assigned to them (RLS), so every
         // profile that isn't their own is one of their goalies.
         let all: [Profile] = (try? await SupabaseClient.shared.select("profiles", query: "select=*&order=full_name.asc")) ?? []
-        coachGoalies = all.filter { $0.id != myId }
+        // An admin reads every profile (is_admin()), so keep only goalies.
+        coachGoalies = all.filter { $0.id != myId && (me?.role != .admin || $0.role == .goalie) }
     }
 
     func profileUpdated() async {
