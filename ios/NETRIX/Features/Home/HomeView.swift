@@ -71,7 +71,8 @@ struct HomeView: View {
                         Text("\(g >= 0 ? "▲" : "▼") \(Fmt.signed(g, digits: 2))").font(.sora(12, .semibold)).foregroundStyle(g >= 0 ? NX.success : NX.error)
                         Text("goals vs expected").font(.sora(12)).foregroundStyle(.white.opacity(0.85))
                     }
-                    .offset(y: 96)
+                    // Sits just under the ring's open bottom so it never covers the ticks.
+                    .offset(y: 142)
                 }
             }
             .frame(height: 300)
@@ -87,7 +88,7 @@ struct HomeView: View {
                 Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
                 heroStat(s.reboundGoodPct.map { Fmt.pct($0) + "%" } ?? "—", "Good rebound %")
             }
-            .padding(.top, -14)
+            .padding(.top, 22)
         }
     }
 
