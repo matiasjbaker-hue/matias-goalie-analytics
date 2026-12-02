@@ -1841,6 +1841,8 @@
       <div class="small-note">Green/red reflects whether a change is good for a goalie: lower is better for GAA, higher is better for everything else. Expected SV% and Shots Against describe the workload, so they're shown without color.</div>
     </div>
 
+    <div class="card section-space slm" id="goCoachMoments" hidden></div>
+
   </div>
 
 </section>
@@ -21687,6 +21689,7 @@ function renderGameOverview(){
   renderGameOverviewBreakdowns(game, m);
   renderGameOverviewTrend(list, idx, metricsById);
   renderGameWorksheet(game);
+  renderGameCoachingMoments(game);
 
 }
 
@@ -22422,7 +22425,8 @@ async function renderGameWorksheet(game){
   if(!box || !game){ return; }
   const token = ++worksheetToken;
   const me = currentSession && currentSession.user ? currentSession.user.id : null;
-  const canEdit = !!me && String(game.user_id) === String(me);
+  const canEdit = !!me && (String(game.user_id) === String(me) || currentRole === "coach" || currentRole === "admin");
+  const isOwner = !!me && String(game.user_id) === String(me);
 
   box.innerHTML = `<div class="card"><h3>Game Review Worksheet</h3><div class="small-note">Loading...</div></div>`;
 
@@ -22450,10 +22454,6 @@ async function renderGameWorksheet(game){
   }
   worksheetState = { gameId: game.id, userId: game.user_id, data, canEdit };
 
-  if(!canEdit && !row){
-    box.innerHTML = `<div class="card"><h3>Game Review Worksheet</h3><div class="empty-state">The goalie hasn't filled in a worksheet for this game yet.</div></div>`;
-    return;
-  }
 
   const ta = (key, label, hint, rows) => `
     <div class="ws-block">
@@ -22466,11 +22466,11 @@ async function renderGameWorksheet(game){
     <div class="card ws-card">
       <div class="ws-head">
         <h3>Game Review Worksheet</h3>
-        <span class="small-note" id="wsStatus">${canEdit ? "Saves automatically" : "Read only"}</span>
+        <span class="small-note" id="wsStatus">Saves automatically</span>
       </div>
-      <p class="small-note">${canEdit
-        ? "Fill this out yourself after you've gone through your film and the numbers. Writing it down is what turns a game into something you can actually improve on."
-        : "The goalie's own review of this game."}</p>
+      <p class="small-note">${isOwner
+        ? "Fill this out yourself after you've gone through your film and the numbers. Writing it down is what turns a game into something you can actually improve on. Your coach can read it and add to it."
+        : "The goalie's review of this game. You can add to it or set goals; the goalie sees your changes."}</p>
       ${ta("went_well", "1. What went well", "Which periods, saves or situations were your best? What were you doing in those moments? What do you want to repeat next game?", 4)}
       ${ta("focus", "2. What I'm going to focus on", "Which goals or shot types gave you trouble? Is there a pattern (location, type, rebounds, strength)? What did the film show that the numbers don't?", 4)}
       <div class="ws-block">
@@ -22533,6 +22533,83 @@ async function worksheetSave(){
     const el = document.getElementById("wsStatus");
     if(el){ el.textContent = "Couldn't save. Check your connection."; }
   }
+}
+
+
+/* ------------------------------------------------------------
+   COACHING MOMENTS (game page)
+   Every clip in this game that a coach has marked up, in game order,
+   at the bottom of the game page. Same list as in the shot log.
+------------------------------------------------------------ */
+
+let goCoachMomentToken = 0;
+let goCoachMomentIds = [];
+
+async function renderGameCoachingMoments(game){
+  const box = document.getElementById("goCoachMoments");
+  if(!box || !game){ return; }
+  const token = ++goCoachMomentToken;
+  box.hidden = true; box.innerHTML = "";
+  const shots = allShots.filter(s => String(s.game_id) === String(game.id ?? game.game_id));
+  const ids = shots.map(s => s.shot_id ?? s.id);
+  if(!ids.length){ return; }
+  let data = [];
+  try{
+    const res = await supabaseClient.from("shot_annotations").select("shot_id,author_name,items,audio_path,video_path,created_at").in("shot_id", ids);
+    if(res.error){ throw res.error; }
+    data = res.data || [];
+  }
+  catch(error){ console.error("Coaching moments unavailable:", error); return; }
+  if(token !== goCoachMomentToken || !data.length){ return; }
+
+  const fb = {};
+  data.forEach(a => {
+    const k = String(a.shot_id);
+    const e = fb[k] || (fb[k] = { n: 0, video: false, voice: false, authors: [], notes: [] });
+    e.n++; if(a.video_path){ e.video = true; } if(a.audio_path){ e.voice = true; }
+    if(a.author_name && !e.authors.includes(a.author_name)){ e.authors.push(a.author_name); }
+    (Array.isArray(a.items) ? a.items : []).forEach(it => {
+      if(it && it.t === "text" && it.s && String(it.s).trim()){ e.notes.push(String(it.s).trim()); }
+    });
+  });
+
+  const marked = shots
+    .filter(s => fb[String(s.shot_id ?? s.id)])
+    .sort((a, b) => bulkPeriodRank(a.period) - bulkPeriodRank(b.period) || Number(a.shot_id ?? a.id) - Number(b.shot_id ?? b.id));
+  if(!marked.length){ return; }
+
+  goCoachMomentIds = marked
+    .filter(s => s.game_video_id && s.clip_start_seconds !== null && s.clip_start_seconds !== undefined)
+    .map(s => s.shot_id ?? s.id);
+
+  box.hidden = false;
+  box.innerHTML = `
+    <h4>Coaching moments <span class="small-note">(${marked.length})</span></h4>
+    <p class="small-note">Every clip in this game that a coach marked up, in game order.</p>
+    <ol class="slm-list">
+      ${marked.map(s => {
+        const id = s.shot_id ?? s.id;
+        const e = fb[String(id)];
+        const note = e.notes[0] || "";
+        const by = e.authors.length ? e.authors.join(", ") : "Coach";
+        const media = (e.video ? " &#127909;" : "") + (e.voice ? " &#127908;" : "");
+        return `
+        <li>
+          <button type="button" class="slm-item" onclick="goCoachMomentWatch(${jsArg(id)})">
+            <span class="slm-title"><strong>${escapeHtml(bulkShotLabel(s))}</strong> <span class="small-note">${escapeHtml(by)}${e.n > 1 ? " · " + e.n + " notes" : ""}${media}</span></span>
+            ${note ? `<span class="slm-note">${escapeHtml(note.length > 140 ? note.slice(0, 137) + "..." : note)}</span>` : ""}
+          </button>
+          <button type="button" class="watch-btn" onclick="goCoachMomentWatch(${jsArg(id)})">&#9654; Watch</button>
+        </li>`;
+      }).join("")}
+    </ol>`;
+}
+
+function goCoachMomentWatch(shotId){
+  const i = goCoachMomentIds.map(String).indexOf(String(shotId));
+  if(i === -1 || goCoachMomentIds.length < 2){ watchShotClip(shotId); return; }
+  watchQueue = { ids: goCoachMomentIds.slice(), i };
+  watchShotClip(shotId, true);
 }
 
 function renderGameOverviewSelector(list, idx){
