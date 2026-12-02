@@ -1,11 +1,11 @@
-// Light / dark theme. Follows the device setting until the visitor
-// picks one with the switch in the top bar; the choice is remembered
-// in this browser. The page <head> applies a saved choice before
+// Light / dark theme. NETRIX is dark by default; the switch in the top
+// bar turns on the cream light theme, and the choice is remembered in
+// this browser. The page <head> applies a saved choice before
 // first paint (see the inline snippet there) so there's no flash.
 
 (function(){
 
-  var KEY = "giq-theme";
+  var KEY = "netrix-theme";
   var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
@@ -14,7 +14,7 @@
   function current(){
     var set = document.documentElement.getAttribute("data-theme");
     if(set === "dark" || set === "light"){ return set; }
-    return media && media.matches ? "dark" : "light";
+    return "dark";
   }
 
   function paint(){
@@ -28,7 +28,7 @@
       b.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if(meta){ meta.setAttribute("content", theme === "dark" ? "#070908" : "#0F4A35"); }
+    if(meta){ meta.setAttribute("content", theme === "dark" ? "#0B0E14" : "#F6F3EE"); }
   }
 
   function announce(){

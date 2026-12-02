@@ -4,36 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>GoalieIQ Analytics</title>
+<title>NETRIX · Goalie Analytics</title>
 
-<meta name="description" content="GoalieIQ Analytics is a hockey goalie stats and analytics platform. Track every shot, rebound and situation, see GSAx and expected save percentage, and get AI coaching and post-game reports for goaltenders and goalie coaches.">
+<meta name="description" content="NETRIX is a hockey goalie stats and analytics platform. Track every shot, rebound and situation, see GSAx and expected save percentage, and get AI coaching and post-game reports for goaltenders and goalie coaches.">
 <link rel="canonical" href="https://www.goalieiqanalytics.com/">
 
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="GoalieIQ Analytics">
-<meta property="og:title" content="GoalieIQ Analytics — Hockey Goalie Stats & AI Coaching">
+<meta property="og:site_name" content="NETRIX">
+<meta property="og:title" content="NETRIX — Hockey Goalie Stats & AI Coaching">
 <meta property="og:description" content="Shot-by-shot goalie analytics, GSAx, rebound control and AI post-game reports for goaltenders and coaches.">
 <meta property="og:url" content="https://www.goalieiqanalytics.com/">
-<meta property="og:image" content="https://www.goalieiqanalytics.com/og-image.png?v=3">
+<meta property="og:image" content="https://www.goalieiqanalytics.com/og-image.png?v=4">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="icon" href="favicon.ico?v=2" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0F4A35">
+<meta name="theme-color" content="#0B0E14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="GoalieIQ">
+<meta name="apple-mobile-web-app-title" content="NETRIX">
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "GoalieIQ Analytics",
-  "alternateName": ["GoalieIQ", "Goalie IQ Analytics"],
+  "name": "NETRIX",
+  "alternateName": ["GoalieIQ", "GoalieIQ Analytics", "Goalie IQ Analytics"],
   "url": "https://www.goalieiqanalytics.com/",
   "applicationCategory": "SportsApplication",
   "operatingSystem": "Web",
@@ -45,17 +45,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" integrity="sha384-WgXwGL6fUsYJWNaKJgVbrJKGRQwc1vieh2oy4kw9nXqpNDz3tdSsqEYUgeHD/NuF" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
 
-<script>try{var t=localStorage.getItem("giq-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>try{var t=localStorage.getItem("netrix-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <script src="assets/theme.js" defer></script>
 <link rel="stylesheet" href="assets/site.css">
-<link rel="preload" href="assets/fonts/archivo-italic-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sora-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 
 <body>
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.0.7</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.0.7</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -102,7 +102,7 @@
 <div id="landing-page">
 
   <header class="lp-bar">
-    <a class="lp-wordmark" href="#top" aria-label="GoalieIQ Analytics, home">Goalie<span>IQ</span></a>
+    <a class="lp-wordmark" href="#top" aria-label="NETRIX, home">NETRIX</a>
     <nav class="lp-bar-links" aria-label="Main">
       <a href="sample-game.html">Sample game</a>
       <a href="goalies-coaches.html">Goalies &amp; coaches</a>
@@ -143,7 +143,7 @@
 
     <div class="lp-hero-copy">
       <h1 id="lp-hero-title">Turn raw goalie stats into coaching decisions.</h1>
-      <p>GoalieIQ tracks every shot, rebound and situation a goaltender faces from game film, then turns it into a picture a coach can actually act on.</p>
+      <p>NETRIX tracks every shot, rebound and situation a goaltender faces from game film, then turns it into a picture a coach can actually act on.</p>
       <form class="lp-start" onsubmit="return startFromLandingHero(event)">
         <label for="lp-start-email" class="visually-hidden">Email</label>
         <input type="email" id="lp-start-email" placeholder="Your email" autocomplete="email" required>
@@ -344,7 +344,7 @@
 
         <details>
           <summary>Who tags the shots?</summary>
-          <p>Every shot is tagged from your film by the GoalieIQ team, with AI doing a first pass on shot clips. Location, situation, shot type, release and rebound are all recorded, and any tag can be corrected.</p>
+          <p>Every shot is tagged from your film by the NETRIX team, with AI doing a first pass on shot clips. Location, situation, shot type, release and rebound are all recorded, and any tag can be corrected.</p>
         </details>
 
         <details>
@@ -354,7 +354,7 @@
 
         <details>
           <summary>Who can see my video?</summary>
-          <p>Only you, a coach connected to you, and the GoalieIQ team. Videos are stored privately and played through links that expire.</p>
+          <p>Only you, a coach connected to you, and the NETRIX team. Videos are stored privately and played through links that expire.</p>
         </details>
 
         <details>
@@ -423,7 +423,7 @@
             <option>Elite Ice Analytics</option>
             <option>Google or web search</option>
             <option>LinkedIn</option>
-            <option>An email from GoalieIQ</option>
+            <option>An email from NETRIX</option>
             <option>Other</option>
           </select>
           <input type="text" id="signup-heard-other" maxlength="120" placeholder="Where did you hear about us?" style="display:none">
@@ -481,7 +481,7 @@
   </section>
 
 <footer class="site-footer" role="contentinfo">
-  <div>GoalieIQ Analytics · Operated by Matias Baker · Ontario, Canada · <a href="mailto:goalieiqanalytics@gmail.com">goalieiqanalytics@gmail.com</a></div>
+  <div>NETRIX · Operated by Matias Baker · Ontario, Canada · <a href="mailto:goalieiqanalytics@gmail.com">goalieiqanalytics@gmail.com</a></div>
   <div role="navigation" aria-label="Legal" class="site-footer-links">
     <a href="privacy.html">Privacy Policy</a>
     <a href="terms.html">Terms of Service</a>
@@ -504,7 +504,7 @@
   <div class="header-inner">
 
     <div class="brand">
-      <h1 id="brand-title">GoalieIQ Analytics</h1>
+      <h1 id="brand-title">NETRIX</h1>
       <p id="brand-subtitle">Goaltending Performance Platform</p>
     </div>
 
@@ -692,8 +692,8 @@
 
 <section id="paywall" class="tab">
   <div class="paywall-card card">
-    <svg class="paywall-logo" viewBox="0 0 1080 1080" aria-hidden="true"><circle cx="540" cy="540" r="540" fill="#0F4A35"/><circle cx="540" cy="540" r="330" fill="none" stroke="#E8B923" stroke-width="40" stroke-dasharray="70 34"/><circle cx="540" cy="540" r="250" fill="#0A3627"/><text x="540" y="640" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-style="italic" font-weight="900" font-size="290" letter-spacing="-8" fill="#F4F5F1">IQ</text><circle cx="773" cy="307" r="58" fill="#E8B923" stroke="#0F4A35" stroke-width="22"/></svg>
-    <h2 id="paywallTitle">Welcome to GoalieIQ</h2>
+    <svg class="paywall-logo" viewBox="0 0 168 168" aria-hidden="true"><rect width="168" height="168" rx="40" fill="#1E3FA8"/><path transform="translate(31 59) scale(1.963)" d="M34.83 3.56445L37.8593 0H52.4569L38.8036 16.0625L37.454 14.5078H31.9667L36.0507 19.3008L31.0829 25.1465H21.4745L18.5771 22.6846L27.5507 12.1279L25.5419 9.76758L12.4706 25.1465H2.94327L-9.15527e-05 22.6445L19.248 0H31.7958L34.83 3.56445ZM36.829 15.8779L37.9052 17.1182H37.9042L39.1357 18.5371H53.996V25.1465H42.8329L34.9345 15.8779H36.829Z" fill="#FFFFFF"/></svg>
+    <h2 id="paywallTitle">Welcome to NETRIX</h2>
     <p id="paywallMessage"></p>
     <ul class="paywall-list">
       <li>Every shot you face, tracked from your game film</li>
@@ -984,7 +984,7 @@
 
   <div class="page-title">
     <h2>Platform Overview</h2>
-    <p>GoalieIQ Analytics — account and usage summary across the platform.</p>
+    <p>NETRIX — account and usage summary across the platform.</p>
   </div>
 
   <div class="grid grid-4">
@@ -1395,7 +1395,7 @@
     </div>
 
     <div class="giq-modal-body">
-      <p class="small-note" style="margin:0 0 12px">Fill this in to keep using GoalieIQ. It takes about a minute, and your coaches use it to put your numbers in context.</p>
+      <p class="small-note" style="margin:0 0 12px">Fill this in to keep using NETRIX. It takes about a minute, and your coaches use it to put your numbers in context.</p>
       <div class="field-grid">
         <div class="field">
           <label for="gate-team">Team</label>
@@ -2786,7 +2786,7 @@
 
   <div class="section-heading">
     <h3>Vs. Your Peers</h3>
-    <p>How this goalie compares with the anonymous average of other GoalieIQ goalies this season.</p>
+    <p>How this goalie compares with the anonymous average of other NETRIX goalies this season.</p>
   </div>
 
   <div class="card section-space" id="peerCard">
@@ -3922,7 +3922,7 @@
 
 <!-- ========================================================= -->
 <!-- VIDEO REVIEW (admin-only -- uploaded game film across all
-     customers. "Find shots with" runs the GoalieIQ model (or Claude /
+     customers. "Find shots with" runs the NETRIX model (or Claude /
      Twelve Labs); what it finds becomes moments to check, and the admin
      confirms each shot before anything is published.) -->
 <!-- ========================================================= -->
@@ -3992,8 +3992,8 @@
       <div class="rv-head-actions">
         <span id="rv-status"></span>
         <span class="rv-cost rv-ai" id="rv-ai-cost" hidden title="What the AI work on this video has cost, priced from the token counts Anthropic returns with each answer"></span>
-        <div class="rv-ai-run" role="group" aria-label="Find shots with the GoalieIQ model">
-          <button type="button" class="btn-secondary" id="rv-scan-btn" onclick="toggleReviewScan()" title="Our own shot model, trained on the games tagged here. It finds likely shots, double-checks each one with a full-resolution close-up of the net and the game's sound, and marks the likely ones as moments to check; you confirm each one. About 20 cents a game.">Find shots (GoalieIQ model)</button>
+        <div class="rv-ai-run" role="group" aria-label="Find shots with the NETRIX model">
+          <button type="button" class="btn-secondary" id="rv-scan-btn" onclick="toggleReviewScan()" title="Our own shot model, trained on the games tagged here. It finds likely shots, double-checks each one with a full-resolution close-up of the net and the game's sound, and marks the likely ones as moments to check; you confirm each one. About 20 cents a game.">Find shots (NETRIX model)</button>
           <select id="rv-ml-pick" onchange="onReviewMlPickChange(this.value)" aria-label="How picky the model is" title="Fewer extras: finds about 70% of shots with about 30 extra moments per game hour. Catch more: about 80% with about 65. Switching after a run re-filters its results; nothing is charged again.">
             <option value="fewer" selected>Fewer extras (~70% of shots)</option>
             <option value="more">Catch more (~80% of shots)</option>
@@ -4007,10 +4007,10 @@
           <summary class="btn-secondary">More</summary>
           <div class="rv-more-menu">
             <div class="rv-more-settings rv-ai" id="rv-ai-settings">
-              <label class="rv-density" title="GoalieIQ model: our own shot detector. The others are general AI models that look at stills (Claude) or watch the video (Twelve Labs).">
+              <label class="rv-density" title="NETRIX model: our own shot detector. The others are general AI models that look at stills (Claude) or watch the video (Twelve Labs).">
                 <span>Find shots with</span>
                 <select id="rv-ai-model" onchange="onReviewModelChange(this.value)">
-                  <option value="goalieiq" selected>GoalieIQ model</option>
+                  <option value="goalieiq" selected>NETRIX model</option>
                   <option value="claude-opus-5-5">Opus 5.5</option>
                   <option value="claude-sonnet-5-5">Sonnet 5.5 (about half the cost)</option>
                   <option value="twelvelabs">Twelve Labs</option>
@@ -4655,7 +4655,7 @@
 </main>
 
 <footer class="site-footer" role="contentinfo">
-  <div>GoalieIQ Analytics · Operated by Matias Baker · Ontario, Canada · <a href="mailto:goalieiqanalytics@gmail.com">goalieiqanalytics@gmail.com</a></div>
+  <div>NETRIX · Operated by Matias Baker · Ontario, Canada · <a href="mailto:goalieiqanalytics@gmail.com">goalieiqanalytics@gmail.com</a></div>
   <div role="navigation" aria-label="Legal" class="site-footer-links">
     <a href="privacy.html">Privacy Policy</a>
     <a href="terms.html">Terms of Service</a>
@@ -5114,7 +5114,7 @@ function themeColor(name){
 // Charts speak the same type and ink as the rest of the page.
 function applyChartTheme(){
   if(!window.Chart){ return; }
-  Chart.defaults.font.family = '"Archivo", system-ui, sans-serif';
+  Chart.defaults.font.family = '"Sora", system-ui, sans-serif';
   Chart.defaults.color = themeColor("--ink-2");
   Chart.defaults.borderColor = themeColor("--seam");
 }
@@ -6386,13 +6386,13 @@ function barDatasetDefaults(){
 
   return {
 
-    backgroundColor:"rgba(23,112,79,.78)",
+    backgroundColor:"rgba(61,99,219,.92)",
 
-    borderColor:"#17704F",
+    borderColor:themeColor("--save"),
 
     borderWidth:0,
 
-    borderRadius:3,
+    borderRadius:6,
 
     borderSkipped:false,
 
@@ -6451,15 +6451,15 @@ function chartOptions(){
 
       tooltip:{
 
-        backgroundColor:"rgba(18,20,18,.94)",
+        backgroundColor:"rgba(21,25,34,.96)",
 
         borderColor:themeColor("--ink"),
 
         borderWidth:1,
 
-        titleColor:"#F4F5F1",
+        titleColor:"#FFFFFF",
 
-        bodyColor:"#D9DDD6",
+        bodyColor:"#A7B0BE",
 
         padding:10,
 
@@ -7909,7 +7909,7 @@ function renderBulkClipsPreview(){
     summary.textContent = `${files.length} clips for ${shots.length} shots. Check a few rows, then attach.`;
   }
   else{
-    summary.style.color = "#7A5300";
+    summary.style.color = themeColor("--warn");
     summary.textContent =
       `${files.length} clips but ${shots.length} shots -- counts don't match. ` +
       `Only the first ${pairs} will be attached, so check the order before continuing.`;
@@ -7938,8 +7938,8 @@ function renderBulkClipsPreview(){
         !shot || !file ? `<span style="color:var(--muted)">Won't attach</span>` :
         !st ? `<span style="color:var(--muted)">Ready</span>` :
         st.state === "uploading" ? `Uploading ${st.pct || 0}%` :
-        st.state === "done" ? `<span style="color:#17704F">Attached</span>` :
-        `<span style="color:#B42318" title="${escapeHtml(st.error || "")}">Failed</span>`;
+        st.state === "done" ? `<span style="color:var(--save)">Attached</span>` :
+        `<span style="color:var(--goal)" title="${escapeHtml(st.error || "")}">Failed</span>`;
 
       return `
         <tr>
@@ -10828,7 +10828,7 @@ function watchMarkSave(){
 }
 
 function watchMarkAuthor(){
-  return (currentProfile && (currentProfile.full_name || currentProfile.email)) || (currentRole === "admin" ? "GoalieIQ" : "Coach");
+  return (currentProfile && (currentProfile.full_name || currentProfile.email)) || (currentRole === "admin" ? "NETRIX" : "Coach");
 }
 
 function watchMarkMissingTable(error){
@@ -12824,13 +12824,13 @@ function renderReboundControl(){
             ],
 
             backgroundColor:[
-              "rgba(23,112,79,.78)",
-              "rgba(180,35,24,.72)"
+              "rgba(61,214,160,.78)",
+              "rgba(255,107,122,.72)"
             ],
 
             borderColor:[
-              "#17704F",
-              "#B42318"
+              themeColor("--save"),
+              themeColor("--goal")
             ],
 
             borderWidth:0
@@ -12885,10 +12885,10 @@ function renderReboundControl(){
                 ),
 
               backgroundColor:
-                "rgba(23,112,79,.78)",
+                "rgba(61,214,160,.78)",
 
               borderColor:
-                "#17704F",
+                themeColor("--save"),
 
               borderWidth:0
 
@@ -12905,10 +12905,10 @@ function renderReboundControl(){
                 ),
 
               backgroundColor:
-                "rgba(180,35,24,.72)",
+                "rgba(255,107,122,.72)",
 
               borderColor:
-                "#B42318",
+                themeColor("--goal"),
 
               borderWidth:0
 
@@ -14163,7 +14163,7 @@ function renderRecentFormChart(sorted, recentGames, priorGames){
 
       const id = String(g.id ?? g.game_id);
 
-      if(recentIds.has(id)){ return "#17704F"; }
+      if(recentIds.has(id)){ return themeColor("--save"); }
       if(priorIds.has(id)){ return themeColor("--muted-ink"); }
       return themeColor("--seam-strong");
 
@@ -14564,7 +14564,7 @@ function renderIncremental(){
         gameAdvanced.actualSV - gameAdvanced.expectedSV;
 
       svAboveExpectedValues.push(delta);
-      svAboveExpectedColors.push(delta >= 0 ? "rgba(23,112,79,.7)" : "rgba(180,35,24,.66)");
+      svAboveExpectedColors.push(delta >= 0 ? "rgba(61,214,160,.75)" : "rgba(255,107,122,.7)");
 
     }
     else{
@@ -15897,7 +15897,7 @@ function setNavForRole(){
   const billingBtn = document.getElementById("billing-btn");
   if(billingBtn){ billingBtn.style.display = "none"; }
 
-  brandTitle.textContent = "GoalieIQ Analytics";
+  brandTitle.textContent = "NETRIX";
 
   if(currentRole === "admin"){
 
@@ -17052,8 +17052,8 @@ async function showPaywall(row){
 
   const name = currentProfile && currentProfile.full_name ? currentProfile.full_name.split(" ")[0] : "";
 
-  let title = `Welcome to GoalieIQ${name ? ", " + name : ""}`;
-  let message = "Your account is set up. GoalieIQ is invite-only right now while we onboard our first goalies. Request access and we'll get you started.";
+  let title = `Welcome to NETRIX${name ? ", " + name : ""}`;
+  let message = "Your account is set up. NETRIX is invite-only right now while we onboard our first goalies. Request access and we'll get you started.";
 
   if(row && row.status === "trial"){
     title = "Your free trial has ended";
@@ -18087,7 +18087,7 @@ function renderAdminGoalies(){
 ============================================================ */
 
 // closes every recap -- change this to your own name if you like
-const RECAP_SIGNOFF = "GoalieIQ Analytics";
+const RECAP_SIGNOFF = "NETRIX";
 
 function recapIsGoal(shot){
   return String(shot.outcome || "").toLowerCase() === "goal";
@@ -18894,7 +18894,7 @@ function buildGameRecap({ game, shots, rebound, goalieName, creditsLeft, others 
   // ---------- assemble ----------
   const intro =
     `Hi ${first},\n\n` +
-    `Thank you for giving GoalieIQ your business. It really means a lot to me. ` +
+    `Thank you for giving NETRIX your business. It really means a lot to me. ` +
     `Here's the recap from your ${dateLabel ? dateLabel + " " : ""}game${oppKnown ? " against " + opp : ""}:`;
 
   const credits =
@@ -19306,7 +19306,7 @@ async function saveAdminProfile(button){
   const statusEl = document.getElementById("adminProfileStatus");
   const fail = (msg) => {
     statusEl.textContent = msg;
-    statusEl.style.color = "#B42318";
+    statusEl.style.color = themeColor("--goal");
   };
 
   const name = document.getElementById("adminProfileName").value.trim();
@@ -20510,8 +20510,8 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
   // Header
   doc.setFont("helvetica","bold");
   doc.setFontSize(18);
-  doc.setTextColor(15,55,40);
-  doc.text("GoalieIQ Analytics", 42, y);
+  doc.setTextColor(30,63,168);
+  doc.text("NETRIX", 42, y);
 
   doc.setFontSize(11);
   doc.setTextColor(120,120,120);
@@ -20798,7 +20798,7 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
     doc.setTextColor(140,140,140);
 
     doc.text(
-      `Generated ${new Date().toLocaleString()} · xG model ${pdfXgModelLabel(data)} · GoalieIQ Analytics`,
+      `Generated ${new Date().toLocaleString()} · xG model ${pdfXgModelLabel(data)} · NETRIX`,
       42, pageHeight - 26
     );
 
@@ -23432,8 +23432,8 @@ function renderGameTrendCharts(windowGames, windowMetrics, selectedGame){
           {
             label:"SV%",
             data:windowMetrics.map(m => m.svPct === null ? null : Number(m.svPct.toFixed(1))),
-            borderColor:"#17704F",
-            backgroundColor:"#17704F",
+            borderColor:themeColor("--save"),
+            backgroundColor:themeColor("--save"),
             pointRadius,
             pointHoverRadius:7,
             tension:.15,
@@ -23479,7 +23479,7 @@ function renderGameTrendCharts(windowGames, windowMetrics, selectedGame){
           data:vals,
           backgroundColor:vals.map((v,i) =>
             v === null ? "transparent"
-            : (v >= 0 ? "rgba(23,112,79," : "rgba(180,35,24,") + (i === selIndex ? ".95)" : ".45)")
+            : (v >= 0 ? "rgba(61,214,160," : "rgba(255,107,122,") + (i === selIndex ? ".95)" : ".45)")
           ),
           borderRadius:4,
           maxBarThickness:34
@@ -24294,7 +24294,7 @@ function maybePromptProfileDetails(){
 async function saveProfileGate(button){
 
   const status = document.getElementById("profileGateStatus");
-  const fail = msg => { status.textContent = msg; status.style.color = "#B42318"; };
+  const fail = msg => { status.textContent = msg; status.style.color = themeColor("--goal"); };
 
   const team = document.getElementById("gate-team").value.trim();
   const birthYear = parseInt(document.getElementById("gate-birthyear").value, 10);
@@ -25055,7 +25055,7 @@ function shotMapBaseMarkup(prefix){
       ? ` transform="rotate(${opts.rotate} ${x} ${sy(y)})"`
       : "";
 
-    return `<text x="${x}" y="${sy(y)}" font-size="${size}" text-anchor="middle" dominant-baseline="middle"${rot} font-family="Archivo,Arial,sans-serif" font-weight="700" letter-spacing=".2" fill="rgba(18,20,18,.34)" style="pointer-events:none;user-select:none">${text}</text>`;
+    return `<text x="${x}" y="${sy(y)}" font-size="${size}" text-anchor="middle" dominant-baseline="middle"${rot} font-family="Sora,Arial,sans-serif" font-weight="600" letter-spacing=".2" fill="rgba(18,20,18,.34)" style="pointer-events:none;user-select:none">${text}</text>`;
 
   };
 
@@ -25085,7 +25085,7 @@ function shotMapBaseMarkup(prefix){
       <clipPath id="${prefix}-clip"><path d="${outline}"/></clipPath>
     </defs>
 
-    <path d="${outline}" fill="#FCFDFC" stroke="#121412" stroke-width="0.8"/>
+    <path d="${outline}" fill="#FCFDFC" stroke="#0A1633" stroke-width="0.8"/>
 
     <g clip-path="url(#${prefix}-clip)">
       <rect x="-42.5" y="-0.5" width="85" height="1" fill="#1F5FBF"/>
@@ -25122,8 +25122,8 @@ function shotMapDotMarkup(shot, index){
 
   return goal
     // A goal also gets a broken-stitch ring: results never rely on colour alone.
-    ? `<circle data-i="${index}" cx="${x}" cy="${y}" r="2.3" fill="#FFFFFF" stroke="#121412" stroke-width="0.7" stroke-dasharray="1.2 .7"/><circle cx="${x}" cy="${y}" r=".75" fill="#121412"/>`
-    : `<circle data-i="${index}" cx="${x}" cy="${y}" r="1.3" fill="rgba(23,112,79,.85)" stroke="#FFFFFF" stroke-width="0.3"/>`;
+    ? `<circle data-i="${index}" cx="${x}" cy="${y}" r="2.3" fill="#FF6B7A" stroke="#0A1633" stroke-width="0.7" stroke-dasharray="1.2 .7"/><circle cx="${x}" cy="${y}" r=".75" fill="#0A1633"/>`
+    : `<circle data-i="${index}" cx="${x}" cy="${y}" r="1.3" fill="rgba(30,63,168,.9)" stroke="#FFFFFF" stroke-width="0.3"/>`;
 
 }
 
@@ -25196,7 +25196,7 @@ function shotMapPassLinesMarkup(shotList){
     const ex = x2 - Math.cos(ang) * 2.6, ey = y2 - Math.sin(ang) * 2.6;
     const hx = (r, da) => (ex + Math.cos(ang + da) * r).toFixed(2);
     const hy = (r, da) => (ey + Math.sin(ang + da) * r).toFixed(2);
-    const col = goal ? "#B3261E" : "#0F5C8A";
+    const col = goal ? "#B3261E" : "#1E3FA8";
 
     return `<g opacity=".8"><circle cx="${x1}" cy="${y1}" r=".9" fill="${col}"/>` +
       `<line x1="${x1}" y1="${y1}" x2="${ex.toFixed(2)}" y2="${ey.toFixed(2)}" stroke="${col}" stroke-width=".55"${goal ? ' stroke-dasharray="1.4 .8"' : ""}/>` +
@@ -26011,7 +26011,7 @@ function attachPassPin(o){
     }
     if(pinned){
       const sy = shotMapSvgY(Number(pass.pre_pass_y));
-      html += `<circle cx="${pass.pre_pass_x}" cy="${sy}" r="2.6" fill="none" stroke="#0F5C8A" stroke-width=".5" stroke-dasharray="1 .6"/><circle cx="${pass.pre_pass_x}" cy="${sy}" r="1.1" fill="#0F5C8A" stroke="#fff" stroke-width=".3"/>`;
+      html += `<circle cx="${pass.pre_pass_x}" cy="${sy}" r="2.6" fill="none" stroke="#1E3FA8" stroke-width=".5" stroke-dasharray="1 .6"/><circle cx="${pass.pre_pass_x}" cy="${sy}" r="1.1" fill="#1E3FA8" stroke="#fff" stroke-width=".3"/>`;
     }
     layer.innerHTML = html;
 
@@ -29307,7 +29307,7 @@ function renderReviewHeader(){
     testBtn.textContent = review.testing ? "Stop test" : "Test accuracy";
   }
   scanBtn.textContent = reviewAiModel() === "goalieiq"
-    ? (review.collecting ? "Sending…" : reviewMlJob(v) ? "Check model results" : "Find shots (GoalieIQ model)")
+    ? (review.collecting ? "Sending…" : reviewMlJob(v) ? "Check model results" : "Find shots (NETRIX model)")
     :
     review.scanning ? "Pause AI" :
     review.collecting ? "Stop AI" :
@@ -29451,7 +29451,7 @@ const REVIEW_ACTION_SAFE_BEFORE = 5;
 const REVIEW_ACTION_SAFE_AFTER = 3;
 const REVIEW_ACTION_SAFE_JOIN = 15;
 
-// Clips around the net from the GoalieIQ model (Find shots): the moments it
+// Clips around the net from the NETRIX model (Find shots): the moments it
 // flagged, padded and joined, played back to back with "Play net clips only"
 // so the admin watches the play around the net instead of the whole game.
 // Picking clips only needs the model to know play is at the net, not to tell
@@ -29524,7 +29524,7 @@ function renderReviewActionNote(){
   }
   note.textContent = st.length && scanned
     ? `${st.length} action stretch${st.length === 1 ? "" : "es"}, ${formatClock(total)} of ${formatClock(d)} to watch${d ? ` (${Math.round(total / d * 100)}%)` : ""}.`
-    : "Press Find shots (GoalieIQ model) to get clips of the play around the net.";
+    : "Press Find shots (NETRIX model) to get clips of the play around the net.";
 }
 
 function onReviewActionOnlyChange(){
@@ -29544,7 +29544,7 @@ function onReviewActionOnlyChange(){
 function jumpReviewAction(dir){
   const video = document.getElementById("rv-video");
   const st = reviewActionStretches();
-  if(!st.length){ showToast("No clips yet: press Find shots (GoalieIQ model) first."); return; }
+  if(!st.length){ showToast("No clips yet: press Find shots (NETRIX model) first."); return; }
   const now = video.currentTime;
   const target = dir > 0
     ? st.find(r => r[0] > now + 0.5)
@@ -31394,7 +31394,7 @@ function renderReviewScanBar(){
     const job = reviewMlJob(v);
     document.getElementById("rv-scanbar-fill").style.width = "100%";
     document.getElementById("rv-scan-text").textContent =
-      `The GoalieIQ model is scanning ${job.seconds ? formatClock(job.seconds) + " of " : ""}the game. Usually 5 to 15 minutes; checked every 20 seconds while this request is open. You can close it and come back.${review.mlCheckedAt ? ` Last checked ${new Date(review.mlCheckedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : ""}`;
+      `The NETRIX model is scanning ${job.seconds ? formatClock(job.seconds) + " of " : ""}the game. Usually 5 to 15 minutes; checked every 20 seconds while this request is open. You can close it and come back.${review.mlCheckedAt ? ` Last checked ${new Date(review.mlCheckedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : ""}`;
     return;
   }
   if(waiting && reviewTlTasks(v).length){
@@ -32540,8 +32540,8 @@ async function collectReviewTwelveLabs(manual){
 
 }
 
-/* ---------- GoalieIQ shot model ----------
-   With "GoalieIQ model" picked, Run AI sends the game to our own shot
+/* ---------- NETRIX shot model ----------
+   With "NETRIX model" picked, Run AI sends the game to our own shot
    detector (ml/video/shots_modal.py on Modal, through
    /api/admin/shot-model), trained on the games tagged here. It scans the
    uncut parts at the goalie's end and returns likely shots, which become
@@ -32633,7 +32633,7 @@ async function shotModelApi(body){
   let data = {};
   try{ data = await res.json(); }catch(e){ data = {}; }
   if(!res.ok){
-    const err = new Error(data.error || `The GoalieIQ model request failed (error ${res.status}).`);
+    const err = new Error(data.error || `The NETRIX model request failed (error ${res.status}).`);
     err.status = res.status;
     throw err;
   }
@@ -32657,7 +32657,7 @@ async function runReviewShotModel(){
   if(!parts.length){ showToast("Nothing left to scan: the whole video is cut.", "error"); return; }
   const seconds = parts.reduce((sum, r) => sum + (r[1] - r[0]), 0);
   if(!confirm(
-    `Run the GoalieIQ model on ${formatClock(seconds)} of game?\n\n` +
+    `Run the NETRIX model on ${formatClock(seconds)} of game?\n\n` +
     `It finds likely shots on the goalie, double-checks each one with a close-up of the net and the game's sound, and marks the likely ones as moments to check. On "${reviewMlPickName() === "fewer" ? "Fewer extras" : "Catch more"}" it finds about ${reviewMlPickName() === "fewer" ? "70% of shots, with about 30 extra moments" : "80% of shots, with about 65 extra moments"} per hour of game. You can switch after it's done without paying again.\n\n` +
     `Then: Shift+N plays each moment; press S at each real shot, or D if there wasn't one. Last, watch the game at 2× and add any shots it missed.\n\n` +
     `About 20 cents. Results usually take 5 to 20 minutes; you can close this request and come back.`
@@ -32665,17 +32665,17 @@ async function runReviewShotModel(){
 
   review.collecting = true;
   renderReviewHeader();
-  setReviewTlProgress("Sending the game to the GoalieIQ model…", 100);
+  setReviewTlProgress("Sending the game to the NETRIX model…", 100);
 
   try{
     const data = await shotModelApi({ op: "start", gameVideoId: v.id, duration: reviewDuration() || Number(v.duration_seconds) || 0, stage2: true });
     v.period_marks = { ...(v.period_marks || {}), _ml: { callId: data.callId, sent_at: new Date().toISOString(), seconds: Math.round(seconds) } };
     await saveReviewMarks(v);
-    showToast("Sent to the GoalieIQ model. Results usually take 5 to 15 minutes and are checked every 20 seconds while this request is open.", "success");
+    showToast("Sent to the NETRIX model. Results usually take 5 to 15 minutes and are checked every 20 seconds while this request is open.", "success");
   }
   catch(error){
     console.error(error);
-    showToast(error.message || "Couldn't start the GoalieIQ model.", "error");
+    showToast(error.message || "Couldn't start the NETRIX model.", "error");
   }
   finally{
     review.collecting = false;
@@ -32711,7 +32711,7 @@ async function collectReviewShotModel(manual){
     if(!review.video || review.video.id !== v.id){ return; }
     review.mlCheckedAt = Date.now();
     if(data.status === "running"){
-      if(manual){ showToast("The GoalieIQ model is still scanning the game. Usually 5 to 15 minutes."); }
+      if(manual){ showToast("The NETRIX model is still scanning the game. Usually 5 to 15 minutes."); }
       return;
     }
 
@@ -32732,19 +32732,19 @@ async function collectReviewShotModel(manual){
     if(data.status === "ready"){
       const n = reviewChecks().length;
       showToast(
-        `GoalieIQ model finished: ${kept} likely shot${kept === 1 ? "" : "s"} (${reviewMlPickName() === "fewer" ? "fewer extras" : "catch more"}), grouped into ${n} moment${n === 1 ? "" : "s"} to check on the right. Shift+N plays each one: press S at each real shot or D if there wasn't one. Faster: tick Play net clips only to watch just the play around the net (about a third of the game) and press S at each shot.` +
+        `NETRIX model finished: ${kept} likely shot${kept === 1 ? "" : "s"} (${reviewMlPickName() === "fewer" ? "fewer extras" : "catch more"}), grouped into ${n} moment${n === 1 ? "" : "s"} to check on the right. Shift+N plays each one: press S at each real shot or D if there wasn't one. Faster: tick Play net clips only to watch just the play around the net (about a third of the game) and press S at each shot.` +
         (data.stage2_error ? ` The close-up double-check didn't run this time, so these are the first-pass moments (${data.stage2_error}).` : ""),
         "success"
       );
     }
     else{
-      showToast(`The GoalieIQ model couldn't finish: ${data.error || "unknown error"}. Press Run AI to try again.`, "error");
+      showToast(`The NETRIX model couldn't finish: ${data.error || "unknown error"}. Press Run AI to try again.`, "error");
     }
   }
   catch(error){
     console.error(error);
     if(manual || error.status === 401 || error.status === 403 || error.status === 503){
-      showToast(error.message || "Couldn't check the GoalieIQ model.", "error");
+      showToast(error.message || "Couldn't check the NETRIX model.", "error");
     }
   }
   finally{
@@ -32760,7 +32760,7 @@ async function collectReviewShotModel(manual){
 /* ---------- AI model ---------- */
 
 const REVIEW_MODELS = {
-  "goalieiq": "GoalieIQ model",
+  "goalieiq": "NETRIX model",
   "claude-sonnet-5-5": "Sonnet 5.5",
   "claude-opus-5-5": "Opus 5.5",
   "twelvelabs": "Twelve Labs"
@@ -34904,8 +34904,8 @@ async function emailPublishedStats(v, gameId, republish){
     if(!draft){ throw new Error("There was nothing to put in the recap."); }
 
     const lead = republish
-      ? "Your game stats have been updated and the corrected version is now live in your GoalieIQ dashboard. The updated stat sheet is attached as a PDF."
-      : "Your game has been reviewed and your stats are now live in your GoalieIQ dashboard, with the game film and every shot marked. Your full stat sheet is attached as a PDF.";
+      ? "Your game stats have been updated and the corrected version is now live in your NETRIX dashboard. The updated stat sheet is attached as a PDF."
+      : "Your game has been reviewed and your stats are now live in your NETRIX dashboard, with the game film and every shot marked. Your full stat sheet is attached as a PDF.";
     const body = draft.body.replace(/^(.*?\n\n)/, `$1${lead}\n\n`);
     const subject = republish ? `Updated stats: ${draft.subject}` : draft.subject;
 
