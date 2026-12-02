@@ -1801,6 +1801,8 @@
 
     <div id="goPeriodDetail"></div>
 
+    <div id="goWorksheet" class="section-space"></div>
+
     <div class="go-trend-header">
       <div>
         <h3>Development Over Time</h3>
@@ -21684,6 +21686,7 @@ function renderGameOverview(){
   renderGameOverviewKpis(m, prev, prior, prevGame, priorGames.length);
   renderGameOverviewBreakdowns(game, m);
   renderGameOverviewTrend(list, idx, metricsById);
+  renderGameWorksheet(game);
 
 }
 
@@ -22395,6 +22398,141 @@ function goFilmJump(t){
   video.currentTime = Math.max(0, Number(t) - 4);
   video.play().catch(() => {});
   video.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+
+/* ------------------------------------------------------------
+   GAME REVIEW WORKSHEET (game page)
+   The goalie's own written review of a game: what went well, what to
+   focus on, an action plan, and how they'll know it's working. Same
+   four sections as the worksheet at the end of the PDF report. Saved
+   automatically. The goalie edits it; their coaches can read it.
+------------------------------------------------------------ */
+
+let worksheetToken = 0;
+let worksheetState = null; // { gameId, data, canEdit }
+let worksheetSaveTimer = null;
+
+function worksheetBlank(){
+  return { went_well: "", focus: "", how_know: "", actions: [0,1,2,3].map(() => ({ focus: "", todo: "", by: "", done: false })) };
+}
+
+async function renderGameWorksheet(game){
+  const box = document.getElementById("goWorksheet");
+  if(!box || !game){ return; }
+  const token = ++worksheetToken;
+  const me = currentSession && currentSession.user ? currentSession.user.id : null;
+  const canEdit = !!me && String(game.user_id) === String(me);
+
+  box.innerHTML = `<div class="card"><h3>Game Review Worksheet</h3><div class="small-note">Loading...</div></div>`;
+
+  let row = null;
+  try{
+    const { data, error } = await supabaseClient.from("game_worksheets").select("*").eq("game_id", game.id).maybeSingle();
+    if(error){ throw error; }
+    row = data;
+  }
+  catch(error){
+    console.error("Worksheet not available:", error);
+    box.innerHTML = "";
+    return;
+  }
+  if(token !== worksheetToken){ return; }
+
+  const data = worksheetBlank();
+  if(row){
+    data.went_well = row.went_well || "";
+    data.focus = row.focus || "";
+    data.how_know = row.how_know || "";
+    (Array.isArray(row.actions) ? row.actions : []).slice(0, 4).forEach((a, i) => {
+      data.actions[i] = { focus: a.focus || "", todo: a.todo || "", by: a.by || "", done: !!a.done };
+    });
+  }
+  worksheetState = { gameId: game.id, userId: game.user_id, data, canEdit };
+
+  if(!canEdit && !row){
+    box.innerHTML = `<div class="card"><h3>Game Review Worksheet</h3><div class="empty-state">The goalie hasn't filled in a worksheet for this game yet.</div></div>`;
+    return;
+  }
+
+  const ta = (key, label, hint, rows) => `
+    <div class="ws-block">
+      <label class="ws-label" for="ws-${key}">${label}</label>
+      <div class="small-note">${hint}</div>
+      <textarea id="ws-${key}" rows="${rows}" ${canEdit ? "" : "readonly"} oninput="worksheetEdit('${key}', this.value)">${escapeHtml(data[key])}</textarea>
+    </div>`;
+
+  box.innerHTML = `
+    <div class="card ws-card">
+      <div class="ws-head">
+        <h3>Game Review Worksheet</h3>
+        <span class="small-note" id="wsStatus">${canEdit ? "Saves automatically" : "Read only"}</span>
+      </div>
+      <p class="small-note">${canEdit
+        ? "Fill this out yourself after you've gone through your film and the numbers. Writing it down is what turns a game into something you can actually improve on."
+        : "The goalie's own review of this game."}</p>
+      ${ta("went_well", "1. What went well", "Which periods, saves or situations were your best? What were you doing in those moments? What do you want to repeat next game?", 4)}
+      ${ta("focus", "2. What I'm going to focus on", "Which goals or shot types gave you trouble? Is there a pattern (location, type, rebounds, strength)? What did the film show that the numbers don't?", 4)}
+      <div class="ws-block">
+        <div class="ws-label">3. My action plan</div>
+        <div class="small-note">Pick 1&ndash;3 things. Make each one specific enough that you'd know if you did it.</div>
+        <div class="ws-plan">
+          ${data.actions.map((a, i) => `
+            <div class="ws-plan-row">
+              <input type="text" placeholder="Focus" value="${escapeHtml(a.focus)}" ${canEdit ? "" : "readonly"} oninput="worksheetEditAction(${i}, 'focus', this.value)">
+              <input type="text" placeholder="What I'll do" value="${escapeHtml(a.todo)}" ${canEdit ? "" : "readonly"} oninput="worksheetEditAction(${i}, 'todo', this.value)">
+              <input type="text" placeholder="By when" value="${escapeHtml(a.by)}" ${canEdit ? "" : "readonly"} oninput="worksheetEditAction(${i}, 'by', this.value)">
+              <label class="ws-done"><input type="checkbox" ${a.done ? "checked" : ""} ${canEdit ? "" : "disabled"} onchange="worksheetEditAction(${i}, 'done', this.checked)"> Done</label>
+            </div>`).join("")}
+        </div>
+      </div>
+      ${ta("how_know", "4. How I'll know it's working", "What will you check in your next game's numbers or film to see if this is working?", 3)}
+    </div>`;
+}
+
+function worksheetEdit(key, value){
+  if(!worksheetState || !worksheetState.canEdit){ return; }
+  worksheetState.data[key] = value;
+  worksheetQueueSave();
+}
+
+function worksheetEditAction(i, key, value){
+  if(!worksheetState || !worksheetState.canEdit){ return; }
+  worksheetState.data.actions[i][key] = value;
+  worksheetQueueSave();
+}
+
+function worksheetQueueSave(){
+  const status = document.getElementById("wsStatus");
+  if(status){ status.textContent = "Saving..."; }
+  clearTimeout(worksheetSaveTimer);
+  worksheetSaveTimer = setTimeout(worksheetSave, 800);
+}
+
+async function worksheetSave(){
+  const st = worksheetState;
+  if(!st || !st.canEdit){ return; }
+  const status = document.getElementById("wsStatus");
+  const gameId = st.gameId;
+  try{
+    const { error } = await supabaseClient.from("game_worksheets").upsert({
+      game_id: gameId,
+      user_id: st.userId,
+      went_well: textOrNull(st.data.went_well),
+      focus: textOrNull(st.data.focus),
+      how_know: textOrNull(st.data.how_know),
+      actions: st.data.actions,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "game_id" });
+    if(error){ throw error; }
+    const el = document.getElementById("wsStatus");
+    if(el && worksheetState && worksheetState.gameId === gameId){ el.textContent = "Saved"; }
+  }
+  catch(error){
+    console.error("Worksheet save failed:", error);
+    const el = document.getElementById("wsStatus");
+    if(el){ el.textContent = "Couldn't save. Check your connection."; }
+  }
 }
 
 function renderGameOverviewSelector(list, idx){

@@ -5877,3 +5877,14 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .practice-note-body{ display:flex; flex-direction:column; gap:2px; }
 .practice-note-text{ display:block; font-size:14px; color:var(--muted); white-space:pre-wrap; }
 .practice-note-actions{ display:flex; gap:6px; }
+
+/* Game review worksheet */
+.ws-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.ws-block{ margin-top:16px; }
+.ws-label{ font-weight:600; margin-bottom:2px; display:block; }
+.ws-card textarea{ width:100%; box-sizing:border-box; margin-top:6px; }
+.ws-plan{ display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.ws-plan-row{ display:grid; grid-template-columns:1fr 1.6fr .8fr auto; gap:8px; align-items:center; }
+.ws-plan-row input[type=text]{ width:100%; box-sizing:border-box; min-width:0; }
+.ws-done{ display:flex; align-items:center; gap:4px; font-size:14px; white-space:nowrap; }
+@media (max-width:700px){ .ws-plan-row{ grid-template-columns:1fr 1fr; } .ws-plan-row input:nth-child(2){ grid-column:1 / -1; order:3; } }
