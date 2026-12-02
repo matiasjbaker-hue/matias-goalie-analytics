@@ -56,9 +56,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, gameVideoId, practiceVideoId, download, gameVideoIds, fileNames } = req.body || {};
+  const { accessToken, gameVideoId, practiceVideoId, walkthroughId, download, gameVideoIds, fileNames } = req.body || {};
   const batch = Array.isArray(gameVideoIds) ? gameVideoIds.slice(0, MAX_BATCH) : null;
-  if (!accessToken || (!gameVideoId && !practiceVideoId && !(batch && batch.length))) {
+  if (!accessToken || (!gameVideoId && !practiceVideoId && !walkthroughId && !(batch && batch.length))) {
     res.status(400).json({ error: "Missing accessToken or gameVideoId." });
     return;
   }
@@ -95,6 +95,28 @@ export default async function handler(req, res) {
       const url = await getSignedUrl(r2Client(), new GetObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME,
         Key: practice.storage_path,
+      }), { expiresIn: WATCH_URL_EXPIRY_SECONDS });
+      res.status(200).json({ url });
+      return;
+    }
+
+    // Film walkthroughs (game_walkthroughs): a coach's screen recording for a
+    // goalie's game. RLS only returns rows the caller may see (the goalie,
+    // their coaches, admins).
+    if (walkthroughId) {
+      if (download || batch || !/^\d+$/.test(String(walkthroughId))) {
+        res.status(400).json({ error: "Walkthroughs can only be watched." });
+        return;
+      }
+      const found = await userSelect("game_walkthroughs", `id=eq.${encodeURIComponent(walkthroughId)}&select=*`, accessToken);
+      const wt = found[0];
+      if (!wt || !(await storagePathIsTrusted({ storage_path: wt.storage_path, user_id: wt.goalie_id }))) {
+        res.status(404).json({ error: "Video not found, or you don't have access to it." });
+        return;
+      }
+      const url = await getSignedUrl(r2Client(), new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: wt.storage_path,
       }), { expiresIn: WATCH_URL_EXPIRY_SECONDS });
       res.status(200).json({ url });
       return;

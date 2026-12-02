@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, gameVideoId, practiceVideoId, keepOtherFiles } = req.body || {};
+  const { accessToken, gameVideoId, practiceVideoId, walkthroughId, keepOtherFiles } = req.body || {};
   if (accessToken && practiceVideoId && !gameVideoId) {
     // Practice film (practice_videos): the owner's row and file, and its
     // notes (they cascade with the row).
@@ -60,6 +60,47 @@ export default async function handler(req, res) {
       res.status(200).json({ deleted: true });
     } catch (error) {
       sendServerError(res, error, "Could not delete the video.");
+    }
+    return;
+  }
+  if (accessToken && walkthroughId && !gameVideoId) {
+    // Film walkthrough (game_walkthroughs): the author's (or admin's) row and file.
+    try {
+      const user = await verifyUser(accessToken);
+      if (!user) {
+        res.status(401).json({ error: "Invalid or expired session." });
+        return;
+      }
+      if (!/^\d+$/.test(String(walkthroughId))) {
+        res.status(400).json({ error: "Bad walkthrough id." });
+        return;
+      }
+      const wFilter = `id=eq.${encodeURIComponent(walkthroughId)}`;
+      const found = await userSelect("game_walkthroughs", `${wFilter}&select=*`, accessToken);
+      const wt = found[0];
+      if (!wt) {
+        res.status(404).json({ error: "Walkthrough not found (or you don't have permission to delete it)." });
+        return;
+      }
+      const ownFile = await storagePathIsTrusted({ storage_path: wt.storage_path, user_id: wt.goalie_id });
+      const gone = await userDelete("game_walkthroughs", wFilter, accessToken);
+      if (!gone || !gone.length) {
+        res.status(403).json({ error: "Nothing was deleted -- you may not have permission to delete this walkthrough." });
+        return;
+      }
+      if (ownFile && r2Configured()) {
+        try {
+          await r2Client().send(new DeleteObjectCommand({
+            Bucket: process.env.R2_BUCKET_NAME,
+            Key: wt.storage_path,
+          }));
+        } catch (r2Error) {
+          console.error("R2 delete failed after the walkthrough row was removed:", r2Error);
+        }
+      }
+      res.status(200).json({ deleted: true });
+    } catch (error) {
+      sendServerError(res, error, "Could not delete the walkthrough.");
     }
     return;
   }

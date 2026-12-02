@@ -1793,6 +1793,8 @@
 
     <div class="go-film section-space" id="goFilm" hidden></div>
 
+    <div class="card goslm gowt" id="goWalkthroughs" hidden></div>
+
     <div class="card slm goslm" id="goCoachMoments" hidden></div>
 
     <div class="grid grid-4 section-space" id="goKpis"></div>
@@ -21690,6 +21692,7 @@ function renderGameOverview(){
   renderGameOverviewTrend(list, idx, metricsById);
   renderGameWorksheet(game);
   renderGameCoachingMoments(game);
+  renderGameWalkthroughs(game);
 
 }
 
@@ -22622,6 +22625,277 @@ function goCoachMomentWatch(shotId){
   if(i === -1 || goCoachMomentIds.length < 2){ watchShotClip(shotId); return; }
   watchQueue = { ids: goCoachMomentIds.slice(), i };
   watchShotClip(shotId, true);
+}
+
+
+/* ------------------------------------------------------------
+   FILM WALKTHROUGHS (game page)
+   A coach (or admin) records their screen and voice while they play and
+   pause the goalie's game film and point things out, like a Loom. The
+   recording is saved to the game and the goalie watches it from the
+   game page. Recorded in the browser (getDisplayMedia + MediaRecorder),
+   so it needs a desktop browser. The file goes to R2 in the goalie's
+   folder; the row is game_walkthroughs.
+------------------------------------------------------------ */
+
+let wtGame = null;
+let wtList = [];
+let wtToken = 0;
+let wtRec = null; // { recorder, streams, chunks, blob, url, mime, ext, startedAt, timer, ctx, seconds }
+const WT_MAX_SECONDS = 15 * 60;
+
+function wtIsStaff(){ return currentRole === "coach" || currentRole === "admin"; }
+
+async function renderGameWalkthroughs(game){
+  const box = document.getElementById("goWalkthroughs");
+  if(!box || !game){ return; }
+  if(wtRec && wtRec.recorder && wtRec.recorder.state === "recording" && wtGame && String(wtGame.id) !== String(game.id)){
+    wtStop(); // moved to another game: finish and let them save or discard it
+  }
+  wtGame = game;
+  const token = ++wtToken;
+  wtList = [];
+  try{
+    const { data, error } = await supabaseClient.from("game_walkthroughs").select("*").eq("game_id", game.id).order("created_at");
+    if(error){ throw error; }
+    wtList = data || [];
+  }
+  catch(error){
+    console.error("Walkthroughs not available:", error);
+    box.hidden = true; box.innerHTML = "";
+    return;
+  }
+  if(token !== wtToken){ return; }
+  wtDraw();
+}
+
+function wtFmt(secs){
+  const s = Math.max(0, Math.round(Number(secs) || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function wtDraw(){
+  const box = document.getElementById("goWalkthroughs");
+  if(!box || !wtGame){ return; }
+  const staff = wtIsStaff();
+  const busy = !!wtRec;
+  if(!wtList.length && !staff && !busy){ box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+
+  const recording = !!(wtRec && wtRec.recorder && wtRec.recorder.state === "recording");
+  const ready = !!(wtRec && wtRec.blob);
+  const me = currentSession && currentSession.user ? currentSession.user.id : null;
+
+  let recorder = "";
+  if(staff){
+    if(recording){
+      recorder = `<div class="gowt-rec"><span class="gowt-dot"></span> <span id="wtTime">Recording ${wtFmt(0)}</span>
+        <button type="button" class="btn-primary" onclick="wtStop()">&#9632; Stop</button></div>`;
+    }
+    else if(ready){
+      recorder = `
+        <div class="gowt-review">
+          <video id="wtPreview" controls playsinline src="${wtRec.url}"></video>
+          <input type="text" id="wtTitle" maxlength="80" placeholder="Title (e.g. Period 2 breakdown)" value="${escapeHtml(wtRec.title || "")}">
+          <div class="gowt-actions">
+            <button type="button" class="btn-primary" id="wtSaveBtn" onclick="wtSave()">Save to this game</button>
+            <button type="button" class="btn-secondary" onclick="wtDiscard()">Discard</button>
+          </div>
+          <div class="small-note" id="wtStatus"></div>
+        </div>`;
+    }
+    else{
+      recorder = `<button type="button" class="btn-secondary" onclick="wtStart()">&#127909; Record a walkthrough</button>`;
+    }
+  }
+
+  box.innerHTML = `
+    <div class="goslm-head">
+      <h4>Film walkthroughs <span class="small-note">${wtList.length ? `(${wtList.length})` : ""}</span></h4>
+      ${recorder && !ready ? recorder : ""}
+    </div>
+    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share that tab and talk. The goalie can watch it from here.</p>` : ""}
+    ${ready ? recorder : ""}
+    ${wtList.length ? `<ol class="slm-list">${wtList.map(w => `
+      <li class="gowt-item">
+        <button type="button" class="slm-item goslm-item" onclick="wtWatch(${jsArg(w.id)})">
+          <strong>${escapeHtml(w.title || "Walkthrough")}</strong>
+          <span class="small-note">${escapeHtml(w.author_name || "Coach")} &middot; ${escapeHtml(String(w.created_at || "").slice(0, 10))}${w.duration_seconds ? " &middot; " + wtFmt(w.duration_seconds) : ""}</span>
+        </button>
+        ${(w.author_id === me || currentRole === "admin") ? `<button type="button" class="watch-ann-del" aria-label="Delete this walkthrough" onclick="wtDelete(${jsArg(w.id)})">&times;</button>` : ""}
+      </li>`).join("")}</ol>` : ""}
+    <div class="gowt-player" id="wtPlayer" hidden>
+      <video id="wtVideo" controls playsinline></video>
+      <div class="small-note" id="wtPlayerMsg"></div>
+    </div>`;
+}
+
+async function wtWatch(id){
+  const w = wtList.find(x => String(x.id) === String(id));
+  const holder = document.getElementById("wtPlayer");
+  const video = document.getElementById("wtVideo");
+  const msg = document.getElementById("wtPlayerMsg");
+  if(!w || !holder || !video){ return; }
+  holder.hidden = false;
+  video.pause();
+  video.removeAttribute("src");
+  msg.textContent = "Loading...";
+  try{
+    const accessToken = currentSession && currentSession.access_token;
+    if(!accessToken){ throw new Error("Sign in again to watch."); }
+    const res = await fetch("/api/video/get-watch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken, walkthroughId: w.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load this walkthrough."); }
+    video.src = data.url;
+    msg.textContent = `${w.title || "Walkthrough"} · ${w.author_name || "Coach"}`;
+    video.play().catch(() => {});
+    holder.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  catch(error){
+    msg.textContent = (error && error.message) || "Couldn't load this walkthrough.";
+  }
+}
+
+async function wtStart(){
+  if(wtRec){ return; }
+  if(!wtIsStaff() || !wtGame){ return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder){
+    showToast("Screen recording needs a desktop browser (Chrome, Edge or Safari on a computer).", "error");
+    return;
+  }
+  let display;
+  try{
+    display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true, preferCurrentTab: false });
+  }
+  catch(error){
+    showToast("Screen recording wasn't started.", "error");
+    return;
+  }
+  let mic = null;
+  try{ mic = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(error){ mic = null; showToast("No microphone access, so this will have no voice.", "error"); }
+
+  // Mix the tab's sound and the microphone into one audio track.
+  const tracks = [...display.getVideoTracks()];
+  let ctx = null;
+  const audioSources = [display, mic].filter(st => st && st.getAudioTracks().length);
+  if(audioSources.length === 1){
+    tracks.push(audioSources[0].getAudioTracks()[0]);
+  }
+  else if(audioSources.length > 1){
+    try{
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = ctx.createMediaStreamDestination();
+      audioSources.forEach(st => ctx.createMediaStreamSource(new MediaStream([st.getAudioTracks()[0]])).connect(dest));
+      tracks.push(dest.stream.getAudioTracks()[0]);
+    }
+    catch(error){ tracks.push(audioSources[audioSources.length - 1].getAudioTracks()[0]); }
+  }
+  const stream = new MediaStream(tracks);
+
+  const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  let recorder;
+  const opts = { videoBitsPerSecond: 1500000, audioBitsPerSecond: 96000 };
+  if(mime){ opts.mimeType = mime; }
+  try{ recorder = new MediaRecorder(stream, opts); }
+  catch(error){ recorder = new MediaRecorder(stream); }
+
+  wtRec = { recorder, streams: [display, mic].filter(Boolean), chunks: [], blob: null, url: "", mime: recorder.mimeType || mime || "video/webm", ext: /mp4/.test(recorder.mimeType || mime) ? "mp4" : "webm", startedAt: Date.now(), timer: null, ctx, seconds: 0, title: "" };
+  recorder.ondataavailable = e => { if(e.data && e.data.size){ wtRec.chunks.push(e.data); } };
+  recorder.onstop = () => {
+    const r = wtRec;
+    if(!r){ return; }
+    clearInterval(r.timer);
+    r.streams.forEach(st => st.getTracks().forEach(t => t.stop()));
+    if(r.ctx){ try{ r.ctx.close(); }catch(e){} }
+    r.seconds = Math.round((Date.now() - r.startedAt) / 1000);
+    r.blob = new Blob(r.chunks, { type: r.mime });
+    r.url = URL.createObjectURL(r.blob);
+    wtDraw();
+  };
+  // Sharing stopped from the browser's own bar.
+  display.getVideoTracks()[0].addEventListener("ended", () => wtStop());
+
+  recorder.start(1000);
+  wtRec.timer = setInterval(() => {
+    const secs = Math.floor((Date.now() - wtRec.startedAt) / 1000);
+    const el = document.getElementById("wtTime");
+    if(el){ el.textContent = `Recording ${wtFmt(secs)} / ${wtFmt(WT_MAX_SECONDS)}`; }
+    if(secs >= WT_MAX_SECONDS){ wtStop(); }
+  }, 500);
+  wtDraw();
+}
+
+function wtStop(){
+  if(wtRec && wtRec.recorder && wtRec.recorder.state === "recording"){
+    wtRec.recorder.stop();
+  }
+}
+
+function wtDiscard(){
+  if(wtRec && wtRec.url){ URL.revokeObjectURL(wtRec.url); }
+  wtRec = null;
+  wtDraw();
+}
+
+async function wtSave(){
+  const r = wtRec;
+  const game = wtGame;
+  if(!r || !r.blob || !game){ return; }
+  const btn = document.getElementById("wtSaveBtn");
+  const status = document.getElementById("wtStatus");
+  const title = textOrNull((document.getElementById("wtTitle") || {}).value) || "Walkthrough";
+  r.title = title;
+  if(btn){ btn.disabled = true; }
+  try{
+    const file = new File([r.blob], `walkthrough-${Date.now()}.${r.ext}`, { type: r.mime });
+    const path = await uploadFileToR2(file, (sent, total) => {
+      if(status){ status.textContent = `Uploading... ${total ? Math.floor((sent / total) * 100) : 0}%`; }
+    }, game.user_id);
+    if(status){ status.textContent = "Saving..."; }
+    const { error } = await supabaseClient.from("game_walkthroughs").insert({
+      game_id: game.id,
+      goalie_id: game.user_id,
+      author_name: watchMarkAuthor(),
+      title,
+      storage_path: path,
+      duration_seconds: r.seconds || null
+    });
+    if(error){ throw error; }
+    URL.revokeObjectURL(r.url);
+    wtRec = null;
+    showToast("Walkthrough saved.", "success");
+    await renderGameWalkthroughs(game);
+  }
+  catch(error){
+    console.error(error);
+    if(status){ status.textContent = "Couldn't save: " + ((error && error.message) || error); }
+    if(btn){ btn.disabled = false; }
+  }
+}
+
+async function wtDelete(id){
+  const w = wtList.find(x => String(x.id) === String(id));
+  if(!w){ return; }
+  if(!confirm(`Delete "${w.title || "this walkthrough"}"? This can't be undone.`)){ return; }
+  try{
+    const res = await fetch("/api/video/delete-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, walkthroughId: w.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ throw new Error(data.error || "Couldn't delete it."); }
+    showToast("Walkthrough deleted.", "success");
+    await renderGameWalkthroughs(wtGame);
+  }
+  catch(error){
+    showToast((error && error.message) || "Couldn't delete it.", "error");
+  }
 }
 
 function renderGameOverviewSelector(list, idx){
