@@ -1793,6 +1793,8 @@
 
     <div class="go-film section-space" id="goFilm" hidden></div>
 
+    <div class="card slm goslm" id="goCoachMoments" hidden></div>
+
     <div class="grid grid-4 section-space" id="goKpis"></div>
 
     <div class="grid grid-2 section-space" id="goBreakdownA"></div>
@@ -1840,8 +1842,6 @@
       </div>
       <div class="small-note">Green/red reflects whether a change is good for a goalie: lower is better for GAA, higher is better for everything else. Expected SV% and Shots Against describe the workload, so they're shown without color.</div>
     </div>
-
-    <div class="card section-space slm" id="goCoachMoments" hidden></div>
 
   </div>
 
@@ -22544,6 +22544,8 @@ async function worksheetSave(){
 
 let goCoachMomentToken = 0;
 let goCoachMomentIds = [];
+let goCoachMomentRows = [];
+let goCoachMomentOpen = false;
 
 async function renderGameCoachingMoments(game){
   const box = document.getElementById("goCoachMoments");
@@ -22582,27 +22584,37 @@ async function renderGameCoachingMoments(game){
     .filter(s => s.game_video_id && s.clip_start_seconds !== null && s.clip_start_seconds !== undefined)
     .map(s => s.shot_id ?? s.id);
 
+  goCoachMomentRows = marked.map(s => {
+    const id = s.shot_id ?? s.id;
+    const e = fb[String(id)];
+    const note = e.notes[0] || "";
+    const by = e.authors.length ? e.authors.join(", ") : "Coach";
+    const media = (e.video ? " &#127909;" : "") + (e.voice ? " &#127908;" : "");
+    return `
+    <li>
+      <button type="button" class="slm-item goslm-item" onclick="goCoachMomentWatch(${jsArg(id)})">
+        <strong>${escapeHtml(bulkShotLabel(s))}</strong>
+        <span class="small-note">${escapeHtml(by)}${media}</span>
+        ${note ? `<span class="slm-note">${escapeHtml(note.length > 70 ? note.slice(0, 67) + "..." : note)}</span>` : ""}
+      </button>
+    </li>`;
+  });
+  goCoachMomentOpen = false;
   box.hidden = false;
+  goCoachMomentDraw();
+}
+
+function goCoachMomentDraw(){
+  const box = document.getElementById("goCoachMoments");
+  if(!box){ return; }
+  const rows = goCoachMomentRows;
+  const shown = goCoachMomentOpen ? rows : rows.slice(0, 3);
   box.innerHTML = `
-    <h4>Coaching moments <span class="small-note">(${marked.length})</span></h4>
-    <p class="small-note">Every clip in this game that a coach marked up, in game order.</p>
-    <ol class="slm-list">
-      ${marked.map(s => {
-        const id = s.shot_id ?? s.id;
-        const e = fb[String(id)];
-        const note = e.notes[0] || "";
-        const by = e.authors.length ? e.authors.join(", ") : "Coach";
-        const media = (e.video ? " &#127909;" : "") + (e.voice ? " &#127908;" : "");
-        return `
-        <li>
-          <button type="button" class="slm-item" onclick="goCoachMomentWatch(${jsArg(id)})">
-            <span class="slm-title"><strong>${escapeHtml(bulkShotLabel(s))}</strong> <span class="small-note">${escapeHtml(by)}${e.n > 1 ? " · " + e.n + " notes" : ""}${media}</span></span>
-            ${note ? `<span class="slm-note">${escapeHtml(note.length > 140 ? note.slice(0, 137) + "..." : note)}</span>` : ""}
-          </button>
-          <button type="button" class="watch-btn" onclick="goCoachMomentWatch(${jsArg(id)})">&#9654; Watch</button>
-        </li>`;
-      }).join("")}
-    </ol>`;
+    <div class="goslm-head">
+      <h4>Coaching moments <span class="small-note">(${rows.length})</span></h4>
+      ${rows.length > 3 ? `<button type="button" class="watch-btn" onclick="goCoachMomentOpen = !goCoachMomentOpen; goCoachMomentDraw();">${goCoachMomentOpen ? "Show less" : "Show all"}</button>` : ""}
+    </div>
+    <ol class="slm-list">${shown.join("")}</ol>`;
 }
 
 function goCoachMomentWatch(shotId){
