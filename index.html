@@ -22793,7 +22793,12 @@ async function wtStart(){
   }
   let mic = null;
   try{ mic = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch(error){ mic = null; showToast("No microphone access, so this will have no voice.", "error"); }
+  catch(error){
+    // A walkthrough is the coach talking, so a recording with no voice is not allowed.
+    display.getTracks().forEach(t => t.stop());
+    showToast("The microphone is blocked, so your voice can't be recorded. Allow the microphone for this site (the icon in the address bar), then try again.", "error");
+    return;
+  }
 
   // Mix the tab's sound and the microphone into one audio track.
   const tracks = [...display.getVideoTracks()];
