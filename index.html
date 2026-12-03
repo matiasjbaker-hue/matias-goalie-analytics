@@ -22722,6 +22722,7 @@ function wtDraw(){
           <strong>${escapeHtml(w.title || "Walkthrough")}</strong>
           <span class="small-note">${escapeHtml(w.author_name || "Coach")} &middot; ${escapeHtml(String(w.created_at || "").slice(0, 10))}${w.duration_seconds ? " &middot; " + wtFmt(w.duration_seconds) : ""}</span>
         </button>
+        ${wtIsStaff() ? `<button type="button" class="watch-btn" onclick="wtDownload(${jsArg(w.id)}, this)">Download</button>` : ""}
         ${(w.author_id === me || currentRole === "admin") ? `<button type="button" class="watch-ann-del" aria-label="Delete this walkthrough" onclick="wtDelete(${jsArg(w.id)})">&times;</button>` : ""}
       </li>`).join("")}</ol>` : ""}
     <div class="gowt-player" id="wtPlayer" hidden>
@@ -22875,6 +22876,35 @@ async function wtSave(){
     console.error(error);
     if(status){ status.textContent = "Couldn't save: " + ((error && error.message) || error); }
     if(btn){ btn.disabled = false; }
+  }
+}
+
+async function wtDownload(id, button){
+  const original = button ? button.textContent : "";
+  if(button){ button.disabled = true; button.textContent = "Getting link..."; }
+  try{
+    const res = await fetch("/api/video/get-watch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, walkthroughId: id, download: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't get the download link."); }
+    const a = document.createElement("a");
+    a.href = data.url;
+    a.download = data.fileName || "";
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Download started.", "success");
+  }
+  catch(error){
+    showToast((error && error.message) || "Couldn't download it.", "error");
+  }
+  finally{
+    if(button){ button.disabled = false; button.textContent = original; }
   }
 }
 

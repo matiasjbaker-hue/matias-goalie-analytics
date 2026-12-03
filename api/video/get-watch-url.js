@@ -104,9 +104,16 @@ export default async function handler(req, res) {
     // goalie's game. RLS only returns rows the caller may see (the goalie,
     // their coaches, admins).
     if (walkthroughId) {
-      if (download || batch || !/^\d+$/.test(String(walkthroughId))) {
-        res.status(400).json({ error: "Walkthroughs can only be watched." });
+      if (batch || !/^\d+$/.test(String(walkthroughId))) {
+        res.status(400).json({ error: "Bad walkthrough request." });
         return;
+      }
+      if (download) {
+        const wRole = await callerRole(user.id, accessToken);
+        if (wRole !== "admin" && wRole !== "coach") {
+          res.status(403).json({ error: "Only a coach or admin account can download walkthroughs." });
+          return;
+        }
       }
       const found = await userSelect("game_walkthroughs", `id=eq.${encodeURIComponent(walkthroughId)}&select=*`, accessToken);
       const wt = found[0];
@@ -114,11 +121,14 @@ export default async function handler(req, res) {
         res.status(404).json({ error: "Video not found, or you don't have access to it." });
         return;
       }
+      const ext = (String(wt.storage_path).match(/\.(mp4|webm|mov)$/i) || [, "mp4"])[1].toLowerCase();
+      const niceName = String(wt.title || "Walkthrough").replace(/[^\w.\- ()]+/g, "_").trim().slice(0, 120) || "Walkthrough";
       const url = await getSignedUrl(r2Client(), new GetObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME,
         Key: wt.storage_path,
-      }), { expiresIn: WATCH_URL_EXPIRY_SECONDS });
-      res.status(200).json({ url });
+        ...(download ? { ResponseContentDisposition: `attachment; filename="${niceName}.${ext}"` } : {}),
+      }), { expiresIn: download ? DOWNLOAD_URL_EXPIRY_SECONDS : WATCH_URL_EXPIRY_SECONDS });
+      res.status(200).json({ url, ...(download ? { fileName: `${niceName}.${ext}` } : {}) });
       return;
     }
 
