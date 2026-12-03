@@ -22714,7 +22714,7 @@ function wtDraw(){
       <h4>Film walkthroughs <span class="small-note">${wtList.length ? `(${wtList.length})` : ""}</span></h4>
       ${recorder && !ready ? recorder : ""}
     </div>
-    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share it and talk. The goalie can watch it from here. To go full screen while recording, share your Entire Screen or a Window instead of a Chrome Tab (a shared tab goes blank when it goes full screen).</p>` : ""}
+    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share it and talk. The goalie can watch it from here. When the browser asks what to share, choose Entire Screen. That lets you go full screen while you record.</p>` : ""}
     ${ready ? recorder : ""}
     ${wtList.length ? `<ol class="slm-list">${wtList.map(w => `
       <li class="gowt-item">
@@ -22770,10 +22770,25 @@ async function wtStart(){
   }
   let display;
   try{
-    display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true, preferCurrentTab: false });
+    display = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 15, displaySurface: "monitor" },
+      audio: true,
+      preferCurrentTab: false,
+      selfBrowserSurface: "exclude",
+      monitorTypeSurfaces: "include"
+    });
   }
   catch(error){
     showToast("Screen recording wasn't started.", "error");
+    return;
+  }
+  // Only a whole screen is accepted. A shared tab or window goes blank when the
+  // film goes full screen. (Browsers that don't report the kind are let through.)
+  const surface = display.getVideoTracks()[0] && display.getVideoTracks()[0].getSettings
+    ? display.getVideoTracks()[0].getSettings().displaySurface : undefined;
+  if(surface && surface !== "monitor"){
+    display.getTracks().forEach(t => t.stop());
+    showToast("Choose \"Entire Screen\" (not a window or tab), then press Share.", "error");
     return;
   }
   let mic = null;
