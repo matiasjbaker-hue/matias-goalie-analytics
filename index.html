@@ -22714,7 +22714,7 @@ function wtDraw(){
       <h4>Film walkthroughs <span class="small-note">${wtList.length ? `(${wtList.length})` : ""}</span></h4>
       ${recorder && !ready ? recorder : ""}
     </div>
-    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share that tab and talk. The goalie can watch it from here.</p>` : ""}
+    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share it and talk. The goalie can watch it from here. To go full screen while recording, share your Entire Screen or a Window instead of a Chrome Tab (a shared tab goes blank when it goes full screen).</p>` : ""}
     ${ready ? recorder : ""}
     ${wtList.length ? `<ol class="slm-list">${wtList.map(w => `
       <li class="gowt-item">
