@@ -22641,6 +22641,7 @@ function goCoachMomentWatch(shotId){
 let wtGame = null;
 let wtList = [];
 let wtToken = 0;
+let wtPrepOpen = false;
 let wtRec = null; // { recorder, streams, chunks, blob, url, mime, ext, startedAt, timer, ctx, seconds }
 const WT_MAX_SECONDS = 15 * 60;
 
@@ -22705,7 +22706,7 @@ function wtDraw(){
         </div>`;
     }
     else{
-      recorder = `<button type="button" class="btn-secondary" onclick="wtStart()">&#127909; Record a walkthrough</button>`;
+      recorder = wtPrepOpen ? "" : `<button type="button" class="btn-secondary" onclick="wtPrepShow()">&#127909; Record a walkthrough</button>`;
     }
   }
 
@@ -22714,7 +22715,21 @@ function wtDraw(){
       <h4>Film walkthroughs <span class="small-note">${wtList.length ? `(${wtList.length})` : ""}</span></h4>
       ${recorder && !ready ? recorder : ""}
     </div>
-    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share it and talk. The goalie can watch it from here. When the browser asks what to share, choose Entire Screen. That lets you go full screen while you record.</p>` : ""}
+    ${staff && !recording && !ready && !wtPrepOpen ? `<p class="small-note">Record your screen and voice while you go through the film. The goalie can watch it from here.</p>` : ""}
+    ${staff && !recording && !ready && wtPrepOpen ? `
+      <div class="gowt-prep">
+        <strong>Before you start</strong>
+        <ol>
+          <li>Press <b>Start recording</b>. Your computer will ask to share your screen.</li>
+          <li>Pick the <b>whole screen</b>: press <b>Allow to Share Screen</b> (Safari), or choose <b>Entire Screen</b> then <b>Share</b> (Chrome).</li>
+          <li>Allow the <b>microphone</b> when it asks.</li>
+          <li>Open the game film in another tab and talk. Come back to this page and press <b>Stop</b> when you're done.</li>
+        </ol>
+        <div class="gowt-actions">
+          <button type="button" class="btn-primary" onclick="wtPrepOpen = false; wtStart();">Start recording</button>
+          <button type="button" class="btn-secondary" onclick="wtPrepOpen = false; wtDraw();">Cancel</button>
+        </div>
+      </div>` : ""}
     ${ready ? recorder : ""}
     ${wtList.length ? `<ol class="slm-list">${wtList.map(w => `
       <li class="gowt-item">
@@ -22760,6 +22775,8 @@ async function wtWatch(id){
     msg.textContent = (error && error.message) || "Couldn't load this walkthrough.";
   }
 }
+
+function wtPrepShow(){ wtPrepOpen = true; wtDraw(); }
 
 async function wtStart(){
   if(wtRec){ return; }
