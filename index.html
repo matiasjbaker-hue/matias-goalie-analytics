@@ -4291,6 +4291,22 @@
 
         <ol class="rv-shotlist" id="rv-shotlist"></ol>
 
+        <div class="rv-offfilm" id="rv-offfilm">
+          <div class="rv-side-head">
+            <h4>Not on film <span id="rv-off-count"></span></h4>
+          </div>
+          <p class="small-note">Shots the camera missed (it fell, got blocked). They count in the final report but publish with no clip.</p>
+          <div class="rv-off-add">
+            <input type="number" id="rv-off-n" min="1" max="60" value="1" aria-label="How many shots" />
+            <select id="rv-off-period" aria-label="Period">
+              <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="OT">OT</option>
+            </select>
+            <button type="button" class="btn-secondary" onclick="addReviewOffFilm('save')">+ Saves</button>
+            <button type="button" class="btn-secondary" onclick="addReviewOffFilm('goal')">+ Goals</button>
+          </div>
+          <ol class="rv-off-list" id="rv-off-list"></ol>
+        </div>
+
         <div class="rv-side-head rv-check-head" id="rv-check-head" hidden>
           <h4>Moments to check <span id="rv-check-count"></span></h4>
           <button type="button" class="rv-linkbtn" onclick="dismissAllReviewChecks()">Dismiss all</button>
@@ -29243,6 +29259,8 @@ async function openReview(videoId){
   review.markOut = null;
   review.cutHistory = [];
   review.drafts = [];
+  review.offDrafts = [];
+  review.otherOff = [];
   review.otherDrafts = [];
   review.candidates = ((v.period_marks && Array.isArray(v.period_marks._candidates)) ? v.period_marks._candidates : [])
     .map(c => ({ t: Number(c.t), confidence: Number(c.c) || 0, goal: !!c.g, ...(Number.isFinite(Number(c.s)) && Number.isFinite(Number(c.e)) ? { s: Number(c.s), e: Number(c.e) } : {}), ...(c.src ? { src: String(c.src) } : {}) }))
@@ -29293,7 +29311,8 @@ async function openReview(videoId){
     console.error(error);
   }
   else{
-    review.drafts = data || [];
+    review.drafts = (data || []).filter(d => !d.off_film);
+    review.offDrafts = (data || []).filter(d => d.off_film);
   }
 
   // The shot list shows every file's shots together, so also load the
@@ -29302,7 +29321,7 @@ async function openReview(videoId){
   const siblingIds = reviewPartsOf(v).filter(p => String(p.id) !== String(v.id)).map(p => p.id);
   if(siblingIds.length && !error){
     const sib = await supabaseClient.from("video_shot_drafts").select("*").in("game_video_id", siblingIds).order("t_seconds");
-    if(!sib.error){ review.otherDrafts = sib.data || []; }
+    if(!sib.error){ review.otherDrafts = (sib.data || []).filter(d => !d.off_film); review.otherOff = (sib.data || []).filter(d => d.off_film); }
     else{ console.error(sib.error); }
   }
 
@@ -30279,8 +30298,9 @@ function renderReviewShots(){
     })
   ].sort((x, y) => (x.part - y.part) || (Number(x.d.t_seconds) - Number(y.d.t_seconds)));
 
-  const total = allRows.length;
-  const goals = allRows.filter(r => r.d.outcome === "goal").length;
+  const offAll = reviewOffDrafts().concat(review.otherOff || []);
+  const total = allRows.length + offAll.length;
+  const goals = allRows.filter(r => r.d.outcome === "goal").length + offAll.filter(d => d.outcome === "goal").length;
 
   document.getElementById("rv-count").textContent = total ? `(${total})` : "";
   document.getElementById("rv-tally").textContent =
@@ -30330,9 +30350,86 @@ function renderReviewShots(){
     fillBtn.textContent = `AI fill all (${basic})`;
   }
 
+  renderReviewOffFilm();
   renderReviewChecklist();
   renderReviewTimeline();
 
+}
+
+/* ---------- shots the camera missed ----------
+   Kept apart from review.drafts on purpose: they have no time in the
+   video, so nothing that works from shot times (the timeline, N / P, action
+   play, AI fill, training labels) ever sees them. They're saved as
+   video_shot_drafts rows with off_film = true and published as shots with
+   no video and no clip. */
+
+function reviewOffDrafts(){
+  return review.offDrafts || [];
+}
+
+function renderReviewOffFilm(){
+  const list = document.getElementById("rv-off-list");
+  if(!list){ return; }
+  const offs = reviewOffDrafts();
+  const goals = offs.filter(d => d.outcome === "goal").length;
+  document.getElementById("rv-off-count").textContent = offs.length ? `(${offs.length})` : "";
+  const per = id => ["1", "2", "3", "OT"].map(k => `<option value="${k}">${k === "OT" ? "OT" : k}</option>`).join("");
+  list.innerHTML = offs.map(d => `
+    <li class="rv-off-row${d.outcome === "goal" ? " is-goal" : ""}">
+      <select onchange="setReviewOffPeriod(${jsArg(d.id)}, this.value)" aria-label="Period">${per().replace(`value="${escapeHtml(String(d.period || "1"))}"`, `value="${escapeHtml(String(d.period || "1"))}" selected`)}</select>
+      <button type="button" class="rv-linkbtn" onclick="toggleReviewOffOutcome(${jsArg(d.id)})" title="Switch between save and goal">${d.outcome === "goal" ? "Goal" : "Save"}</button>
+      <button type="button" class="rv-shot-x" onclick="deleteReviewOff(${jsArg(d.id)})" title="Remove it" aria-label="Remove this shot">×</button>
+    </li>`).join("");
+  if(offs.length){
+    list.insertAdjacentHTML("afterbegin", `<li class="small-note">${offs.length - goals} save${offs.length - goals === 1 ? "" : "s"} · ${goals} goal${goals === 1 ? "" : "s"}, no clips</li>`);
+  }
+}
+
+async function addReviewOffFilm(outcome){
+  if(!review.video){ return; }
+  const n = Math.max(1, Math.min(60, parseInt(document.getElementById("rv-off-n").value, 10) || 1));
+  const period = document.getElementById("rv-off-period").value || "1";
+  const rows = Array.from({ length: n }, () => ({
+    game_video_id: review.video.id, t_seconds: 0, period, outcome, source: "admin", off_film: true
+  }));
+  const { data, error } = await supabaseClient.from("video_shot_drafts").insert(rows).select();
+  if(error){
+    showToast(`Could not add them${/off_film/.test(error.message || "") ? " (run supabase/migrations/20261206_review_off_film_shots.sql first)" : ": " + error.message}`, "error");
+    return;
+  }
+  review.offDrafts = reviewOffDrafts().concat(data || []);
+  renderReviewShots();
+  markReviewInProgress();
+  showToast(`Added ${n} ${outcome === "goal" ? "goal" : "save"}${n === 1 ? "" : "s"} not on film (${period === "OT" ? "OT" : "period " + period}).`, "success");
+}
+
+async function setReviewOffPeriod(id, period){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const { error } = await supabaseClient.from("video_shot_drafts").update({ period }).eq("id", d.id);
+  if(error){ showToast(`Could not save: ${error.message}`, "error"); return; }
+  d.period = period;
+  markReviewInProgress();
+}
+
+async function toggleReviewOffOutcome(id){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const outcome = d.outcome === "goal" ? "save" : "goal";
+  const { error } = await supabaseClient.from("video_shot_drafts").update({ outcome }).eq("id", d.id);
+  if(error){ showToast(`Could not save: ${error.message}`, "error"); return; }
+  d.outcome = outcome;
+  renderReviewShots();
+  markReviewInProgress();
+}
+
+async function deleteReviewOff(id){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const { error } = await supabaseClient.from("video_shot_drafts").delete().eq("id", d.id);
+  if(error){ showToast(`Could not remove it: ${error.message}`, "error"); return; }
+  review.offDrafts = reviewOffDrafts().filter(x => x !== d);
+  renderReviewShots();
 }
 
 // A shot from another file of this request: open that file, then select it.
@@ -34571,16 +34668,21 @@ async function publishReviewFile(item, gameId, details){
     pre_pass_y: hasPassPin(d) ? Number(d.pre_pass_y) : null,
     reboundTag: d.rebound_tag || "skip",
     ai: d.source === "ai" ? { confidence: d.ai_confidence, model: d.ai_model, notes: d.ai_notes } : null,
-    t: Number(d.t_seconds),
-    clip: reviewClipWindow(d)
+    offFilm: !!d.off_film,
+    t: d.off_film ? NaN : Number(d.t_seconds),
+    clip: d.off_film ? null : reviewClipWindow(d)
   }));
 
   const insertedShots = await insertLiveTagShots(shots.map(s => ({
     ...liveTagShotPayload(s, gameId, v.user_id),
     ...(s.ai ? { ai_reviewed_at: now } : {}),
-    game_video_id: v.id,
-    clip_start_seconds: s.clip ? s.clip.start : Math.max(0, Math.round((s.t - REVIEW_CLIP_BEFORE) * 10) / 10),
-    clip_end_seconds: s.clip ? s.clip.end : Math.round((s.t + REVIEW_CLIP_AFTER) * 10) / 10
+    ...(s.offFilm
+      ? { game_video_id: null, clip_start_seconds: null, clip_end_seconds: null }
+      : {
+          game_video_id: v.id,
+          clip_start_seconds: s.clip ? s.clip.start : Math.max(0, Math.round((s.t - REVIEW_CLIP_BEFORE) * 10) / 10),
+          clip_end_seconds: s.clip ? s.clip.end : Math.round((s.t + REVIEW_CLIP_AFTER) * 10) / 10
+        })
   })));
 
   // Give feedback drawn in Review its shot, so the goalie's shot log shows it.
@@ -34668,7 +34770,7 @@ async function approveReview(){
       const open = String(part.id) === String(current.id);
       let drafts;
       if(open){
-        drafts = review.drafts.slice();
+        drafts = review.drafts.concat(reviewOffDrafts());
       }
       else{
         const { data, error } = await supabaseClient.from("video_shot_drafts").select("*").eq("game_video_id", part.id).order("t_seconds");
@@ -34727,7 +34829,8 @@ async function approveReview(){
   const anyRepublish = plan.some(item => item.republish);
   const several = plan.length > 1;
   const fromFiles = several ? ` from ${plan.length} files` : "";
-  const countText = `${allDrafts.length} shots (${allDrafts.length - goals} saves, ${goals} goal${goals === 1 ? "" : "s"})${puckText}${fromFiles}`;
+  const offCount = allDrafts.filter(d => d.off_film).length;
+  const countText = `${allDrafts.length} shots (${allDrafts.length - goals} saves, ${goals} goal${goals === 1 ? "" : "s"}${offCount ? `; ${offCount} not on film, no clips` : ""})${puckText}${fromFiles}`;
 
   if(!confirm(allRepublish
     ? `Republish ${countText} to ${reviewOwnerName(current)}? This replaces what was published before with the ${several ? "lists as they are" : "list as it is"} now.`
@@ -34818,9 +34921,10 @@ async function approveReview(){
       await emailPublishedStats(current, gameId, allRepublish);
     }
 
-    clipRun = { total: published.reduce((n, r) => n + r.insertedShots.filter(Boolean).length, 0), finished: 0 };
+    const clippable = r => r.insertedShots.map((row, i) => (r.shots[i] && r.shots[i].offFilm ? null : row));
+    clipRun = { total: published.reduce((n, r) => n + clippable(r).filter(Boolean).length, 0), finished: 0 };
     for(const result of published){
-      const clipIds = await makeShotClips(result.video, result.shots, result.insertedShots);
+      const clipIds = await makeShotClips(result.video, result.shots, clippable(result));
       result.snapshot.clipIds = clipIds;
       await saveReviewSnapshot(result.video, result.snapshot);
       syncReviewCache(result.video);

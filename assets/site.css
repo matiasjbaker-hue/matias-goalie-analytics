@@ -5913,3 +5913,13 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 
 .gowt-prep{ margin:8px 0; padding:12px 14px; border:1px solid var(--border, #d9dee5); border-radius:10px; }
 .gowt-prep ol{ margin:8px 0 12px 18px; padding:0; display:flex; flex-direction:column; gap:6px; font-size:14px; }
+
+/* Review: shots the camera missed (no clip) */
+.rv-offfilm{ margin-top:14px; padding-top:10px; border-top:1px solid var(--line, rgba(128,128,128,.25)); }
+.rv-offfilm .small-note{ margin:4px 0 8px; }
+.rv-off-add{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.rv-off-add input{ width:56px; }
+.rv-off-list{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.rv-off-row{ display:flex; align-items:center; gap:8px; }
+.rv-off-row .rv-linkbtn{ font-weight:600; }
+.rv-off-row.is-goal .rv-linkbtn{ color:var(--goal); }
