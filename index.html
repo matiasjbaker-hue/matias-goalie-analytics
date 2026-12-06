@@ -1324,12 +1324,14 @@
         <div class="field"><label for="gd-home-away">Home / Away</label>
           <select id="gd-home-away"><option value="">—</option><option>Home</option><option>Away</option></select></div>
         <div class="field"><label for="gd-result">Result</label>
-          <select id="gd-result"><option value="">—</option><option>W</option><option>L</option><option>OTL</option><option>SOL</option><option>T</option></select></div>
+          <select id="gd-result"><option value="">—</option><option>W</option><option>L</option><option>OTL</option><option value="SOW">SOW (shootout win)</option><option>SOL</option><option>T</option></select></div>
         <div class="field"><label for="gd-team-goals">Team goals</label><input type="number" min="0" id="gd-team-goals"></div>
         <div class="field"><label for="gd-opponent-goals">Opponent goals</label><input type="number" min="0" id="gd-opponent-goals"></div>
         <div class="field"><label for="gd-shots-against">Shots against</label><input type="number" min="0" id="gd-shots-against"></div>
         <div class="field"><label for="gd-goals-against">Goals against</label><input type="number" min="0" id="gd-goals-against"></div>
         <div class="field"><label for="gd-minutes">Minutes played</label><input type="number" min="0" step="0.1" id="gd-minutes"></div>
+        <div class="field"><label for="gd-so-shots">Shootout shots</label><input type="number" min="0" id="gd-so-shots" placeholder="if any"></div>
+        <div class="field"><label for="gd-so-saves">Shootout saves</label><input type="number" min="0" id="gd-so-saves" placeholder="if any"></div>
         <div class="field" style="grid-column:1/-1"><div class="small-note" id="gd-saves-note">Saves = shots against minus goals against.</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px">
@@ -3269,6 +3271,7 @@
           <option value="W">Win</option>
           <option value="L">Loss</option>
           <option value="OTL">OT Loss</option>
+          <option value="SOW">Shootout Win</option>
           <option value="SOL">Shootout Loss</option>
           <option value="ND">No Decision</option>
         </select>
@@ -3736,6 +3739,7 @@
             <option value="W">Win</option>
             <option value="L">Loss</option>
             <option value="OTL">OT Loss</option>
+          <option value="SOW">Shootout Win</option>
           <option value="SOL">Shootout Loss</option>
           <option value="ND">No Decision</option>
           </select>
@@ -3769,6 +3773,16 @@
         <div class="field">
           <label for="ag-minutes">Minutes Played</label>
           <input type="number" id="ag-minutes" min="0" step="0.1">
+        </div>
+
+        <div class="field">
+          <label for="ag-so-shots">Shootout Shots</label>
+          <input type="number" id="ag-so-shots" min="0" placeholder="if any">
+        </div>
+
+        <div class="field">
+          <label for="ag-so-saves">Shootout Saves</label>
+          <input type="number" id="ag-so-saves" min="0" placeholder="if any">
         </div>
 
         <div class="field checkbox-field">
@@ -4083,9 +4097,11 @@
         <div class="field"><label for="rv-gd-opponent">Opponent</label><input type="text" id="rv-gd-opponent" autocomplete="off"></div>
         <div class="field"><label for="rv-gd-season">Season</label><input type="text" id="rv-gd-season" placeholder="2026-27 Season" autocomplete="off"></div>
         <div class="field"><label for="rv-gd-homeaway">Home / Away</label><select id="rv-gd-homeaway"><option value="">—</option><option>Home</option><option>Away</option></select></div>
-        <div class="field"><label for="rv-gd-result">Result</label><select id="rv-gd-result"><option value="">—</option><option value="W">Win</option><option value="L">Loss</option><option value="OTL">OT loss</option><option value="SOL">Shootout loss</option><option value="ND">No decision</option><option value="T">Tie</option></select></div>
+        <div class="field"><label for="rv-gd-result">Result</label><select id="rv-gd-result"><option value="">—</option><option value="W">Win</option><option value="L">Loss</option><option value="OTL">OT loss</option><option value="SOW">Shootout win</option><option value="SOL">Shootout loss</option><option value="ND">No decision</option><option value="T">Tie</option></select></div>
         <div class="field"><label for="rv-gd-teamgoals">Team goals</label><input type="number" id="rv-gd-teamgoals" min="0"></div>
         <div class="field"><label for="rv-gd-oppgoals">Opponent goals</label><input type="number" id="rv-gd-oppgoals" min="0"></div>
+        <div class="field"><label for="rv-gd-sosh">Shootout shots</label><input type="number" id="rv-gd-sosh" min="0" placeholder="if any"></div>
+        <div class="field"><label for="rv-gd-sosv">Shootout saves</label><input type="number" id="rv-gd-sosv" min="0" placeholder="if any"></div>
         <div class="field"><label for="rv-gd-length">Minutes played</label><input type="number" id="rv-gd-length" min="0" step="1" placeholder="45"></div>
       </div>
       <div class="rv-av-foot">
@@ -6941,7 +6957,9 @@ function renderOverview(){
 
     if(
       result === "w" ||
-      result === "win"
+      result === "win" ||
+      result === "sow" ||
+      result === "shootout win"
     ){
       wins++;
     }
@@ -7527,7 +7545,7 @@ function renderLast5(){
       );
 
 
-    if(r === "w" || r === "win"){
+    if(r === "w" || r === "win" || r === "sow" || r === "shootout win"){
       wins++;
     }
     else if(r === "l" || r === "loss"){
@@ -11403,7 +11421,9 @@ function renderGameLog(){
 
     if(
       result === "w" ||
-      result === "win"
+      result === "win" ||
+      result === "sow" ||
+      result === "shootout win"
     ){
       resultClass =
         "result-win";
@@ -16483,7 +16503,7 @@ function computeGoaliePuckSummary(goalieId, season){
 
 function resultPillClass(result){
 
-  if(result === "W"){ return "result-win"; }
+  if(result === "W" || result === "SOW"){ return "result-win"; }
   if(result === "L"){ return "result-loss"; }
   if(result === "OTL" || result === "SOL"){ return "result-otl"; }
   return "result-neutral";
@@ -17478,6 +17498,7 @@ function openGameDetailsModal(gameId){
   set("gd-opponent", g.opponent); set("gd-home-away", g.home_away); set("gd-result", g.result);
   set("gd-team-goals", g.team_goals); set("gd-opponent-goals", g["opponent goals"]);
   set("gd-shots-against", g.shots_against); set("gd-goals-against", g.goals_against); set("gd-minutes", g.minutes_played);
+  set("gd-so-shots", g.shootout_shots); set("gd-so-saves", g.shootout_saves);
 
   const loggedShots = allShots.filter(x => String(x.game_id) === String(gameId)).length;
   document.getElementById("gd-saves-note").textContent =
@@ -17535,8 +17556,16 @@ async function saveGameDetails(button){
       "opponent goals": numOrNull(v("gd-opponent-goals")),
       shots_against: shotsAgainst,
       goals_against: goalsAgainst,
-      minutes_played: numOrNull(v("gd-minutes"))
+      minutes_played: numOrNull(v("gd-minutes")),
+      shootout_shots: numOrNull(v("gd-so-shots")),
+      shootout_saves: numOrNull(v("gd-so-saves"))
     };
+
+    if(details.shootout_shots !== null && details.shootout_saves !== null && details.shootout_saves > details.shootout_shots){
+      showToast("Shootout saves can't be more than shootout shots.", "error");
+      button.disabled = false;
+      return;
+    }
 
     if(shotsAgainst !== null && goalsAgainst !== null){
       details.saves = shotsAgainst - goalsAgainst;
@@ -18192,6 +18221,7 @@ function recapResultPhrase(game){
   let word = a > b ? "win" : a < b ? "loss" : "tie";
 
   if(r === "OTL" || r === "SOL"){ word = "overtime loss"; }
+  if(r === "SOW"){ word = "shootout win"; }
 
   return ` in the ${a}-${b} ${word}`;
 
@@ -21337,7 +21367,7 @@ function goResultClass(game){
 
   const r = normalize(gameResult(game));
 
-  if(r === "w" || r === "win"){ return "result-win"; }
+  if(r === "w" || r === "win" || r === "sow" || r === "shootout win"){ return "result-win"; }
   if(r === "l" || r === "loss"){ return "result-loss"; }
   if(r === "otl" || r === "ot" || r === "overtime loss" || r === "sol"){ return "result-otl"; }
 
@@ -23038,6 +23068,15 @@ function renderGameOverviewHero(game, m){
   const res = gameResult(game);
   const homeAway = game.home_away ? escapeHtml(game.home_away) : "";
 
+  const soHas = x => x !== null && x !== undefined && x !== "";
+  const shootoutLine = (soHas(game.shootout_shots) || soHas(game.shootout_saves))
+    ? `<div class="go-meta go-shootout"><span><strong>Shootout:</strong> ${
+        soHas(game.shootout_saves) && soHas(game.shootout_shots)
+          ? `${escapeHtml(game.shootout_saves)} save${Number(game.shootout_saves) === 1 ? "" : "s"} on ${escapeHtml(game.shootout_shots)} shot${Number(game.shootout_shots) === 1 ? "" : "s"}${Number(game.shootout_shots) > 0 ? ` (${(Number(game.shootout_saves) / Number(game.shootout_shots) * 100).toFixed(0)}%)` : ""}`
+          : soHas(game.shootout_shots) ? `${escapeHtml(game.shootout_shots)} shots` : `${escapeHtml(game.shootout_saves)} saves`
+      }</span></div>`
+    : "";
+
   const svClass =
     m.svPct === null ? "" : m.svPct >= 92 ? "good" : m.svPct < 88 ? "bad" : "";
 
@@ -23050,6 +23089,7 @@ function renderGameOverviewHero(game, m){
         ${homeAway ? `<span>· ${homeAway}</span>` : ""}
         ${game.shutout ? `<span>· Shutout</span>` : ""}
       </div>
+      ${shootoutLine}
     </div>
     <div class="go-hero-block">
       <div class="go-goaltending">
@@ -24625,6 +24665,8 @@ function editGame(gameId){
   document.getElementById("ag-team-goals").value = game.team_goals ?? "";
   document.getElementById("ag-opponent-goals").value = game["opponent goals"] ?? "";
   document.getElementById("ag-shots-against").value = game.shots_against ?? "";
+  document.getElementById("ag-so-shots").value = game.shootout_shots ?? "";
+  document.getElementById("ag-so-saves").value = game.shootout_saves ?? "";
   document.getElementById("ag-saves").value = game.saves ?? "";
   document.getElementById("ag-goals-against").value = game.goals_against ?? "";
   document.getElementById("ag-minutes").value = game.minutes_played ?? "";
@@ -27767,6 +27809,8 @@ document.getElementById("addgame-form")
         saves: numOrNull(document.getElementById("ag-saves").value),
         goals_against: numOrNull(document.getElementById("ag-goals-against").value),
         minutes_played: numOrNull(document.getElementById("ag-minutes").value),
+        shootout_shots: numOrNull(document.getElementById("ag-so-shots").value),
+        shootout_saves: numOrNull(document.getElementById("ag-so-saves").value),
         shutout: document.getElementById("ag-shutout").checked,
         notes: textOrNull(document.getElementById("ag-notes").value)
       };
@@ -33770,6 +33814,8 @@ function fillReviewGameDetails(){
   document.getElementById("rv-gd-result").value = val(g && g.result, rg.result);
   document.getElementById("rv-gd-teamgoals").value = val(g && g.team_goals, rg.team_goals);
   document.getElementById("rv-gd-oppgoals").value = val(g && g["opponent goals"], rg.opponent_goals);
+  document.getElementById("rv-gd-sosh").value = val(g && g.shootout_shots, rg.shootout_shots);
+  document.getElementById("rv-gd-sosv").value = val(g && g.shootout_saves, rg.shootout_saves);
   document.getElementById("rv-gd-length").value = val(g && (g.minutes_played || g.game_length), rg.minutes) || reviewStandardLength(v) || "";
 }
 
@@ -33793,6 +33839,8 @@ function readReviewGameDetails(){
     result: textOrNull(document.getElementById("rv-gd-result").value),
     team_goals: numOrNull(document.getElementById("rv-gd-teamgoals").value),
     "opponent goals": numOrNull(document.getElementById("rv-gd-oppgoals").value),
+    shootout_shots: numOrNull(document.getElementById("rv-gd-sosh").value),
+    shootout_saves: numOrNull(document.getElementById("rv-gd-sosv").value),
     minutes_played: minutes && minutes > 0 ? minutes : null,
     // game_length is the regulation length of the game (the goalie's
     // standard, 60 when none is set), NOT the minutes this goalie played:
@@ -33818,6 +33866,8 @@ function onReviewGameLinkChange(){
   document.getElementById("rv-gd-result").value = g.result || "";
   document.getElementById("rv-gd-teamgoals").value = g.team_goals ?? "";
   document.getElementById("rv-gd-oppgoals").value = g["opponent goals"] ?? "";
+  document.getElementById("rv-gd-sosh").value = g.shootout_shots ?? "";
+  document.getElementById("rv-gd-sosv").value = g.shootout_saves ?? "";
   document.getElementById("rv-gd-length").value = g.minutes_played || g.game_length || "";
 }
 
@@ -33842,7 +33892,8 @@ async function saveReviewSubmission(){
   const requested = {
     ...(v.requested_game || {}),
     date: details.date, opponent: details.opponent, home_away: details.home_away, season: details.season,
-    result: details.result, team_goals: details.team_goals, opponent_goals: details["opponent goals"], minutes: details.minutes_played
+    result: details.result, team_goals: details.team_goals, opponent_goals: details["opponent goals"], minutes: details.minutes_played,
+    shootout_shots: details.shootout_shots, shootout_saves: details.shootout_saves
   };
 
   btn.disabled = true;
