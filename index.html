@@ -6604,6 +6604,74 @@ function chartOptions(){
    TABS
 ============================================================ */
 
+/* ---------- browser back / forward ----------
+   Every tab, and an open Review, is a history entry, so the browser's
+   back arrow steps out of a section instead of leaving the site. */
+
+let navRestoring = false;
+
+function navPush(){
+
+  if(navRestoring || !currentSession){ return; }
+
+  const snap = {
+    tab: currentTabId(),
+    review: review.video ? review.video.id : null
+  };
+
+  if(!snap.tab){ return; }
+
+  const cur = history.state;
+
+  // First entry of the session, or switching between files of one open
+  // Review: update in place rather than adding to the history.
+  if(!cur || !cur.tab || (cur.review && snap.review && cur.tab === snap.tab)){
+    history.replaceState(snap, "", location.href);
+    return;
+  }
+
+  if(cur.tab === snap.tab && String(cur.review || "") === String(snap.review || "")){ return; }
+
+  history.pushState(snap, "", location.href);
+
+}
+
+function navButtonFor(tabId){
+  const list = Array.from(document.querySelectorAll(`nav button[onclick*="showTab('${tabId}'"]`));
+  return list.find(b => b.offsetParent !== null) || list[0] || null;
+}
+
+window.addEventListener("popstate", ev => {
+
+  const st = ev.state;
+  if(!st || !st.tab || !currentSession){ return; }
+
+  navRestoring = true;
+  let pending = null;
+
+  try{
+
+    if(review.video && String(st.review || "") !== String(review.video.id)){
+      closeReview();
+    }
+
+    if(st.tab !== currentTabId()){
+      showTab(st.tab, navButtonFor(st.tab));
+    }
+
+    if(st.review && !review.video && reviewQueueCache.some(x => String(x.id) === String(st.review))){
+      pending = openReview(st.review);
+    }
+
+  }
+  catch(err){
+    console.warn("Back/forward navigation failed:", err);
+  }
+
+  Promise.resolve(pending).finally(() => { navRestoring = false; });
+
+});
+
 function showTab(id,button){
 
   document
@@ -6632,6 +6700,8 @@ function showTab(id,button){
   if(button){
     button.classList.add("active");
   }
+
+  navPush();
 
 
   if(id === "addgame"){
@@ -16029,7 +16099,7 @@ async function applyRoleAndLoad(){
     const checkoutState = new URLSearchParams(location.search).get("checkout");
 
     if(checkoutState){
-      history.replaceState(null, "", location.pathname + location.hash);
+      history.replaceState(history.state, "", location.pathname + location.hash);
     }
 
     if(checkoutState === "cancel"){
@@ -16927,6 +16997,12 @@ async function loadAdminExtras(){
   renderAdminCoaches();
   renderAdminGoalies();
   renderAdminAssignments();
+
+  // The Review list can be drawn before these profiles arrive (after a
+  // refresh): redraw it so the goalie names fill in.
+  if(reviewQueueCache && reviewQueueCache.length && !review.video){
+    renderReviewQueueRows();
+  }
 
 }
 
@@ -23708,7 +23784,7 @@ function syncGameOverviewUrl(){
   const hash = "#game-overview" + (params.toString() ? "?" + params.toString() : "");
 
   if(location.hash !== hash){
-    history.replaceState(null, "", location.pathname + location.search + hash);
+    history.replaceState(history.state, "", location.pathname + location.search + hash);
   }
 
 }
@@ -23716,7 +23792,7 @@ function syncGameOverviewUrl(){
 function clearGameOverviewUrl(){
 
   if(location.hash.startsWith("#game-overview")){
-    history.replaceState(null, "", location.pathname + location.search);
+    history.replaceState(history.state, "", location.pathname + location.search);
   }
 
 }
@@ -29137,6 +29213,13 @@ async function renderAdminVideoList(){
   const container = document.getElementById("admin-video-list-container");
   if(!container){ return; }
 
+  // After a refresh this can run before the admin data has loaded; the
+  // goalie names come from the profiles, so make sure they're here.
+  if(!adminProfiles.length){
+    try{ adminProfiles = await q("profiles"); }
+    catch(profileErr){ console.warn("Could not load profiles for the review list:", profileErr); }
+  }
+
   try{
     // is_admin() in RLS means this sees every customer's videos.
     reviewQueueCache = await qFiltered("game_videos", "order=created_at.desc");
@@ -29348,6 +29431,7 @@ async function openReview(videoId){
 
   document.getElementById("rv-queue-view").hidden = true;
   document.getElementById("rv-workspace").hidden = false;
+  navPush();
 
   document.getElementById("rv-title").textContent = reviewOwnerName(v);
   renderReviewSub();
@@ -29425,6 +29509,12 @@ function closeReview(){
   document.getElementById("rv-queue-view").hidden = false;
 
   renderAdminVideoList();
+
+  // Closed from the page itself: drop the Review's history entry too, so
+  // back doesn't reopen it.
+  if(!navRestoring && history.state && history.state.review){
+    history.back();
+  }
 
 }
 
@@ -35727,7 +35817,7 @@ function consumeStartSignupParam(){
 
   params.delete("start");
   const query = params.toString();
-  history.replaceState(null, "", location.pathname + (query ? "?" + query : "") + location.hash);
+  history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + location.hash);
 
   return true;
 
