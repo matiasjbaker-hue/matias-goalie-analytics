@@ -17131,9 +17131,10 @@ function renderAccessPill(row){
     if(coachCoverInfo === undefined){ loadCoachCover(); }
     else if(coachCoverInfo){
       const nm = coachCoverInfo.coach_name || "your coach";
-      pill.textContent = `Use ${nm}'s games`;
-      pill.title = `${nm} covers your games. Nothing to buy.`;
-      pill.style.pointerEvents = "none";
+      const own = row.plan === "pay_per_game" ? (row.game_credits || 0) : 0;
+      pill.textContent = own > 0 ? `${nm}'s games · ${own} of yours · Buy more` : `${nm}'s games · Buy your own`;
+      pill.title = `${nm} covers your uploads first. Your own games are used when theirs run out.`;
+      pill.style.pointerEvents = "";
       pill.style.display = "";
       return;
     }
@@ -17266,8 +17267,6 @@ async function requestGoalieAccess(button){
 
 
 async function openPlansModal(){
-
-  if(currentRole === "goalie" && coachCoverInfo){ return; }
 
   if(currentRole === "coach"){
     showToast("Need more games? Message Matias and he'll add them to your balance.");
@@ -21648,7 +21647,7 @@ function renderGoalieCoverLine(el){
   el.style.display = "";
   el.innerHTML =
     `<strong>Use one of ${escapeHtml(name)}'s games.</strong> ` +
-    `${escapeHtml(name)} covers your games, so this upload comes out of their games${left === null || left === undefined ? "" : ` (${left} left)`}, not yours. ` +
+    `${escapeHtml(name)} covers your games, so this upload comes out of their games${left === null || left === undefined ? "" : ` (${left} left)`}, not yours. Your own games are only used if theirs run out. ` +
     `Adding more film to a game you've already started is free.`;
 
 }
