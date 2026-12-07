@@ -43,12 +43,14 @@ struct PerformanceView: View {
             .padding(.horizontal, NX.margin).padding(.bottom, NX.S.xxl)
         }
         .refreshable { await app.refreshStore() }
+        .hidesTabBarOnScroll()
         .nxScreen()
     }
 
     /// The website's season tabs, one tap away.
     private var seasonSections: some View {
         let items: [(AppRoute, String, String, String)] = [
+            (.opponents, "person.2", "By opponent", "Game by game against each team"),
             (.skills, "chart.line.uptrend.xyaxis", "Skill trends", "Recent form, baseline, peers, game factors"),
             (.situations, "scope", "Shot situations", "Shot map, situations, passing lanes, strength"),
             (.rebounds, "arrow.uturn.backward", "Rebound control", "By direction, with clips to review"),

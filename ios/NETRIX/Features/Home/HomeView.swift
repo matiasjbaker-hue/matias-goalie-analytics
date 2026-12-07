@@ -10,12 +10,13 @@ struct HomeView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var store: GoalieStore
     @EnvironmentObject private var uploads: UploadManager
-    @State private var period: StatPeriod = .season
+    @State private var range: HomeRange = .season
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HomeHeader()
+                if app.isAdmin { AdminEntryCard().padding(.top, NX.S.l) }
                 CoachRoster().padding(.top, NX.S.l)
                 if uploads.job != nil { UploadStatusCard().padding(.top, NX.S.l) }
                 content
@@ -27,6 +28,7 @@ struct HomeView: View {
             }
         }
         .refreshable { await app.refreshStore() }
+        .hidesTabBarOnScroll()
         .nxScreen()
     }
 
@@ -39,17 +41,54 @@ struct HomeView: View {
             emptyHero
             if !store.entries.isEmpty { recent.padding(.top, 34) }
         } else {
-            hero
-            season.padding(.top, 54)
-            stopping.padding(.top, 34)
-            goalsProfile.padding(.top, 34)
+            rangeBar.padding(.top, 22)
+            if games.isEmpty {
+                Text("No analysed games in the last 30 days. Switch to Season to see every game in \(store.seasonTitle).")
+                    .font(.nxBodyS).foregroundStyle(NX.textMuted).frame(maxWidth: .infinity).multilineTextAlignment(.center)
+                    .padding(.vertical, 60)
+            } else {
+                hero
+                season.padding(.top, 54)
+                stopping.padding(.top, 34)
+                goalsProfile.padding(.top, 34)
+            }
             recentForm.padding(.top, 34)
+            opponents.padding(.top, 34)
             insight.padding(.top, 34)
             recent.padding(.top, 34)
         }
     }
 
-    private var summary: SummaryMetrics { SummaryMetrics(games: store.seasonGames) }
+    /// The games every number on Home is computed from: the season picked, narrowed to the
+    /// last 5 or 10 games or the last 30 days.
+    private var games: [GameMetrics] {
+        let season = store.seasonGames
+        switch range {
+        case .last5: return Array(season.prefix(5))
+        case .last10: return Array(season.prefix(10))
+        case .month: return store.games(in: .month)
+        case .season: return season
+        }
+    }
+    private var rangeTitle: String {
+        switch range {
+        case .last5: return "Last \(games.count) game\(games.count == 1 ? "" : "s")"
+        case .last10: return "Last \(games.count) games"
+        case .month: return "Last 30 days"
+        case .season: return store.seasonTitle
+        }
+    }
+
+    private var summary: SummaryMetrics { SummaryMetrics(games: games) }
+
+    private var rangeBar: some View {
+        HStack {
+            Spacer()
+            FGRangePill(options: HomeRange.allCases, selection: $range, title: { $0.title })
+            Spacer()
+        }
+        .accessibilityLabel("Show games from")
+    }
 
     // MARK: Hero (gauge, GSAx badge, three headline numbers)
 
@@ -63,7 +102,7 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     Text(Fmt.pct(s.svPct)).font(.sora(80, .light)).tracking(80 * -0.04).foregroundStyle(.white)
                         .monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
-                    Text("Save % · \(store.seasonTitle)").font(.sora(12)).foregroundStyle(.white.opacity(0.55))
+                    Text("Save % · \(rangeTitle)").font(.sora(12)).foregroundStyle(.white.opacity(0.55))
                 }
                 .offset(y: -6)
                 if let g = s.gsax {
@@ -79,7 +118,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 18)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Save percentage \(Fmt.pct(s.svPct)), \(store.seasonTitle). Goals saved above expected \(Fmt.signed(s.gsax, digits: 2)).")
+            .accessibilityLabel("Save percentage \(Fmt.pct(s.svPct)), \(rangeTitle). Goals saved above expected \(Fmt.signed(s.gsax, digits: 2)).")
 
             HStack(spacing: 0) {
                 heroStat(s.expectedSvPct.map { Fmt.pct($0) + "%" } ?? "—", "Expected SV%")
@@ -89,6 +128,14 @@ struct HomeView: View {
                 heroStat(s.reboundGoodPct.map { Fmt.pct($0) + "%" } ?? "—", "Good rebound %")
             }
             .padding(.top, 22)
+            HStack(spacing: 0) {
+                heroStat(s.recordText, "Record (W-L-OT)")
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
+                heroStat("\(s.shutouts)", s.shutouts == 1 ? "Shutout" : "Shutouts")
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
+                heroStat("\(s.count)", s.count == 1 ? "Game played" : "Games played")
+            }
+            .padding(.top, 18)
         }
     }
 
@@ -131,17 +178,16 @@ struct HomeView: View {
     // MARK: This season (four cards with mini graphs)
 
     private var season: some View {
-        let games = store.games(in: period)
+        let games = self.games
         let s = SummaryMetrics(games: games)
         let chrono = Array(games.reversed())
-        let last5 = SummaryMetrics(games: Array(store.seasonGames.prefix(5)))
-        let showDeltas = store.seasonGames.count >= 6 && period == .season
+        let last5 = SummaryMetrics(games: Array(games.prefix(5)))
+        let showDeltas = games.count >= 6
         return VStack(alignment: .leading, spacing: 17) {
             HStack {
-                Text(period == .season ? (store.currentSeason == GoalieStore.allSeasons ? "All games" : "This season") : "This month")
+                Text(range == .season ? (store.currentSeason == GoalieStore.allSeasons ? "All games" : "This season") : rangeTitle)
                     .font(.fgSection).foregroundStyle(.white)
                 Spacer()
-                FGRangePill(options: [StatPeriod.month, .season], selection: $period, title: { $0.rawValue })
             }
             if games.isEmpty {
                 Text("No analysed games in the last 30 days.").font(.nxBodyS).foregroundStyle(NX.textMuted).padding(.vertical, NX.S.l)
@@ -165,7 +211,7 @@ struct HomeView: View {
                     }
                 }
                 if showDeltas {
-                    Text("Arrows compare your last 5 games with the \(period == .season ? "season" : "month"). Lit squares are wins.")
+                    Text("Arrows compare your last 5 games with \(range == .season ? "the season" : range == .month ? "the last 30 days" : "the last 10"). Lit squares are wins.")
                         .font(.nxCaption).foregroundStyle(NX.textMuted)
                 } else {
                     Text("Lit squares are wins.").font(.nxCaption).foregroundStyle(NX.textMuted)
@@ -210,7 +256,7 @@ struct HomeView: View {
     // MARK: Stopping performance (website: SV% vs Expected SV%, Save % distribution)
 
     private var stopping: some View {
-        let games = Array(store.seasonGames.reversed())
+        let games = Array(self.games.reversed())
         let s = summary
         return VStack(alignment: .leading, spacing: 12) {
             Text("Stopping performance").font(.fgSection).foregroundStyle(.white)
@@ -358,6 +404,34 @@ struct HomeView: View {
         .fgCard(padding: 16)
     }
 
+    // MARK: By opponent (game by game against each team)
+
+    @ViewBuilder private var opponents: some View {
+        let rows = OpponentRecord.all(store.seasonGames)
+        if rows.count > 1 {
+            VStack(alignment: .leading, spacing: 17) {
+                HStack {
+                    Text("By opponent").font(.fgSection).foregroundStyle(.white)
+                    Spacer()
+                    NavigationLink(value: AppRoute.opponents) {
+                        HStack(spacing: 4) { Text("See all").font(.sora(14)); Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)) }
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                    .buttonStyle(.plain)
+                }
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.prefix(4).enumerated()), id: \.element.id) { i, o in
+                        NavigationLink(value: AppRoute.opponent(o.name)) { OpponentRow(record: o) }
+                            .buttonStyle(.plain)
+                        if i < min(4, rows.count) - 1 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .background(FGCardBackground())
+            }
+        }
+    }
+
     // MARK: Insight (Figma "AI insight" card, filled with the analyst's latest note or a fact from the data)
 
     @ViewBuilder private var insight: some View {
@@ -417,6 +491,37 @@ struct HomeView: View {
         let date = e.date.map { Fmt.shortDate.string(from: $0) } ?? ""
         let level = store.profile?.level.map { " · \($0)" } ?? ""
         return date + level
+    }
+}
+
+/// Which games Home counts.
+enum HomeRange: String, CaseIterable, Hashable {
+    case last5, last10, month, season
+    var title: String {
+        switch self { case .last5: "Last 5"; case .last10: "Last 10"; case .month: "Month"; case .season: "Season" }
+    }
+}
+
+/// Admins land on Home like everyone else; this is their way into the admin dashboard.
+struct AdminEntryCard: View {
+    var body: some View {
+        NavigationLink(value: AppRoute.admin) {
+            HStack(spacing: 12) {
+                Image(systemName: "shield.lefthalf.filled").font(.system(size: 16, weight: .semibold)).foregroundStyle(NX.ice)
+                    .frame(width: 40, height: 40).background(Circle().fill(NX.ice.opacity(0.14)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Admin dashboard").font(.sora(15, .semibold)).foregroundStyle(.white)
+                    Text("Goalies, games tracked, coaches, assignments, review queue, revenue")
+                        .font(.sora(12)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(14)
+            .background(FGCardBackground(radius: 22))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -13,6 +13,8 @@ struct MainTabView: View {
     @State private var historyPath = NavigationPath()
     @State private var statsPath = NavigationPath()
     @State private var profilePath = NavigationPath()
+    /// The bar slides away while scrolling down a page and comes back on the way up.
+    @State private var barHidden = false
 
     /// Detail screens hide the tab bar, as in the designs.
     private var atRoot: Bool {
@@ -41,10 +43,14 @@ struct MainTabView: View {
                     NavigationStack(path: $profilePath) { ProfileView().withAppDestinations() }
                 }
             }
-            // Room for the floating bar, so the last card always scrolls fully clear of it.
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 88 : 0) }
+            // Room for the floating bar and its fade, so the last row always scrolls fully clear of both.
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 112 : 0) }
+            .environment(\.setTabBarHidden) { hide in
+                guard hide != barHidden else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { barHidden = hide }
+            }
 
-            if atRoot {
+            if atRoot && !barHidden {
                 // Content fades out behind the bar instead of colliding with it.
                 // Figma "Bottom fade": 170pt, clear → 85% at 55% → solid.
                 LinearGradient(stops: [.init(color: NX.base.opacity(0), location: 0), .init(color: NX.base.opacity(0.85), location: 0.55),
@@ -58,6 +64,8 @@ struct MainTabView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: atRoot)
+        .onChange(of: tab) { _, _ in barHidden = false }
+        .onChange(of: atRoot) { _, _ in barHidden = false }
         .ignoresSafeArea(.keyboard)
         .fullScreenCover(isPresented: $showSubmit) {
             SubmitFlowView()
@@ -125,6 +133,8 @@ extension MainTabView {
         case "situations": tab = .stats; statsPath.append(AppRoute.situations)
         case "rebounds": tab = .stats; statsPath.append(AppRoute.rebounds)
         case "puck": tab = .stats; statsPath.append(AppRoute.puck)
+        case "opponents": tab = .stats; statsPath.append(AppRoute.opponents)
+        case "opponent": if let o = OpponentRecord.all(store.seasonGames).first { tab = .stats; statsPath.append(AppRoute.opponent(o.name)) }
         case "trends": tab = .stats; statsPath.append(AppRoute.skills)
         case "admin": tab = .profile; profilePath.append(AppRoute.admin)
         case "progress": if let v = store.requests.first { homePath.append(AppRoute.request(v)) }
@@ -208,6 +218,53 @@ private struct AdminRoute: View {
     }
 }
 
+// MARK: - Bar hides while scrolling
+
+private struct SetTabBarHiddenKey: EnvironmentKey { static let defaultValue: (Bool) -> Void = { _ in } }
+extension EnvironmentValues {
+    var setTabBarHidden: (Bool) -> Void {
+        get { self[SetTabBarHiddenKey.self] }
+        set { self[SetTabBarHiddenKey.self] = newValue }
+    }
+}
+
+/// On a tab's main page: scrolling down hides the floating bar, scrolling up (or reaching the
+/// top) brings it back, so it never sits over what you're reading.
+private struct HidesTabBarOnScroll: ViewModifier {
+    @Environment(\.setTabBarHidden) private var setHidden
+    @State private var anchor: CGFloat = 0
+    @State private var hidden = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in
+                update(y)
+            }
+        } else {
+            content
+        }
+    }
+
+    private func update(_ y: CGFloat) {
+        if y < 40 { anchor = y; set(false); return }
+        if hidden {
+            if y > anchor { anchor = y } else if anchor - y > 24 { anchor = y; set(false) }
+        } else {
+            if y < anchor { anchor = y } else if y - anchor > 24 { anchor = y; set(true) }
+        }
+    }
+
+    private func set(_ h: Bool) {
+        guard h != hidden else { return }
+        hidden = h
+        setHidden(h)
+    }
+}
+
+extension View {
+    func hidesTabBarOnScroll() -> some View { modifier(HidesTabBarOnScroll()) }
+}
+
 // MARK: - Shared navigation destinations
 
 enum AppRoute: Hashable {
@@ -217,6 +274,8 @@ enum AppRoute: Hashable {
     case skills
     case patterns
     case periods, situations, rebounds, puck
+    case opponents
+    case opponent(String)
     case admin
     case personalInfo, athleteInfo, teamLevel, notifications, accountSettings, help
     case inbox
@@ -234,6 +293,8 @@ extension View {
             case .situations: ShotSituationsView()
             case .rebounds: ReboundControlView()
             case .puck: PuckPlayingView()
+            case .opponents: OpponentsView()
+            case .opponent(let name): OpponentDetailView(name: name)
             case .admin: AdminRoute()
             case .patterns: PatternsView()
             case .personalInfo: PersonalInfoView()

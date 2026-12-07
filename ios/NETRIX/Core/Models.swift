@@ -184,6 +184,8 @@ struct Game: Decodable, Identifiable, Hashable {
     let team: String?
     /// "W", "L", "OTL"... as entered (website: game.result || game.outcome).
     let result: String?
+    /// The website's own "Shutout" checkbox on the game form.
+    let shutoutFlag: Bool
 
     var date: Date? { DateParse.parse(dateString) }
     var opponentName: String { (opponent?.isEmpty == false ? opponent! : "Opponent") }
@@ -209,6 +211,7 @@ struct Game: Decodable, Identifiable, Hashable {
         season = c.flexString(AnyKey("season"))
         team = c.flexString(AnyKey("team"))
         result = [c.flexString(AnyKey("result")), c.flexString(AnyKey("outcome"))].compactMap { $0 }.first { !$0.isEmpty }
+        shutoutFlag = c.siteBool(AnyKey("shutout"))
     }
 }
 

@@ -45,6 +45,9 @@ struct GameMetrics: Hashable {
     var reboundGoodPct: Double? { reboundTracked > 0 ? Double(reboundGood) / Double(reboundTracked) * 100 : nil }
     var shotsPer60: Double? { rateMinutes > 0 && shotsAgainst > 0 ? Double(shotsAgainst) / rateMinutes * 60 : nil }
 
+    /// Website rule (shutout: sa > 0 && ga === 0), or the game form's Shutout box.
+    var isShutout: Bool { (shotsAgainst > 0 && goals == 0) || game.shutoutFlag }
+
     enum Outcome { case win, loss, otOrTie }
     /// Website: W / win, L / loss, OTL / OT / tie count as the record's third number.
     var outcome: Outcome? {
@@ -142,6 +145,7 @@ struct SummaryMetrics {
             switch g.outcome { case .win: (r.0 + 1, r.1, r.2); case .loss: (r.0, r.1 + 1, r.2); case .otOrTie: (r.0, r.1, r.2 + 1); case nil: r }
         }
     }
+    var shutouts: Int { games.filter(\.isShutout).count }
     var recordText: String { count > 0 ? "\(record.w)-\(record.l)-\(record.ot)" : "—" }
     var xGA: Double? { let v = games.compactMap(\.xGA); return v.isEmpty ? nil : v.reduce(0, +) }
     /// Actual SV% on tagged shots minus expected SV% (website: overviewSVDelta).

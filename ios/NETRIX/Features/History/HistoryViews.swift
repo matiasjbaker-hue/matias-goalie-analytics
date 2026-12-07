@@ -85,6 +85,7 @@ struct HistoryView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await app.refreshStore() }
+        .hidesTabBarOnScroll()
         .nxScreen()
         .sheet(isPresented: $showFilters) {
             FilterSheet(status: $status, range: $range, sort: $sort)

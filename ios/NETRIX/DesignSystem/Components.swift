@@ -123,12 +123,27 @@ struct AppBar<Trailing: View>: View {
     var onBack: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
     var body: some View {
-        ZStack {
-            Text(title).font(.sora(17, .semibold)).foregroundStyle(.white).lineLimit(1).padding(.horizontal, 56)
-            HStack {
-                if let onBack { CircleIconButton(systemName: "arrow.left", action: onBack).accessibilityLabel("Back") }
-                Spacer()
-                trailing()
+        Group {
+            if Trailing.self == EmptyView.self {
+                // Nothing on the right: the title stays centred.
+                ZStack {
+                    Text(title).font(.sora(17, .semibold)).foregroundStyle(.white).lineLimit(1).padding(.horizontal, 56)
+                    HStack {
+                        if let onBack { CircleIconButton(systemName: "arrow.left", action: onBack).accessibilityLabel("Back") }
+                        Spacer()
+                    }
+                }
+            } else {
+                // A control on the right (season menu, share): the title takes the space left between
+                // them and shrinks or truncates, so the two never overlap.
+                HStack(spacing: 12) {
+                    if let onBack { CircleIconButton(systemName: "arrow.left", action: onBack).accessibilityLabel("Back") }
+                    Text(title).font(.sora(17, .semibold)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .layoutPriority(0)
+                    trailing().fixedSize().layoutPriority(1)
+                }
             }
         }
         .frame(height: 56)

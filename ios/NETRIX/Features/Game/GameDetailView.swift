@@ -1,10 +1,20 @@
 import SwiftUI
 import Charts
+import UniformTypeIdentifiers
 
 /// Individual game page. Top follows Figma "06.05 Individual game summary" (title, gauge, verdict,
 /// four stat cards); everything below is the website's game page with the same numbers: KPIs with
 /// "vs last game" and "vs prior average", film with the shot log and clips, every breakdown, shot
 /// maps by period, and Development over time.
+/// The PDF bytes, for "Save to Files".
+struct PDFFile: FileDocument {
+    static var readableContentTypes: [UTType] { [.pdf] }
+    let data: Data
+    init(_ data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+}
+
 struct GameDetailView: View {
     let metrics: GameMetrics
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +22,8 @@ struct GameDetailView: View {
     @State private var selectedId: String?
     @State private var trendWindow = 5
     @State private var pdfURL: URL?
+    @State private var savingPDF = false
+    @State private var pdfSaved: String?
 
     private var list: [GameMetrics] { store.chronologicalSeasonGames.contains(metrics) ? store.chronologicalSeasonGames : store.games.reversed() }
     private var current: GameMetrics { list.first { $0.game.id.value == (selectedId ?? metrics.game.id.value) } ?? metrics }
@@ -46,7 +58,7 @@ struct GameDetailView: View {
                     breakdowns(r).padding(.top, 34)
                     periodMaps(r).padding(.top, 34)
                     trend(reports).padding(.top, 34)
-                    Button("Download PDF report") { makePDF(m) }.buttonStyle(.nxSecondary).padding(.top, 34)
+                    pdfButtons.padding(.top, 34)
                 }
                 .padding(.horizontal, NX.margin).padding(.bottom, 40)
             }
@@ -54,10 +66,37 @@ struct GameDetailView: View {
         .nxScreen()
         .onAppear { makePDF(m) }
         .onChange(of: selectedId) { _, _ in makePDF(current) }
+        .fileExporter(isPresented: $savingPDF, document: pdfURL.flatMap { try? Data(contentsOf: $0) }.map(PDFFile.init),
+                      contentType: .pdf, defaultFilename: pdfURL?.deletingPathExtension().lastPathComponent ?? "NETRIX-game-report") { result in
+            switch result {
+            case .success: pdfSaved = "Saved to Files."; Haptics.success()
+            case .failure(let e): pdfSaved = "Couldn't save: \(e.localizedDescription)"
+            }
+        }
     }
 
     private func makePDF(_ m: GameMetrics) {
-        pdfURL = ReportExporter.pdf(metrics: m, season: SummaryMetrics(games: store.seasonGames), profile: store.profile, note: store.note(for: m.game))
+        pdfURL = ReportExporter.pdf(report: store.report(for: m), profile: store.profile, note: store.note(for: m.game))
+    }
+
+    /// The website's "Download PDF Report": save it to Files, or send it (Mail, Messages, AirDrop, print).
+    private var pdfButtons: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("PDF report").font(.fgSection).foregroundStyle(.white)
+            Text("The full game report: summary, periods, shot quality, situations, shot types, locations, rebounds and puck playing.")
+                .font(.sora(13)).foregroundStyle(.white.opacity(0.65))
+            HStack(spacing: 10) {
+                Button { if pdfURL == nil { makePDF(current) }; savingPDF = pdfURL != nil } label: {
+                    Label("Save to Files", systemImage: "arrow.down.doc").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.nxPrimary)
+                if let pdfURL {
+                    ShareLink(item: pdfURL) { Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
+                        .buttonStyle(.nxSecondary)
+                }
+            }
+            if let pdfSaved { Text(pdfSaved).font(.nxCaption).foregroundStyle(NX.textMuted) }
+        }
     }
 
     // MARK: Previous / next (website go-selector)

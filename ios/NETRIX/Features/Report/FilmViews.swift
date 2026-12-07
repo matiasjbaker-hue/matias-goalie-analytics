@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import Combine
 
 /// What to play: a film (game video id) from a given second.
 struct FilmCue: Identifiable, Hashable {
@@ -7,6 +8,27 @@ struct FilmCue: Identifiable, Hashable {
     let videoId: String
     let start: Double
     let title: String
+    /// The same moment in the full game film, played if the clip itself can't be.
+    var fallbackVideoId: String? = nil
+    var fallbackStart: Double = 0
+}
+
+/// Watches an AVPlayer item and reports why it failed, in words a person can act on.
+enum FilmPlayback {
+    @MainActor
+    static func watch(_ item: AVPlayerItem?, onFail: @escaping @MainActor (String) -> Void) -> Task<Void, Never>? {
+        guard let item else { return nil }
+        return Task { @MainActor in
+            for await status in item.publisher(for: \.status).values {
+                if status == .failed {
+                    let reason = (item.error as NSError?)?.localizedFailureReason ?? item.error?.localizedDescription ?? ""
+                    onFail("This video couldn't play on iPhone." + (reason.isEmpty ? "" : " \(reason)"))
+                    return
+                }
+                if status == .readyToPlay { return }
+            }
+        }
+    }
 }
 
 /// Film section of a game report: the full game, every goal against, and coach moments.
@@ -113,46 +135,81 @@ struct GameFilmSection: View {
     }
 }
 
-/// Full-screen player: fetches a short-lived signed link, then streams from the cue point.
+/// Full-screen player: fetches a short-lived signed link, then streams from the cue point. If the
+/// clip can't be played and the shot is on the full game film, it plays that moment instead.
 struct FilmPlayerView: View {
     let cue: FilmCue
     @Environment(\.dismiss) private var dismiss
     @State private var player: AVPlayer?
     @State private var error: String?
+    @State private var note: String?
+    @State private var watcher: Task<Void, Never>?
+    @State private var attempt = 0
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
-            if let player {
+            if let player, error == nil {
                 VideoPlayer(player: player).ignoresSafeArea()
             } else if let error {
                 VStack(spacing: NX.S.m) {
                     Image(systemName: "exclamationmark.circle").font(.system(size: 28)).foregroundStyle(NX.error)
                     Text(error).font(.nxBody).foregroundStyle(.white).multilineTextAlignment(.center)
+                    Button("Try again") { self.error = nil; player = nil; attempt += 1 }
+                        .font(.nxLabel).foregroundStyle(NX.ice).padding(.top, 4)
                 }
                 .padding(NX.S.x3).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            HStack {
-                CircleIconButton(systemName: "xmark") { player?.pause(); dismiss() }.accessibilityLabel("Close")
-                Text(cue.title).font(.nxLabel).foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    CircleIconButton(systemName: "xmark") { player?.pause(); dismiss() }.accessibilityLabel("Close")
+                    Text(cue.title).font(.nxLabel).foregroundStyle(.white)
+                }
+                if let note { Text(note).font(.nxCaption).foregroundStyle(.white.opacity(0.7)).padding(.leading, 4) }
             }
             .padding(NX.margin)
         }
-        .task {
-            do {
-                let url = try await APIClient.watchURL(gameVideoId: cue.videoId)
-                try? AVAudioSession.sharedInstance().setCategory(.playback)
-                let p = AVPlayer(url: url)
-                if cue.start > 0 { await p.seek(to: CMTime(seconds: cue.start, preferredTimescale: 600)) }
-                player = p
-                p.play()
-            } catch {
-                self.error = error.localizedDescription
-                Haptics.error()
+        .task(id: attempt) { await start() }
+        .onDisappear { player?.pause(); watcher?.cancel() }
+    }
+
+    private func start() async {
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        do {
+            try await play(cue.videoId, at: cue.start)
+        } catch let clipError {
+            // The clip didn't load: fall back to the same moment in the full game film.
+            if let full = cue.fallbackVideoId, full != cue.videoId {
+                do {
+                    try await play(full, at: cue.fallbackStart)
+                    note = "Playing this moment from the full game film."
+                    return
+                } catch {}
+            }
+            self.error = clipError.localizedDescription
+            Haptics.error()
+        }
+    }
+
+    private func play(_ videoId: String, at start: Double) async throws {
+        let url = try await APIClient.watchURL(gameVideoId: videoId)
+        let p = AVPlayer(url: url)
+        if start > 0 { await p.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
+        watcher?.cancel()
+        watcher = FilmPlayback.watch(p.currentItem) { message in
+            p.pause()
+            if let full = cue.fallbackVideoId, full != videoId {
+                Task {
+                    do { try await play(full, at: cue.fallbackStart); note = "Playing this moment from the full game film." }
+                    catch { self.error = message }
+                }
+            } else {
+                self.error = message
             }
         }
-        .onDisappear { player?.pause() }
+        player = p
+        p.play()
     }
 }

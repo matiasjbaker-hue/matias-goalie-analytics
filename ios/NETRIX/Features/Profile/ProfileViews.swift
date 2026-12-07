@@ -18,6 +18,11 @@ struct ProfileView: View {
                 .padding(.top, NX.S.xxl)
 
                 CreditsCard()
+                if app.isAdmin {
+                    group("Admin") {
+                        NavigationLink(value: AppRoute.admin) { ListRow(icon: "shield.lefthalf.filled", title: "Admin dashboard") }
+                    }
+                }
 
                 group("Account") {
                     NavigationLink(value: AppRoute.personalInfo) { ListRow(icon: "person", title: "Personal information") }
@@ -32,9 +37,6 @@ struct ProfileView: View {
                 }
                 group("Support") {
                     NavigationLink(value: AppRoute.help) { ListRow(icon: "questionmark.circle", title: "Help & support") }
-                    if app.isAdmin {
-                        NavigationLink(value: AppRoute.admin) { ListRow(icon: "shield.lefthalf.filled", title: "Admin") }
-                    }
                 }
                 Button("Log out") { confirmLogout = true }.buttonStyle(.nxDestructive).padding(.top, NX.S.s)
                 Text("NETRIX \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
@@ -43,6 +45,7 @@ struct ProfileView: View {
             .buttonStyle(.plain)
             .padding(.horizontal, NX.margin).padding(.bottom, NX.S.xxl)
         }
+        .hidesTabBarOnScroll()
         .nxScreen()
         .confirmationDialog("Log out of NETRIX?", isPresented: $confirmLogout, titleVisibility: .visible) {
             Button("Log out", role: .destructive) { Task { await app.signOut() } }

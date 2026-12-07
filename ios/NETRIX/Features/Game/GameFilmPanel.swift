@@ -20,6 +20,8 @@ struct GameFilmPanel: View {
     @State private var observer: Any?
     @State private var detail: PlacedShot?
     @State private var clipCue: FilmCue?
+    @State private var watcher: Task<Void, Never>?
+    @State private var tried: Set<String> = []
 
     struct PlacedShot: Identifiable { let id = UUID(); let shot: Shot; let t: Double }
 
@@ -32,7 +34,7 @@ struct GameFilmPanel: View {
             }
         }
         .task { await load() }
-        .onDisappear { player?.pause(); if let observer { player?.removeTimeObserver(observer) } }
+        .onDisappear { player?.pause(); watcher?.cancel(); if let observer { player?.removeTimeObserver(observer) } }
         .sheet(item: $detail) { d in ShotDetailSheet(shot: d.shot, t: d.t, onWatchClip: { watchClip(d.shot) }) }
         .fullScreenCover(item: $clipCue) { FilmPlayerView(cue: $0) }
     }
@@ -64,7 +66,13 @@ struct GameFilmPanel: View {
                 if let player {
                     VideoPlayer(player: player)
                 } else if let playerError {
-                    Label(playerError, systemImage: "exclamationmark.circle").font(.sora(13)).foregroundStyle(.white).padding()
+                    VStack(spacing: 10) {
+                        Label(playerError, systemImage: "exclamationmark.circle").font(.sora(13)).foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                        Button("Try again") { self.playerError = nil; tried = []; Task { await startPlayer(full) } }
+                            .font(.sora(13, .semibold)).foregroundStyle(NX.ice)
+                    }
+                    .padding()
                 } else {
                     Button { Task { await startPlayer(full) } } label: {
                         GeometryReader { g in
@@ -212,7 +220,7 @@ struct GameFilmPanel: View {
         fulls = videos.filter { ($0.status ?? "") != "clip" && ($0.reviewStatusRaw ?? "approved") == "approved" }
         clips = Dictionary(videos.filter { $0.status == "clip" }.map { ($0.id.value, $0) }, uniquingKeysWith: { a, _ in a })
         // The full video the shots were tagged on (most shots placed wins); a split upload shows one part at a time.
-        var best = fulls.last, bestList = best.map(place) ?? []
+        var best = fulls.last(where: { $0.storagePath != nil }) ?? fulls.last, bestList = best.map(place) ?? []
         for v in fulls { let l = place(v); if l.count > bestList.count { best = v; bestList = l } }
         if partVideos.count > 1 { best = partVideos.first; bestList = best.map(place) ?? [] }
         current = best
@@ -234,6 +242,7 @@ struct GameFilmPanel: View {
     // MARK: Playback
 
     private func startPlayer(_ full: GameVideo) async {
+        tried.insert(full.id.value)
         do {
             let url = try await APIClient.watchURL(gameVideoId: full.id.value)
             try? AVAudioSession.sharedInstance().setCategory(.playback)
@@ -249,11 +258,29 @@ struct GameFilmPanel: View {
                     }
                 }
             }
+            watcher?.cancel()
+            watcher = FilmPlayback.watch(p.currentItem) { message in
+                p.pause()
+                if !tryAnotherCopy(after: full) { player = nil; playerError = message }
+            }
             player = p
             p.play()
         } catch {
-            playerError = error.localizedDescription
+            if !tryAnotherCopy(after: full) { playerError = error.localizedDescription }
         }
+    }
+
+    /// A game can have more than one copy of its film (a re-upload). If the one picked won't
+    /// play, try the next copy before showing an error. Split films (Part 1, Part 2) are
+    /// different footage, so they aren't swapped.
+    private func tryAnotherCopy(after failed: GameVideo) -> Bool {
+        guard partVideos.count <= 1,
+              let next = fulls.reversed().first(where: { !tried.contains($0.id.value) && $0.storagePath != nil }) else { return false }
+        Task {
+            await choose(next)
+            await startPlayer(next)
+        }
+        return true
     }
 
     /// Website goFilmJump: start 4 seconds before the shot.
@@ -275,7 +302,10 @@ struct GameFilmPanel: View {
     private func watchClip(_ s: Shot) {
         guard let v = s.gameVideoId else { return }
         player?.pause()
-        clipCue = FilmCue(videoId: v, start: s.clipStart ?? 0, title: "\(s.isGoal ? "Goal" : "Save") · P\(s.period ?? "?")")
+        // If the clip won't load, the full-game film plays the same moment (4 s before the shot).
+        let t = current.flatMap { FilmTiming.time(of: s, in: $0, clips: clips) }
+        clipCue = FilmCue(videoId: v, start: s.clipStart ?? 0, title: "\(s.isGoal ? "Goal" : "Save") · P\(s.period ?? "?")",
+                          fallbackVideoId: t == nil ? nil : current?.id.value, fallbackStart: max(0, (t ?? 0) - 4))
     }
 
     private func clock(_ s: Double) -> String {

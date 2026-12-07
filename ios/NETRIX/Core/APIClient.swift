@@ -60,9 +60,21 @@ enum APIClient {
     /// A signed link (30 minutes) to stream a game film or clip the caller can see.
     static func watchURL(gameVideoId: String) async throws -> URL {
         struct Res: Decodable { let url: URL? }
-        let res: Res = try await post("api/video/get-watch-url", ["gameVideoId": AnyEncodable(gameVideoId)])
-        guard let url = res.url else { throw AppError(message: "This film isn't available to watch yet.") }
-        return url
+        func ask() async throws -> URL {
+            let res: Res = try await post("api/video/get-watch-url", ["gameVideoId": AnyEncodable(gameVideoId)])
+            guard let url = res.url else { throw AppError(message: "This film isn't available to watch yet.") }
+            return url
+        }
+        do {
+            return try await ask()
+        } catch let e as AppError where e.status == 401 {
+            // The server didn't accept the sign-in: renew it and ask once more.
+            try await SupabaseClient.shared.refresh()
+            return try await ask()
+        } catch let e as AppError where e == .network || (e.status ?? 0) >= 500 {
+            try? await Task.sleep(for: .seconds(1))
+            return try await ask()
+        }
     }
 
     /// Any non-admin user may delete their own account (see api/_lib/admin-delete-account.js).
