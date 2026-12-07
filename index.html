@@ -29554,12 +29554,21 @@ function renderReviewHeader(){
     Number(v.scan_progress) > 0 ? "Resume AI" : "Run AI";
 
   const marks = v.period_marks || {};
+  // Each mark is a chip with an x, so a wrong mark can be taken back off.
+  const chip = (text, onclick, label) =>
+    `<span class="rv-pmark">${escapeHtml(text)}<button type="button" onclick="${onclick}" title="Remove this mark" aria-label="Remove ${escapeHtml(label)}">×</button></span>`;
   const parts = ["2", "3", "OT"].filter(p => marks[p] !== undefined && marks[p] !== null)
-    .map(p => `${p === "OT" ? "OT" : p === "2" ? "2nd" : "3rd"} at ${formatClock(marks[p])}`);
+    .map(p => {
+      const name = p === "OT" ? "OT" : p === "2" ? "2nd" : "3rd";
+      return chip(`${name} at ${formatClock(marks[p])}`, `removeReviewPeriod(${jsArg(p)})`, `the ${name} period mark`);
+    });
   const startP = ["2", "3", "OT"].includes(marks._start) ? marks._start : null;
-  const startLabel = startP ? `Starts in ${startP === "OT" ? "OT" : startP === "2" ? "2nd" : "3rd"}` : null;
-  document.getElementById("rv-period-note").textContent =
-    [startLabel, ...parts].filter(Boolean).join(" · ") || "Until marked, every shot counts as 1st period.";
+  const startLabel = startP
+    ? chip(`Starts in ${startP === "OT" ? "OT" : startP === "2" ? "2nd" : "3rd"}`, `setReviewStartPeriod("1")`, "the starting period")
+    : null;
+  const noteEl = document.getElementById("rv-period-note");
+  const chips = [startLabel, ...parts].filter(Boolean);
+  noteEl.innerHTML = chips.length ? chips.join(" ") : "Until marked, every shot counts as 1st period.";
 
 }
 
@@ -31203,11 +31212,34 @@ async function markReviewPeriod(period){
   const v = review.video;
   if(!v){ return; }
   const t = Math.round(document.getElementById("rv-video").currentTime * 10) / 10;
+  const before = v.period_marks;
   v.period_marks = { ...(v.period_marks || {}), [period]: t };
-  const { error } = await supabaseClient.from("game_videos").update({ period_marks: v.period_marks }).eq("id", v.id);
-  if(error){ showToast(`Could not save the period mark: ${error.message}`, "error"); return; }
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    showToast(`Could not save the period mark: ${error.message}`, "error");
+    return;
+  }
   renderReviewHeader();
   renderReviewShots();
+}
+
+async function removeReviewPeriod(period){
+  const v = review.video;
+  if(!v){ return; }
+  const before = v.period_marks;
+  const marks = { ...(v.period_marks || {}) };
+  delete marks[period];
+  v.period_marks = marks;
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    showToast(`Could not remove the period mark: ${error.message}`, "error");
+    return;
+  }
+  renderReviewHeader();
+  renderReviewShots();
+  showToast(`Removed the ${period === "OT" ? "OT" : period === "2" ? "2nd" : "3rd"} period mark. Shots after it now count in the earlier period.`, "success");
 }
 
 /* ---------- video edit: cuts the AI never scans ----------
