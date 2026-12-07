@@ -7098,15 +7098,19 @@ function renderOverview(){
     );
 
 
+  // Oldest game first, by the date it was played (not the order it was
+  // uploaded or published), so the line reads as the season's progression.
+  const chartGames = gameOverviewGames();
+
   const labels =
-    seasonGames.map(
+    chartGames.map(
       (game,index) =>
         `${index+1}. ${gameOpponent(game)}`
     );
 
 
   const actualGameSV =
-    seasonGames.map(game => {
+    chartGames.map(game => {
 
       const s =
         gameShots(game);
@@ -7122,7 +7126,7 @@ function renderOverview(){
 
 
   const expectedGameSV =
-    seasonGames.map(game => {
+    chartGames.map(game => {
 
       const gameId =
         String(
@@ -13360,8 +13364,11 @@ function playReboundReviewAll(){
 
 function sortGamesByDate(list){
 
+  // Same-day games (and games with no date) keep a stable order by id.
   return [...list].sort(
-    (a,b) => new Date(a.date) - new Date(b.date)
+    (a,b) =>
+      (new Date(a.date || 0) - new Date(b.date || 0)) ||
+      (num(a.id) - num(b.id))
   );
 
 }
