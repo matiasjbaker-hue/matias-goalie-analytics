@@ -29556,7 +29556,7 @@ function renderReviewHeader(){
   const marks = v.period_marks || {};
   // Each mark is a chip with an x, so a wrong mark can be taken back off.
   const chip = (text, onclick, label) =>
-    `<span class="rv-pmark">${escapeHtml(text)}<button type="button" onclick="${onclick}" title="Remove this mark" aria-label="Remove ${escapeHtml(label)}">×</button></span>`;
+    `<span class="rv-pchip">${escapeHtml(text)}<button type="button" onclick="${onclick}" title="Remove this mark" aria-label="Remove ${escapeHtml(label)}">×</button></span>`;
   const parts = ["2", "3", "OT"].filter(p => marks[p] !== undefined && marks[p] !== null)
     .map(p => {
       const name = p === "OT" ? "OT" : p === "2" ? "2nd" : "3rd";

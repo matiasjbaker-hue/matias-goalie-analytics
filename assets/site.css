@@ -5925,6 +5925,6 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .rv-off-row.is-goal .rv-linkbtn{ color:var(--goal); }
 
 /* Review: period marks you can take back off */
-.rv-pmark{ display:inline-flex; align-items:center; gap:4px; padding:1px 4px 1px 8px; margin-right:4px; border:1px solid var(--line, rgba(128,128,128,.35)); border-radius:999px; }
-.rv-pmark button{ border:0; background:transparent; color:inherit; cursor:pointer; font-size:14px; line-height:1; padding:0 4px; opacity:.7; }
-.rv-pmark button:hover{ opacity:1; }
+.rv-pchip{ display:inline-flex; align-items:center; gap:4px; padding:1px 4px 1px 8px; margin-right:4px; border:1px solid var(--line, rgba(128,128,128,.35)); border-radius:999px; }
+.rv-pchip button{ border:0; background:transparent; color:inherit; cursor:pointer; font-size:14px; line-height:1; padding:0 4px; opacity:.7; }
+.rv-pchip button:hover{ opacity:1; }
