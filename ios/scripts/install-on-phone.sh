@@ -19,8 +19,13 @@ trap 'rmdir "$LOCK"' EXIT
 # A real iPhone only: newer Xcode also lists simulators here (marked "simulated").
 LIST=$(xcrun devicectl list devices 2>/dev/null | grep -v simulated)
 pick() { { echo "$LIST" | grep -E "$1" | grep -oE '[0-9A-F]{8}-[0-9A-F]{4,16}(-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})?' | head -1; } || true; }
-DEVICE=$(pick 'connected')
-[[ -z "$DEVICE" ]] && DEVICE=$(pick 'available')
+DEVICE=$(pick '[[:space:]]connected[[:space:]]')
+[[ -z "$DEVICE" ]] && DEVICE=$(pick '[[:space:]]available[[:space:]]')
+if [[ -z "$DEVICE" ]] && echo "$LIST" | grep -q 'unavailable'; then
+  echo "Your iPhone shows as unavailable. Plug it in with a cable, unlock it, tap Trust if asked,"
+  echo "and check Settings > Privacy & Security > Developer Mode is on. Then run this again."
+  exit 1
+fi
 if [[ -z "$DEVICE" ]]; then
   echo "No iPhone found. Plug it in, unlock it, and try again."
   exit 1
