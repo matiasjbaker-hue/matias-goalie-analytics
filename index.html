@@ -22843,7 +22843,9 @@ function wtDraw(){
         </div>`;
     }
     else{
-      recorder = wtPrepOpen ? "" : `<button type="button" class="btn-secondary" onclick="wtPrepShow()">&#127909; Record a walkthrough</button>`;
+      recorder = wtPrepOpen ? "" : `<span class="gowt-btns"><button type="button" class="btn-secondary" onclick="wtPrepShow()">&#127909; Record a walkthrough</button>
+        <button type="button" class="btn-secondary" onclick="document.getElementById('wtFileInput').click()">&#8679; Upload a walkthrough</button>
+        <input type="file" id="wtFileInput" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden onchange="wtPickFile(this)"></span>`;
     }
   }
 
@@ -22914,6 +22916,30 @@ async function wtWatch(id){
 }
 
 function wtPrepShow(){ wtPrepOpen = true; wtDraw(); }
+
+// A walkthrough recorded somewhere else (Loom, QuickTime, phone): pick the file,
+// then the same preview + "Save to this game" step as a browser recording.
+function wtPickFile(input){
+  const file = input && input.files && input.files[0];
+  if(input){ input.value = ""; }
+  if(!file || !wtGame){ return; }
+  if(!/\.(mp4|webm|mov)$/i.test(file.name) && !/^video\/(mp4|webm|quicktime)$/.test(file.type)){
+    showToast("Upload an .mp4, .mov or .webm video.", "error");
+    return;
+  }
+  if(wtRec && wtRec.url){ URL.revokeObjectURL(wtRec.url); }
+  const ext = ((file.name.match(/\.(mp4|webm|mov)$/i) || [])[1] || (/webm/.test(file.type) ? "webm" : /quicktime/.test(file.type) ? "mov" : "mp4")).toLowerCase();
+  const mime = file.type || (ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4");
+  const url = URL.createObjectURL(file);
+  wtRec = { recorder: null, streams: [], chunks: [], blob: file, url, mime, ext, startedAt: Date.now(), timer: null, ctx: null, seconds: 0, title: file.name.replace(/\.[^.]+$/, "").slice(0, 80), uploaded: true };
+  const probe = document.createElement("video");
+  probe.preload = "metadata";
+  probe.onloadedmetadata = () => {
+    if(wtRec && wtRec.url === url && isFinite(probe.duration)){ wtRec.seconds = Math.round(probe.duration); }
+  };
+  probe.src = url;
+  wtDraw();
+}
 
 async function wtStart(){
   if(wtRec){ return; }

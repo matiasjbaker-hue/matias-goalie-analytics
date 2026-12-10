@@ -5907,6 +5907,7 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .gowt-review video, .gowt-player video{ width:100%; max-height:60vh; background:#000; border-radius:10px; display:block; }
 .gowt-review input[type=text]{ width:100%; box-sizing:border-box; }
 .gowt-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.gowt-btns{ display:inline-flex; gap:8px; flex-wrap:wrap; }
 .gowt-item{ display:flex; align-items:center; gap:6px; }
 .gowt-item .slm-item{ flex:1; }
 .gowt-player{ margin-top:10px; }
