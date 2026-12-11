@@ -721,6 +721,8 @@
     <p>Your assigned goalies at a glance.</p>
   </div>
 
+  <div id="coachSelfBox" style="margin:0 0 14px"></div>
+
   <div class="grid grid-4" id="coachSummaryCards">
 
     <div class="card metric-card">
@@ -16349,17 +16351,20 @@ async function loadCoachExtras(){
     const allProfiles = await q("profiles");
     const ownId = currentSession && currentSession.user && currentSession.user.id;
 
+    // Goalies flagged "pays own" use their own games, not the coach's.
+    try{ coachAssignmentRows = await q("coach_goalie_assignments"); }
+    catch(e){ coachAssignmentRows = []; }
+
+    // A coach who set themselves up as their own goalie ("Track my own
+    // games") stays in the list, so they can test or use it as a player.
+    const selfTracked = coachAssignmentRows.some(a => a.active && a.goalie_id === ownId && a.coach_id === ownId);
     coachGoalieProfiles =
-      allProfiles.filter(p => p.id !== ownId);
+      allProfiles.filter(p => p.id !== ownId || selfTracked);
 
     coachPrimaryGoalieId =
       coachGoalieProfiles.length === 1
         ? coachGoalieProfiles[0].id
         : null;
-
-    // Goalies flagged "pays own" use their own games, not the coach's.
-    try{ coachAssignmentRows = await q("coach_goalie_assignments"); }
-    catch(e){ coachAssignmentRows = []; }
 
   }
   catch(err){
@@ -16416,15 +16421,44 @@ function trendBadge(trend){
 }
 
 
+function coachTracksSelf(){
+  const me = currentSession && currentSession.user && currentSession.user.id;
+  return !!me && (coachAssignmentRows || []).some(a => a.active && a.coach_id === me && a.goalie_id === me);
+}
+
+function renderCoachSelfBox(){
+  const box = document.getElementById("coachSelfBox");
+  if(!box){ return; }
+  const on = coachTracksSelf();
+  box.innerHTML = on
+    ? `<span class="small-note">You're tracking your own games as a goalie (they use your games balance).</span> <button type="button" class="btn-secondary" onclick="coachToggleSelf(false, this)">Stop tracking my games</button>`
+    : `<button type="button" class="btn-secondary" onclick="coachToggleSelf(true, this)">Track my own games</button> <span class="small-note">Use GoalieIQ as a goalie too: upload and review your own games.</span>`;
+}
+
+async function coachToggleSelf(on, button){
+  if(button){ button.disabled = true; }
+  try{
+    const { error } = await supabaseClient.rpc("coach_track_self", { p_on: !!on });
+    if(error){ throw error; }
+    showToast(on ? "Your own games are now in your goalie list." : "Stopped tracking your own games.", "success");
+    setTimeout(() => location.reload(), 700);
+  }
+  catch(error){
+    if(button){ button.disabled = false; }
+    showToast((error && error.message) || "Couldn't update that.", "error");
+  }
+}
+
 function renderCoachHome(){
 
+  renderCoachSelfBox();
   const grid = document.getElementById("coachGoalieGrid");
 
   if(!coachGoalieProfiles.length){
 
     grid.innerHTML = `
       <div class="empty-state">
-        You don't have any goalies assigned yet.
+        You don't have any goalies assigned yet. Want to try it yourself? Use "Track my own games" above.
       </div>
     `;
 
