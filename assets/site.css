@@ -5929,3 +5929,143 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .rv-pchip{ display:inline-flex; align-items:center; gap:4px; padding:1px 4px 1px 8px; margin-right:4px; border:1px solid var(--line, rgba(128,128,128,.35)); border-radius:999px; }
 .rv-pchip button{ border:0; background:transparent; color:inherit; cursor:pointer; font-size:14px; line-height:1; padding:0 4px; opacity:.7; }
 .rv-pchip button:hover{ opacity:1; }
+
+/* =========================================================
+   NETRIX announcement bar (assets/netrix-banner.js)
+   Deliberately its own palette: the new brand arriving above
+   the old one. Navy + the logo's blue, not the site's pine.
+========================================================= */
+:root{ --nx-h:0px; }
+
+/* The landing nav is absolutely positioned over the hero; keep it under the bar. */
+.lp-bar{ top:var(--nx-h); }
+
+#nx-banner{
+  position:relative;
+  z-index:30;
+  background:linear-gradient(100deg,#0A0E1F 0%,#111A3C 55%,#0A0E1F 100%);
+  color:#EAF0FF;
+  font-family:var(--font);
+  border-bottom:1px solid rgba(111,156,245,.35);
+  overflow:hidden;
+}
+
+/* a slow sweep of light, like a puck-cam flash across the ice */
+#nx-banner::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent 35%,rgba(111,156,245,.16) 50%,transparent 65%);
+  transform:translateX(-100%);
+  animation:nx-sweep 7s ease-in-out 1.2s infinite;
+  pointer-events:none;
+}
+@keyframes nx-sweep{
+  0%{ transform:translateX(-100%); }
+  45%,100%{ transform:translateX(100%); }
+}
+
+.nx-row{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  padding:9px clamp(14px,3vw,40px) 9px clamp(14px,3vw,40px);
+  padding-right:clamp(70px,8vw,96px); /* clear of the version tag in the corner */
+  min-height:46px;
+}
+
+.nx-mark{ height:22px; width:auto; flex:none; display:block; }
+
+.nx-soon{
+  flex:none;
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#0A0E1F;
+  background:#6F9CF5;
+  padding:3px 8px 2px;
+  border-radius:3px;
+}
+
+.nx-text{
+  margin:0;
+  font-size:14.5px;
+  line-height:1.35;
+  min-width:0;
+}
+.nx-text strong{ font-weight:800; letter-spacing:.01em; }
+.nx-sub{ color:rgba(234,240,255,.72); margin-left:4px; }
+
+.nx-more,
+.nx-close{
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:0;
+  cursor:pointer;
+}
+.nx-more{
+  flex:none;
+  font-size:13px;
+  font-weight:700;
+  color:#9DBBFA;
+  padding:6px 4px;
+  border-bottom:1px solid rgba(157,187,250,.45);
+  border-radius:0;
+}
+.nx-more:hover{ color:#fff; border-bottom-color:#fff; }
+.nx-chev{ display:inline-block; transition:transform .2s var(--ease-out); }
+.nx-more[aria-expanded="true"] .nx-chev{ transform:rotate(180deg); }
+
+.nx-close{
+  position:absolute;
+  right:clamp(10px,2vw,22px);
+  top:50%;
+  transform:translateY(-50%);
+  margin-top:0;
+  width:30px;
+  height:30px;
+  font-size:22px;
+  line-height:1;
+  color:rgba(234,240,255,.6);
+  border-radius:50%;
+}
+.nx-close:hover{ color:#fff; background:rgba(255,255,255,.1); }
+#nx-banner button:focus-visible{ outline:2px solid #6F9CF5; outline-offset:2px; }
+
+.nx-detail{
+  position:relative;
+  border-top:1px solid rgba(111,156,245,.2);
+  padding:16px clamp(14px,3vw,40px) 18px;
+}
+.nx-detail[hidden]{ display:none; }
+.nx-detail ul{
+  list-style:none;
+  margin:0 auto;
+  padding:0;
+  max-width:960px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:20px;
+}
+.nx-detail li{ display:flex; flex-direction:column; gap:4px; font-size:13.5px; line-height:1.45; color:rgba(234,240,255,.78); }
+.nx-detail b{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#6F9CF5; font-weight:800; }
+
+@media (max-width:760px){
+  .nx-sub{ display:none; }
+  .nx-row{ gap:10px; justify-content:flex-start; padding-right:58px; }
+  .nx-text{ font-size:13.5px; }
+  .nx-soon{ display:none; }
+  .nx-detail ul{ grid-template-columns:1fr; gap:14px; }
+}
+@media (max-width:420px){
+  .nx-text strong{ font-size:13px; }
+  .nx-more{ font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  #nx-banner::before{ animation:none; opacity:0; }
+  .nx-chev{ transition:none; }
+}
