@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.0.8</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.0.9</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -21653,6 +21653,17 @@ let addGameMode = "upload";
 // there or the coach doesn't cover them.
 let coachCoverInfo; // undefined = not loaded yet, null = no coach covers them
 
+let goalieGate = null; // { coached, coach_name, own_games, allowed } from my_upload_gate
+
+async function loadGoalieGate(){
+  try{
+    const { data, error } = await supabaseClient.rpc("my_upload_gate");
+    goalieGate = error ? null : (data || null);
+  }
+  catch(e){ goalieGate = null; }
+  return goalieGate;
+}
+
 async function loadCoachCover(){
 
   try{
@@ -21662,6 +21673,7 @@ async function loadCoachCover(){
   catch(e){
     coachCoverInfo = null;
   }
+  if(currentRole === "goalie"){ await loadGoalieGate(); }
 
   // The access pill depends on this too.
   if(currentRole === "goalie"){ renderAccessPill(myAccess); }
@@ -21674,7 +21686,15 @@ function renderGoalieCoverLine(el){
 
   const info = coachCoverInfo;
 
-  if(!info){ el.style.display = "none"; return; }
+  if(!info){
+    if(goalieGate && goalieGate.coached && goalieGate.allowed === false){
+      const nm = goalieGate.coach_name || "Your coach";
+      el.style.display = "";
+      el.innerHTML = `<strong>${escapeHtml(nm)} is out of games.</strong> To add a new game you need games of your own. <a href="#" onclick="openPlansModal(); return false;">Buy games</a>. Adding more film to a game you've already started is still free.`;
+    }
+    else{ el.style.display = "none"; }
+    return;
+  }
 
   const name = info.coach_name || "your coach";
   const left = info.games_left;
@@ -28879,6 +28899,18 @@ async function uploadGameVideo(){
       return;
     }
 
+  }
+
+  // A goalie whose coach is out of games needs games of their own to start a
+  // new one. Say so now, before a big upload runs (the database enforces it too).
+  if(currentRole === "goalie" && isNewGame){
+    const gate = await loadGoalieGate();
+    if(gate && gate.allowed === false){
+      showToast(`${gate.coach_name || "Your coach"} is out of games. Buy games of your own to add a new game.`, "error");
+      renderCoachCreditsLine();
+      openPlansModal();
+      return;
+    }
   }
 
   let gameId = null;
