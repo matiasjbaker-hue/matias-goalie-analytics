@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.0</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.1</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -3662,6 +3662,8 @@
     </div>
 
     <p class="empty-state" style="padding:0 0 12px;text-align:left">Since the camera shows the whole rink, this tells us which net to actually pay attention to -- otherwise shots at both ends get mixed together.</p>
+
+    <p class="small-note" id="video-turnaround-note" style="margin:0 0 12px;text-align:left"><strong>How long does it take?</strong> Every game is checked by hand before your stats go live. Please allow up to 24 hours after you upload. You'll see the game appear here once it's ready.</p>
 
     <div id="video-upload-status" class="empty-state" style="display:none"></div>
 
@@ -28625,7 +28627,7 @@ async function renderCustomerVideoList(){
           st === "approved" ? "Stats ready" :
           st === "needs_attention" ? `Needs your attention${noted.admin_note ? ": " + noted.admin_note : "."}` :
           st === "in_review" ? "In review. Your stats appear here once they're checked and approved." :
-          "Received. Waiting for review.";
+          "Received. Please allow up to 24 hours for your stats.";
 
         const pill =
           st === "approved" ? "result-win" :
@@ -29152,7 +29154,7 @@ async function uploadGameVideo(){
       ? (currentRole === "coach"
           ? `Uploaded for ${forName}. We'll tag it and the stats will appear in their account once it's approved.`
           : `Uploaded for ${forName}. It's in the video review queue now, and it shows in their account as a request.`)
-      : "Sent! We'll review your game and you'll see the stats here once they're approved.";
+      : "Sent! We'll review your game and you'll see the stats here once they're approved. Please allow up to 24 hours.";
     if(files.length > 1){
       statusEl.textContent += ` All ${files.length} files went in as one game.`;
     }
