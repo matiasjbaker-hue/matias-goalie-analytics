@@ -27,6 +27,8 @@ const ROUTES = {
   payment: () => import("../_lib/admin-payment.js"),
   // not admin-only: any signed-in goalie may send a film link (verified in the handler)
   "film-link": () => import("../_lib/submit-film-link.js"),
+  // called by the database when someone signs up; trusts nothing in the request (see the handler)
+  "signup-alert": () => import("../_lib/admin-signup-alert.js"),
 };
 
 export default async function handler(req, res) {
