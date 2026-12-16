@@ -67,7 +67,14 @@ const LABEL_FIELDS = [
   "rush", "rebound", "screened", "breakaway", "cross_ice", "deflection",
 ];
 
-if (!KEY && !CSV_DIR) {
+// --from-one <file.csv>: everything in one CSV, from ml/export-one-query.sql
+// (columns tbl, row_data: one JSON row per line).
+const ONE_FILE = (() => {
+  const i = process.argv.indexOf("--from-one");
+  return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : null;
+})();
+
+if (!KEY && !CSV_DIR && !ONE_FILE) {
   console.error("Missing SUPABASE_SERVICE_ROLE_KEY. Put it in .env and run with: node --env-file=.env ml/export-dataset.mjs");
   process.exit(1);
 }
@@ -106,7 +113,16 @@ async function main() {
   fs.mkdirSync(path.join(OUT, "raw"), { recursive: true });
 
   let games, shots, videos, drafts;
-  if (CSV_DIR) {
+  if (ONE_FILE) {
+    console.log(`Reading ${ONE_FILE}…`);
+    const [head, ...lines] = parseCsv(fs.readFileSync(ONE_FILE, "utf8"));
+    const t = head.indexOf("tbl"), r = head.indexOf("row_data");
+    if (t < 0 || r < 0) throw new Error("Expected columns tbl and row_data (ml/export-one-query.sql)");
+    const of = name => lines.filter(l => l[t] === name).map(l => JSON.parse(l[r]));
+    [games, shots, videos, drafts] = ["Games", "Shots", "game_videos", "video_shot_drafts"].map(of);
+    for (const [name, rows] of Object.entries({ Games: games, Shots: shots, game_videos: videos, video_shot_drafts: drafts }))
+      if (!rows.length) throw new Error(`No ${name} rows in the file: was the limit line left off?`);
+  } else if (CSV_DIR) {
     console.log(`Reading CSVs from ${CSV_DIR}…`);
     [games, shots, videos, drafts] = ["Games", "Shots", "game_videos", "video_shot_drafts"]
       .map((t, i) => readCsvTable(t, i === 3));
