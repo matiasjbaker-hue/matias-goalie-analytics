@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.2</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.3</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -31437,7 +31437,16 @@ function parseCutTime(text){
 
 function reviewEditLocked(){
   if(reviewEditFinished(review.video)){
-    showToast("The edit is finished. Press Edit again to change the cuts.", "error");
+    // The "Edit again" button lives in the AI panel, which is hidden in
+    // manual-only tagging, so unlock here instead of telling the admin to
+    // press a button they can't see.
+    if(review.scanning){
+      showToast("The AI is running on this video. Wait for it to finish, then try again.", "error");
+    }
+    else{
+      reopenReviewEdit();
+      showToast("Editing is open again. Do that once more.", "success");
+    }
     return true;
   }
   return false;
