@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.3</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.4</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -15987,6 +15987,49 @@ let coachNotesData = [];
 let coachPrimaryGoalieId = null;
 
 
+// Like qFiltered, but reads every row. The API stops at 1000 rows a request,
+// and game_videos holds one row per shot clip as well as per game (about
+// 4,700 clips against ~300 games), so a single request only reached back
+// about a week and older games dropped off the Review tab. Give it an order
+// (with id as a tiebreak) so the pages line up.
+async function qFilteredAll(table, filterQuery){
+
+  const accessToken =
+    (currentSession && currentSession.access_token) ||
+    SUPABASE_KEY;
+
+  const PAGE = 1000;
+  const rows = [];
+
+  for(let from = 0; ; from += PAGE){
+
+    const response =
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/${encodeURIComponent(table)}?select=*&${filterQuery}`,
+        {
+          headers:{
+            apikey:SUPABASE_KEY,
+            Authorization:`Bearer ${accessToken}`,
+            "Range-Unit":"items",
+            Range:`${from}-${from + PAGE - 1}`
+          }
+        }
+      );
+
+    if(!response.ok){ throw new Error(`Supabase error ${response.status}: ${table}`); }
+
+    const page = await response.json();
+    if(!Array.isArray(page)){ return page; }
+
+    rows.push(...page);
+    if(page.length < PAGE){ break; }
+
+  }
+
+  return rows;
+
+}
+
 async function qFiltered(table, filterQuery){
 
   const accessToken =
@@ -28587,7 +28630,7 @@ async function renderCustomerVideoList(){
 
   try{
     // RLS already scopes this to the signed-in user's own videos.
-    videos = await qFiltered("game_videos", "order=created_at.desc");
+    videos = await qFilteredAll("game_videos", "order=created_at.desc,id.desc");
   }
   catch(error){
     container.innerHTML = `<div class="empty-state">Could not load your uploads.</div>`;
@@ -29364,7 +29407,7 @@ async function renderAdminVideoList(){
 
   try{
     // is_admin() in RLS means this sees every customer's videos.
-    reviewQueueCache = await qFiltered("game_videos", "order=created_at.desc");
+    reviewQueueCache = await qFilteredAll("game_videos", "order=created_at.desc,id.desc");
   }
   catch(error){
     container.innerHTML = `<div class="empty-state">Could not load requests.</div>`;
