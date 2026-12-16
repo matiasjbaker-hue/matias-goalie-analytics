@@ -43,8 +43,14 @@ HOLDOUT = S.REPO / "ml" / "data" / "holdout.json"   # {"video_ids": [...], "why"
 OPTOUT = S.REPO / "ml" / "data" / "training_optout.json"
 
 
+# Net sides found automatically from frames at tagged shots (ml/video/net_auto.py), for films nobody marked.
+NET_AUTO = S.REPO / "ml" / "data" / "net_auto.json"
+
+
 def load_films(net=False, variant="r4"):
     sides = json.loads((Path(__file__).resolve().parent / "net_sides.json").read_text()) if net else {}
+    if net and NET_AUTO.exists():
+        sides = {**json.loads(NET_AUTO.read_text()), **sides}      # a person's label wins
     held = set(map(str, json.loads(HOLDOUT.read_text()).get("video_ids", []))) if HOLDOUT.exists() else set()
     out = json.loads(OPTOUT.read_text()) if OPTOUT.exists() else {}
     held |= set(map(str, out.get("video_ids", [])))

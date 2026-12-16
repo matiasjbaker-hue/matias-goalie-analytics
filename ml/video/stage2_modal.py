@@ -268,6 +268,8 @@ FT_IDX = np.round(np.linspace((-1.0 - WIN[0]) * DFPS, (2.8 - WIN[0]) * DFPS, FT_
 # Close-up variants. "hi": the same crop squares cut at 256 px / 25 fps (2.6x the pixels), the model
 # sees 192 px instead of 144 (same 32 frames, same timing), so only sharpness changes.
 CLOSEUP = {"base": dict(clips="clips", fps=DFPS, size=CROP_OUT, crop=FT_CROP, px=FT_CROP, oof="oof", final="final_closeup.pt"),
+           # v2 (2026-12): the same model on 2.7x the games (ml/video/train_modal.py)
+           "v2": dict(clips="clips", fps=DFPS, size=CROP_OUT, crop=FT_CROP, px=FT_CROP, oof="oof_v2", final="final_closeup_v2.pt"),
            "hi": dict(clips="clips256", fps=25.0, size=256, crop=224, px=192, oof="oof_hi", final="final_closeup_hi.pt")}
 
 
@@ -389,7 +391,13 @@ def finetune(fold, jobs, labels, folds, epochs=8, batch=16, variant="base"):
             x = TF.interpolate(x.permute(0, 2, 1, 3, 4).reshape(b * t, c, h, w), size=(cfg["px"], cfg["px"]),
                                mode="bilinear", antialias=True, align_corners=False).reshape(b, t, c, cfg["px"], cfg["px"]).permute(0, 2, 1, 3, 4)
         return (x - mean) / std
-    for ep in range(epochs):
+    ckpt, first = SUB / "ckpt" / f"{variant}_fold{fold}.pt", 0
+    if ckpt.exists():                                  # restarted by Modal: carry on from the last finished epoch
+        st = torch.load(ckpt, map_location="cuda", weights_only=False)
+        model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
+        first = st["epoch"]
+        log(f"resuming after epoch {first}")
+    for ep in range(first, epochs):
         model.train()
         tot, seen, t0 = 0.0, 0, time.time()
         opt.zero_grad(set_to_none=True)
@@ -406,6 +414,9 @@ def finetune(fold, jobs, labels, folds, epochs=8, batch=16, variant="base"):
                 opt.zero_grad(set_to_none=True)
             tot += loss.item() * len(y); seen += len(y)
         log(f"epoch {ep + 1}/{epochs}: loss {tot / max(seen, 1):.4f} ({time.time() - t0:.0f}s)")
+        ckpt.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), epoch=ep + 1), ckpt)
+        volume.commit()
     model.eval()
     if fold < 0:
         torch.save({"model": model.state_dict(), "films": len(jobs), "clips": len(train), "frames": FT_T, "variant": variant,
@@ -444,6 +455,11 @@ def lin(m, x):
     return ((x - np.array(m["mean"])) / np.array(m["scale"])) @ np.array(m["coef"]) + m["intercept"]
 
 
+def shutil_rm(path):
+    import shutil
+    shutil.rmtree(path, ignore_errors=True)
+
+
 def orig_frame(url, t):
     """One frame of the original film at t seconds, scaled to 640x360 (as the round-6 copies)."""
     raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{max(t, 0):.2f}", "-i", url,
@@ -455,12 +471,15 @@ def orig_frame(url, t):
 
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[modal.Secret.from_name("goalieiq-r2")],
               cpu=8.0, memory=16384, timeout=3600)
-def rescore(film, shots):
+def rescore(film, shots, keep=False):
     """Second opinion on round 4's moments for one game, for Review's "Find shots".
 
     film: {video_id, storage_path, duration_seconds, period_marks}; shots: [{t, score}] from round 4.
     Returns the same list with "s2": the stacked probability that it's a shot on goal (round 4 +
-    net close-ups + sound, exactly as evaluated in ml/AUDIT.md), and a summary."""
+    net close-ups + sound, exactly as evaluated in ml/AUDIT.md), and a summary.
+
+    keep: also save the close-ups, frozen features and sound features for training
+    (stage2/clips, stage2/feats, stage2/sound); film["net_sides"] is then used if given."""
     from concurrent.futures import ThreadPoolExecutor
     import torch
     from PIL import Image
@@ -473,7 +492,8 @@ def rescore(film, shots):
     ts = [float(s["t"]) for s in shots]
     if not ts:
         return {"shots": shots, "summary": {}}
-    film = dict(film, net_sides=None)                  # live games: the net side comes from the period marks
+    if not keep:
+        film = dict(film, net_sides=None)              # live games: the net side comes from the period marks
     sides = [S.tracked_side(film, t) for t in ts]
     url = S.r2_url(film["storage_path"])
     probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
@@ -514,7 +534,7 @@ def rescore(film, shots):
     boxes = [[pick_box(dets, sides[i], goalcam) if dets is not None else None for dets in raw[i]] for i in range(len(ts))]
 
     # 2. full-resolution close-ups around the net, t-2..t+4 s
-    work = Path("/tmp/rescore"); work.mkdir(parents=True, exist_ok=True)
+    work = Path("/tmp/rescore") / str(film["video_id"]); work.mkdir(parents=True, exist_ok=True)
     plans = [crop_plan(boxes[i], sides[i], goalcam, ow, oh) for i in range(len(ts))]
 
     def cut(i):
@@ -555,7 +575,7 @@ def rescore(film, shots):
     del frozen_m, ft_m
 
     # 4. sound around each moment (AudioSet AST), relative to the whole game's loudness
-    snd = np.zeros(len(ts))
+    snd, A = np.zeros(len(ts)), None
     if has_audio:
         audio = np.frombuffer(subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", url, "-vn", "-ac", "1",
                                               "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
@@ -589,6 +609,19 @@ def rescore(film, shots):
     s2 = 1 / (1 + np.exp(-lin(stack["stack"], F2)))
     for s, p in zip(shots, s2):
         s["s2"] = round(float(p), 4)
+    if keep:
+        import shutil
+        v = str(film["video_id"])
+        for d in ("clips", "feats", "sound"):
+            (SUB / d).mkdir(parents=True, exist_ok=True)
+        (SUB / "clips" / v).mkdir(exist_ok=True)
+        got = [i for i in range(len(ts)) if (work / f"{i}.mp4").exists()]
+        with ThreadPoolExecutor(16) as pool:
+            list(pool.map(lambda i: shutil.copyfile(work / f"{i}.mp4", SUB / "clips" / v / f"{i}.mp4"), got))
+        np.savez(SUB / "feats" / f"{v}.npz", at=frozen_x[:, :512].astype(np.float16), after=frozen_x[:, 512:].astype(np.float16),
+                 ok=np.abs(frozen_x).sum(1) > 0)
+        np.savez(SUB / "sound" / f"{v}.npz", has_audio=bool(has_audio), x=A if A is not None else np.zeros((0, 1538)))
+    shutil_rm(work)
     summary = dict(moments=len(ts), goalcam=goalcam, sound=bool(has_audio), seconds=round(time.time() - t_start),
                    net_found=round(float(np.mean([any(b) for b in boxes])), 3), thresholds=stack["thresholds"],
                    kept_fewer=int((s2 >= stack["thresholds"]["fewer"]).sum()), kept_more=int((s2 >= stack["thresholds"]["more"]).sum()))
