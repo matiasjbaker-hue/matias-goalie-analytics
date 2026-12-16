@@ -116,6 +116,19 @@ def harvest(films):
     return len(films)
 
 
+@app.function(image=image, volumes={"/data": volume}, cpu=0.25, timeout=12 * 3600)
+def scan_then_harvest(films, wait_for, workers=10):
+    """Cloud-side glue, so the laptop can sleep: wait for the running scans, then harvest everything."""
+    import time
+    for _ in range(360):
+        volume.reload()
+        done = {p.stem for p in (T.SUB / "scan").glob("*.json")}
+        if set(wait_for) <= done:
+            break
+        time.sleep(60)
+    return list(harvest.map([films[i::workers] for i in range(workers)], return_exceptions=True))
+
+
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, cpu=8.0, memory=32768, timeout=12 * 3600, retries=2)
 def finetune(fold, jobs, labels, folds, epochs=8, batch=16, variant="v2"):
     return T.finetune.local(fold, jobs, labels, folds, epochs, batch, variant)

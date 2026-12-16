@@ -18,11 +18,11 @@ def films(path=DATA / "export_new" / "games.jsonl"):
 
 
 # Checked by eye on contact sheets, 2026-12-16 (camera behind the tracked net; 3105 only in periods 1-2).
-GOALCAM = "3106 2721 4108 2706 4005 3461 4991 4948 4176 3613 4197 3105".split()
+GOALCAM = "3106 2721 4108 2706 4005 3461 4991 4948 4176 3613 4197 3105 3104".split()
 NOT_NET = {"4200", "4201", "4203"}          # players' bench detected as a net: ignore big boxes
 FIX = {"2010": "site mark is backwards (frames: P1 left, P2 right, P3 left)"}
 LEFT = {p: "left" for p in ("1", "2", "3", "OT")}
-MANUAL = {"4200": LEFT, "4201": LEFT, "4203": LEFT}                       # read from contact sheets
+MANUAL = {"4200": LEFT, "4201": LEFT, "4203": LEFT, "4198": {p: "right" for p in LEFT}}                       # read from contact sheets
 PERIODS = ("1", "2", "3", "OT")
 
 
