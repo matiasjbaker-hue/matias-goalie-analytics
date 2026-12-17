@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.6</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.7</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -4175,6 +4175,8 @@
             <option value="3">3×</option>
           </select>
           <button type="button" class="btn-secondary" id="rv-download-btn" onclick="downloadGameVideo(review.video && review.video.id, this)" title="Download this file (for example to convert it to H.264 in HandBrake)">Download file</button>
+          <button type="button" class="btn-secondary" id="rv-replace-btn" onclick="document.getElementById('rv-replace-input').click()" title="Swap in a fixed copy of this film (for example one you re-encoded in HandBrake). The tags, cuts and period marks stay as they are.">Replace film</button>
+          <input type="file" id="rv-replace-input" accept="video/*" hidden onchange="replaceReviewFilm(this)">
           <button type="button" class="btn-secondary" id="rv-fs-btn" onclick="toggleReviewFullscreen()" title="Tag shots full screen, with the timeline and shot count in view (F)">Full screen</button>
           <span class="rv-zoom-ctl" role="group" aria-label="Zoom the film">
             <button type="button" class="btn-secondary" onclick="reviewZoomBy(1/1.4)" aria-label="Zoom out" title="Zoom out (-)">−</button>
@@ -29820,6 +29822,71 @@ function showReviewPlayerMessage(text){
   const el = document.getElementById("rv-player-msg");
   el.textContent = text || "";
   el.hidden = !text;
+}
+
+// Swap this game's film for a fixed copy (a re-encode of the same game, same
+// length). Everything tied to the video row stays: shot tags, cuts, period
+// marks, the net/puck setup. Uploads into the goalie's folder like any other
+// admin upload and then points the row at the new file. The old file is left
+// in storage, so nothing is lost if the new one turns out to be wrong.
+async function replaceReviewFilm(input){
+  const file = input && input.files && input.files[0];
+  if(input){ input.value = ""; }
+  const v = review.video;
+  const btn = document.getElementById("rv-replace-btn");
+  if(!file || !v){ return; }
+  if(review.scanning){ showToast("The AI is running on this video. Wait for it to finish, then replace the film.", "error"); return; }
+
+  // Read the new file's length first, so a wrong file is caught before the upload.
+  const newLen = await new Promise(resolve => {
+    const probe = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const done = d => { URL.revokeObjectURL(url); resolve(d); };
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => done(Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.onerror = () => done(null);
+    probe.src = url;
+  });
+  if(!newLen){
+    showToast("This browser can't read that file. Re-encode it to H.264 (.mp4) first, then try again.", "error");
+    return;
+  }
+  const oldLen = Number(v.duration_seconds) || 0;
+  if(oldLen && Math.abs(newLen - oldLen) > Math.max(20, oldLen * 0.02)){
+    const ok = window.confirm(
+      `The new film is ${Math.round(newLen / 60)} min but the current one is ${Math.round(oldLen / 60)} min. ` +
+      `The tags are placed by time, so a different length will put them in the wrong spots.\n\nReplace it anyway?`
+    );
+    if(!ok){ return; }
+  }
+
+  const label = btn ? btn.textContent : "";
+  try{
+    if(btn){ btn.disabled = true; }
+    const key = await uploadFileToR2(file, (done, total) => {
+      if(btn){ btn.textContent = `Uploading ${Math.round(done / total * 100)}%`; }
+    }, v.user_id, true);
+
+    const { data, error } = await supabaseClient.from("game_videos")
+      .update({ storage_path: key, duration_seconds: newLen }).eq("id", v.id).select("id,storage_path");
+    if(error){ throw error; }
+    if(!data || !data.length){ throw new Error("The film uploaded but the game didn't switch to it. Check that you're signed in as admin."); }
+
+    v.storage_path = key;
+    v.duration_seconds = newLen;
+    if(typeof reviewQueueCache !== "undefined" && Array.isArray(reviewQueueCache)){
+      reviewQueueCache = reviewQueueCache.map(r => r.id === v.id ? { ...r, storage_path: key, duration_seconds: newLen } : r);
+    }
+    showToast("Film replaced. Your tags and cuts are untouched.", "success");
+    await loadReviewVideo();
+  }
+  catch(err){
+    console.error(err);
+    showToast((err && err.message) || "Couldn't replace the film.", "error");
+  }
+  finally{
+    if(btn){ btn.disabled = false; btn.textContent = label || "Replace film"; }
+  }
 }
 
 async function getSignedVideoUrl(videoId){
