@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.4</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.5</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -5147,6 +5147,55 @@ const supabaseClient =
     SUPABASE_URL,
     SUPABASE_KEY
   );
+
+/* ---------- keep the sign-in token fresh for our own API calls ----------
+   Most /api/ calls send the signed-in user's token in the request body.
+   That token only lasts about an hour, and a tab that was left open (or a
+   laptop that slept) can still be holding an expired one, so opening a game
+   in Review failed with "Invalid or expired session". Every /api/ call that
+   carries a token now renews it first when it is close to running out, and
+   if the server still says the session is invalid it renews once and tries
+   again, so nobody has to refresh the page. */
+(function(){
+  const nativeFetch = window.fetch.bind(window);
+  let renewing = null;
+
+  async function freshToken(force){
+    try{
+      const { data } = await supabaseClient.auth.getSession();
+      const session = data && data.session;
+      const exp = session && session.expires_at;
+      if(session && !force && exp && exp * 1000 - Date.now() > 120000){ return session.access_token; }
+      if(!renewing){
+        renewing = supabaseClient.auth.refreshSession().finally(() => { renewing = null; });
+      }
+      const res = await renewing;
+      return (res && res.data && res.data.session && res.data.session.access_token) || (session && session.access_token) || null;
+    }
+    catch(e){ return null; }
+  }
+
+  window.fetch = async function(input, init){
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const carriesToken =
+      url.indexOf("/api/") === 0 && init && typeof init.body === "string" && init.body.indexOf('"accessToken"') !== -1;
+    if(!carriesToken){ return nativeFetch(input, init); }
+
+    let payload;
+    try{ payload = JSON.parse(init.body); }catch(e){ return nativeFetch(input, init); }
+    if(!payload || typeof payload.accessToken !== "string"){ return nativeFetch(input, init); }
+
+    const send = async force => {
+      const token = await freshToken(force);
+      if(token){ payload.accessToken = token; }
+      return nativeFetch(input, { ...init, body: JSON.stringify(payload) });
+    };
+
+    const first = await send(false);
+    if(first.status !== 401){ return first; }
+    return await send(true);
+  };
+})();
 
 
 // Theme colours for things drawn in script (charts). Read from the
