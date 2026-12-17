@@ -308,3 +308,37 @@ yet. The next lever is the W / Shift+W attempt tags in Review, then a
 camera that sees the net from behind or above.
 
 Modal billed cost at the end of this test: $96.64.
+
+## 6. Retraining on 2.7x the games: tested, not shipped (2026-12-17)
+
+Same stage-2 recipe, retrained on 266 films (4,141 found shots, 40,477 moments) instead of 98.
+Round 4 stayed the moment finder. Compared on the 169 film files tagged since 2026-11-17 (104 h,
+2,950 tagged shots). The live model never trained on them; v2 is scored out of fold (3 goalie folds).
+Extras per hour of film at the share of tagged shots found:
+
+| scorer | AUC | @80% | @70% | @60% | @50% |
+|---|---|---|---|---|---|
+| round 4 only | 0.844 | 84 | 48 | 32 | 21 |
+| live model | 0.921 | 41 | 23 | 14 | 9 |
+| v2 (2.7x data) | 0.922 | 42 | 23 | 14 | 8 |
+| average of live and v2 | | 37 | 21 | | |
+
+- On goalies neither model trained on (86 films, 29 goalies) v2 has 40 vs 43 at 80% and 23 vs 24
+  at 70%. Goalie bootstrap vs live: -8% (-16% to +14%) and -4% (-16% to +9%). A tie.
+- Averaging the two: -7% (-13% to 0%) at 70%, -10% (-16% to -1%) at 80%. Real but small.
+- The live settings on these games: Fewer extras finds 76.5% with 32.5 extras/h (40% real);
+  Catch more finds 85.3% with 70.9 (25% real). The live model generalises as cross-validated.
+- 31% of Fewer-extras false alarms are within 15 s of a tagged shot; the rest are spread out, and
+  the top fifth of films holds only 31% of them. So there's no small set of bad films to fix.
+
+Conclusion: more ordinary shot tags do not move this recipe. Sharper input (section 5) and more games
+(this section) both came back flat. Only 14 missed/blocked marks exist in the new data, so "attack
+without a shot on goal" is still untested as a label. A camera at the net is the other open lever.
+Don't run this retrain again just because more games were tagged.
+
+Cost: about $90 for goalieiq-train, of which roughly $50 was avoidable: a few films take 10-60 s per
+seek over the network, so cutting close-ups took hours per film. Downloading each film first
+(`train_modal.local_copy`) took 2.5 min for a film that hadn't finished in 4 hours. The live app's
+`rescore` still reads over the network, with a 1 h limit, so the same films can fail on the site.
+
+Scripts: `ml/video/v2.py` (--live, --eval), `ml/video/v2_blend.py`, `ml/video/pull_features.py`.
