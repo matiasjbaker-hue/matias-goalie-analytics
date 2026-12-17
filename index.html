@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.5</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.6</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -5193,7 +5193,15 @@ const supabaseClient =
 
     const first = await send(false);
     if(first.status !== 401){ return first; }
-    return await send(true);
+    const second = await send(true);
+    if(second.status === 401){
+      // A renewed token is still refused: this login no longer exists on the
+      // server (signed out on another device, for example). The page would
+      // keep looking signed in while every game fails to open, so end it
+      // here and show the sign-in screen.
+      try{ await supabaseClient.auth.signOut({ scope: "local" }); }catch(e){ /* the screen below still appears */ }
+    }
+    return second;
   };
 })();
 
@@ -15977,7 +15985,9 @@ let signingOutOnPurpose = false;
 async function handleLogout(){
 
   signingOutOnPurpose = true;
-  await supabaseClient.auth.signOut();
+  // Only this browser. The default signs the account out on every device,
+  // which also ended the sessions of other open tabs and the phone app.
+  await supabaseClient.auth.signOut({ scope: "local" });
   signingOutOnPurpose = false;
   currentSession = null;
   showAuthScreen();
