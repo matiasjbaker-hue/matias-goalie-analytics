@@ -93,40 +93,55 @@ def scan(films):
     return len(films)
 
 
-@app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[secret], cpu=8.0, memory=16384,
-              timeout=4 * 3600, retries=1)
-def harvest(films):
-    """The live second opinion on each film's moments (an honest score: it never saw these games),
-    saving close-ups + features -> /data/stage2/live/<id>.json {shots: [{t, score, s2}], summary}."""
-    out_dir = T.SUB / "live"
-    for film in films:
-        volume.reload()
-        out_dir.mkdir(parents=True, exist_ok=True)
-        path, found = out_dir / f"{film['video_id']}.json", T.SUB / "scan" / f"{film['video_id']}.json"
-        if path.exists() or not found.exists():
-            continue
-        shots = json.loads(found.read_text())["shots"]
+def local_copy(storage_path, dest):
+    """Download the whole film first. Some films take 10-60 s per seek over the network (hours per
+    game, with the GPU idle); from local disk every film reads at full speed."""
+    import shutil
+    import urllib.request
+    for attempt in range(3):
         try:
-            res = T.rescore.local(film, shots, True)
-        except Exception as e:                         # one bad film must not stop the rest
-            print(f"{film['video_id']}: FAILED {type(e).__name__}: {str(e)[:300]}", flush=True)
-            continue
-        path.write_text(json.dumps(res))
-        volume.commit()
-    return len(films)
+            with urllib.request.urlopen(S.r2_url(storage_path), timeout=120) as r, open(dest, "wb") as f:
+                shutil.copyfileobj(r, f, 16 << 20)
+                want = int(r.headers.get("Content-Length") or 0)
+            if not want or dest.stat().st_size == want:
+                return dest
+        except OSError as e:
+            print(f"download attempt {attempt + 1}: {type(e).__name__}", flush=True)
+    raise RuntimeError("download failed")
 
 
-@app.function(image=image, volumes={"/data": volume}, cpu=0.25, timeout=12 * 3600)
-def scan_then_harvest(films, wait_for, workers=10):
-    """Cloud-side glue, so the laptop can sleep: wait for the running scans, then harvest everything."""
+@app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[secret], cpu=8.0, memory=16384,
+              timeout=3600, retries=1, max_containers=6)
+def harvest(film):
+    """The live second opinion on one film's moments (an honest score: it never saw these games),
+    saving close-ups + features -> /data/stage2/live/<id>.json {shots: [{t, score, s2}], summary}.
+    One film per call, so a slow or bad film can't take others down with it."""
     import time
-    for _ in range(360):
-        volume.reload()
-        done = {p.stem for p in (T.SUB / "scan").glob("*.json")}
-        if set(wait_for) <= done:
-            break
-        time.sleep(60)
-    return list(harvest.map([films[i::workers] for i in range(workers)], return_exceptions=True))
+    volume.reload()
+    v = str(film["video_id"])
+    path, found = T.SUB / "live" / f"{v}.json", T.SUB / "scan" / f"{v}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() or not found.exists():
+        return v, "skipped"
+    t0, tmp = time.time(), Path(f"/tmp/film_{v}{Path(film['storage_path']).suffix}")
+    real = S.r2_url
+    try:
+        local_copy(film["storage_path"], tmp)
+        print(f"{v}: downloaded {tmp.stat().st_size / 1e9:.1f} GB in {time.time() - t0:.0f} s", flush=True)
+        S.r2_url = lambda _: str(tmp)                  # rescore reads the local copy
+        res = T.rescore.local(film, json.loads(found.read_text())["shots"], True)
+    finally:
+        S.r2_url = real
+        tmp.unlink(missing_ok=True)
+    path.write_text(json.dumps(res))
+    volume.commit()
+    return v, "done"
+
+
+@app.function(image=image, volumes={"/data": volume}, cpu=0.25, timeout=6 * 3600)
+def harvest_all(films):
+    """Cloud-side glue, so the laptop can sleep."""
+    return [r if isinstance(r, tuple) else repr(r) for r in harvest.map(films, return_exceptions=True)]
 
 
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, cpu=8.0, memory=32768, timeout=12 * 3600, retries=2)

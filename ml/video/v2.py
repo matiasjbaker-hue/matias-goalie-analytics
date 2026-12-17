@@ -193,9 +193,12 @@ def main():
     if a.scan or a.harvest:
         todo = [slim(f) for v, f in new.items() if v not in names("stage2/scan" if a.scan else "stage2/live")]
         todo.sort(key=lambda f: -(f["duration_seconds"] or 0))
-        n = min(4 if a.scan else 10, max(len(todo), 1))
-        for i in range(n):
-            print(fn("scan" if a.scan else "harvest").spawn(todo[i::n]).object_id)
+        if a.scan:
+            n = min(4, max(len(todo), 1))
+            for i in range(n):
+                print(fn("scan").spawn(todo[i::n]).object_id)
+        else:
+            print(fn("harvest_all").spawn(todo).object_id)
         print(len(todo), "films started")
         return
     if a.status:
