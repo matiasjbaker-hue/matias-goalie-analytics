@@ -93,46 +93,19 @@ def scan(films):
     return len(films)
 
 
-def local_copy(storage_path, dest):
-    """Download the whole film first. Some films take 10-60 s per seek over the network (hours per
-    game, with the GPU idle); from local disk every film reads at full speed."""
-    import shutil
-    import urllib.request
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(S.r2_url(storage_path), timeout=120) as r, open(dest, "wb") as f:
-                shutil.copyfileobj(r, f, 16 << 20)
-                want = int(r.headers.get("Content-Length") or 0)
-            if not want or dest.stat().st_size == want:
-                return dest
-        except OSError as e:
-            print(f"download attempt {attempt + 1}: {type(e).__name__}", flush=True)
-    raise RuntimeError("download failed")
-
-
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[secret], cpu=8.0, memory=16384,
               timeout=3600, retries=1, max_containers=6)
 def harvest(film):
     """The live second opinion on one film's moments (an honest score: it never saw these games),
     saving close-ups + features -> /data/stage2/live/<id>.json {shots: [{t, score, s2}], summary}.
     One film per call, so a slow or bad film can't take others down with it."""
-    import time
     volume.reload()
     v = str(film["video_id"])
     path, found = T.SUB / "live" / f"{v}.json", T.SUB / "scan" / f"{v}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() or not found.exists():
         return v, "skipped"
-    t0, tmp = time.time(), Path(f"/tmp/film_{v}{Path(film['storage_path']).suffix}")
-    real = S.r2_url
-    try:
-        local_copy(film["storage_path"], tmp)
-        print(f"{v}: downloaded {tmp.stat().st_size / 1e9:.1f} GB in {time.time() - t0:.0f} s", flush=True)
-        S.r2_url = lambda _: str(tmp)                  # rescore reads the local copy
-        res = T.rescore.local(film, json.loads(found.read_text())["shots"], True)
-    finally:
-        S.r2_url = real
-        tmp.unlink(missing_ok=True)
+    res = T.rescore.local(film, json.loads(found.read_text())["shots"], True)
     path.write_text(json.dumps(res))
     volume.commit()
     return v, "done"

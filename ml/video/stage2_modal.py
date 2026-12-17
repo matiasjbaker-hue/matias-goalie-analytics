@@ -469,9 +469,43 @@ def orig_frame(url, t):
     return a.reshape(DH, DW, 3) if a.size == DH * DW * 3 else None
 
 
+def local_copy(url, dest):
+    """Download the whole film; True if it's complete. Some films take 10-60 s per seek over the
+    network (hours per game, with the GPU idle); from local disk every film reads at full speed."""
+    import shutil
+    import urllib.request
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r, open(dest, "wb") as f:
+                want = int(r.headers.get("Content-Length") or 0)
+                if want > 0.9 * shutil.disk_usage(dest.parent).free:
+                    print("film too big for the local disk", flush=True)
+                    break
+                shutil.copyfileobj(r, f, 16 << 20)
+            if want and dest.stat().st_size == want:
+                return True
+        except Exception as e:                         # no URL in the log: it's signed
+            print(f"download attempt {attempt + 1} failed: {type(e).__name__}", flush=True)
+    dest.unlink(missing_ok=True)
+    return False
+
+
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[modal.Secret.from_name("goalieiq-r2")],
               cpu=8.0, memory=16384, timeout=3600)
 def rescore(film, shots, keep=False):
+    """rescore_core on a local copy of the film; reads over the network if the download fails."""
+    t0, url = time.time(), S.r2_url(film["storage_path"])
+    tmp = Path(f"/tmp/film_{film['video_id']}{Path(film['storage_path']).suffix}")
+    try:
+        got = local_copy(url, tmp)
+        print(f"{film['video_id']}: " + (f"downloaded {tmp.stat().st_size / 1e9:.1f} GB in {time.time() - t0:.0f} s" if got
+                                         else "reading over the network"), flush=True)
+        return rescore_core(film, shots, str(tmp) if got else url, keep)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def rescore_core(film, shots, url, keep=False):
     """Second opinion on round 4's moments for one game, for Review's "Find shots".
 
     film: {video_id, storage_path, duration_seconds, period_marks}; shots: [{t, score}] from round 4.
@@ -495,7 +529,6 @@ def rescore(film, shots, keep=False):
     if not keep:
         film = dict(film, net_sides=None)              # live games: the net side comes from the period marks
     sides = [S.tracked_side(film, t) for t in ts]
-    url = S.r2_url(film["storage_path"])
     probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
                                        "-of", "json", url], capture_output=True, text=True).stdout or "{}")
     vstream = next((st for st in probe.get("streams", []) if st.get("codec_type") == "video"), {})
