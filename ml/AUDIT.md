@@ -338,7 +338,10 @@ Don't run this retrain again just because more games were tagged.
 
 Cost: about $90 for goalieiq-train, of which roughly $50 was avoidable: a few films take 10-60 s per
 seek over the network, so cutting close-ups took hours per film. Downloading each film first
-(`train_modal.local_copy`) took 2.5 min for a film that hadn't finished in 4 hours. The live app's
-`rescore` still reads over the network, with a 1 h limit, so the same films can fail on the site.
+(`train_modal.local_copy`) took 2.5 min for a film that hadn't finished in 4 hours. Fixed on
+the live site too (2026-12-17, goalieiq-stage2): `rescore` downloads the film first and falls back to
+the network if that fails. Film 3835's double-check went from 2,351 s to 130-172 s; normal films took
+about half as long. Scores are unchanged (14 of 14 repeat runs identical; tiny shifts of up to 0.03
+can appear between runs of either version, most likely from different cloud machines).
 
 Scripts: `ml/video/v2.py` (--live, --eval), `ml/video/v2_blend.py`, `ml/video/pull_features.py`.
