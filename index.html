@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.0</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.1</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -22064,10 +22064,11 @@ let goFilmToken = 0;
 let goFilmResume = null;
 const goFilmVideoCache = {};
 
-// A coach with "can_tag_film" switched on (admin sets it per coach) can add
-// shots right on the game film of a goalie they coach. Admins have the
-// Review tab for this, so it is coaches only.
+// Goalies can add shots on their own game film, and a coach with
+// "can_tag_film" switched on (admin sets it per coach) can on the film of a
+// goalie they coach. Admins have the Review tab for this.
 function goFilmCanTag(){
+  if(currentRole === "goalie"){ return true; }
   return currentRole === "coach" && !!(currentProfile && currentProfile.can_tag_film);
 }
 
@@ -22304,7 +22305,7 @@ async function renderGameFilm(game){
         <div class="go-moment-bar">
           <button type="button" class="btn-primary" onclick="goFilmAddShot('save')">Add shot here (S)</button>
           <button type="button" class="btn-secondary" onclick="goFilmAddShot('goal')">Add goal here (Shift+S)</button>
-          <span class="small-note">Pause on the shot and press S. It goes straight into ${currentRole === "coach" ? "your goalie's" : "the goalie's"} stats as a save at 5v5; click Edit next to it in the list to fix the details.</span>
+          <span class="small-note">Pause on the shot and press S. It goes straight into ${currentRole === "coach" ? "your goalie's" : currentRole === "goalie" ? "your" : "the goalie's"} stats as a save at 5v5; click Edit next to it in the list to fix the details.</span>
         </div>` : ""}
         ${watchCanMark() ? `
         <div class="go-moment-bar">
