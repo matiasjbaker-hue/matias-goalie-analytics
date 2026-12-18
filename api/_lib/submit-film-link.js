@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, url, note, game, jerseyColor } = req.body || {};
+  const { accessToken, url, note, game, jerseyColor, goalie } = req.body || {};
 
   if (!accessToken) {
     res.status(400).json({ error: "Missing accessToken." });
@@ -87,10 +87,13 @@ export default async function handler(req, res) {
     const jersey = oneLine(jerseyColor, 60) || "Not specified";
     const noteText = String(note == null ? "" : note).replace(/\r/g, "").trim().slice(0, 1000);
 
+    const forGoalie = oneLine(goalie, 80);
+    const who = forGoalie ? `Coach ${name} sent a link to ${forGoalie}'s game film.` : `${name} sent a link to their game film.`;
     const lines = [
-      `${name} sent a link to their game film.`,
+      who,
       "",
       `Link: ${link}`,
+      ...(forGoalie ? [`Goalie: ${forGoalie}`] : []),
       `Game: ${gameText}`,
       `Team jersey color: ${jersey}`,
       `Account email: ${user.email || "unknown"}`,
@@ -104,8 +107,11 @@ export default async function handler(req, res) {
     const text = lines.join("\n");
 
     const html =
-      `<p><strong>${email.escapeHtml(name)}</strong> sent a link to their game film.</p>` +
+      (forGoalie
+        ? `<p>Coach <strong>${email.escapeHtml(name)}</strong> sent a link to <strong>${email.escapeHtml(forGoalie)}</strong>'s game film.</p>`
+        : `<p><strong>${email.escapeHtml(name)}</strong> sent a link to their game film.</p>`) +
       `<p>Link: <a href="${email.escapeHtml(link)}">${email.escapeHtml(link)}</a><br>` +
+      (forGoalie ? `Goalie: ${email.escapeHtml(forGoalie)}<br>` : "") +
       `Game: ${email.escapeHtml(gameText)}<br>` +
       `Team jersey color: ${email.escapeHtml(jersey)}<br>` +
       `Account email: ${email.escapeHtml(user.email || "unknown")}</p>` +
@@ -119,7 +125,7 @@ export default async function handler(req, res) {
       from,
       to: from.address,
       replyTo: user.email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(user.email) ? user.email : from.address,
-      subject: `Film link from ${name}`,
+      subject: forGoalie ? `Film link from Coach ${name} for ${forGoalie}` : `Film link from ${name}`,
       text,
       html,
     });

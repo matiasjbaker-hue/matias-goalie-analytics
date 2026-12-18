@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.8</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.1.9</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -3672,7 +3672,7 @@
     </button>
 
     <div id="video-link-block" style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(128,128,128,0.25)">
-      <div style="font-weight:600;margin-bottom:6px">Upload not working? Send a link instead</div>
+      <div id="video-link-title" style="font-weight:600;margin-bottom:6px">Upload not working? Send a link instead</div>
       <div class="empty-state" style="margin-bottom:8px;text-align:left">
         Paste a link to your game film (Google Drive, Dropbox, Hudl, YouTube). Make sure it's shared so anyone with the link can view. We'll add it to your account and email you when the recap is ready. Uses the game and jersey color fields above.
       </div>
@@ -21903,7 +21903,11 @@ function setAddGameMode(mode){
   if(modeToggle){ modeToggle.style.display = currentRole === "coach" ? "none" : ""; }
 
   const filmLinkBlock = document.getElementById("video-link-block");
-  if(filmLinkBlock){ filmLinkBlock.style.display = currentRole === "coach" ? "none" : ""; }
+  // Coaches only see it when their account has the link option switched on.
+  const coachLinkOk = currentRole === "coach" && !!(currentProfile && currentProfile.can_send_film_link);
+  if(filmLinkBlock){ filmLinkBlock.style.display = (currentRole === "coach" && !coachLinkOk) ? "none" : ""; }
+  const filmLinkTitle = document.getElementById("video-link-title");
+  if(filmLinkTitle){ filmLinkTitle.textContent = coachLinkOk ? "Upload not working? Send a link to your goalie's film instead" : "Upload not working? Send a link instead"; }
 
   // Coaches and admins can send one game's film as several files at once.
   const multiOk = currentRole === "coach" || currentRole === "admin";
@@ -28935,8 +28939,28 @@ async function sendFilmLink(){
   }
 
   let game = "";
+  let goalieName = "";
+  const linkNewGame = document.getElementById("video-new-game-toggle").checked;
 
-  if(document.getElementById("video-new-game-toggle").checked){
+  // A coach says which of their goalies the film is for.
+  if(currentRole === "coach"){
+    let gid = null;
+    if(linkNewGame){
+      gid = document.getElementById("video-new-game-goalie-select").value;
+    }
+    else{
+      const pickedG = document.getElementById("video-game-select").selectedOptions[0];
+      gid = pickedG ? pickedG.getAttribute("data-user-id") : null;
+    }
+    const gp = gid ? coachGoalieProfiles.find(x => x.id === gid) : null;
+    if(!gp){
+      showToast("Pick which goalie this film is for.", "error");
+      return;
+    }
+    goalieName = gp.full_name || "";
+  }
+
+  if(linkNewGame){
     const opponent = textOrNull(document.getElementById("video-new-game-opponent").value);
     const date = textOrNull(document.getElementById("video-new-game-date").value);
     const homeAway = document.getElementById("video-new-game-homeaway").value;
@@ -28967,7 +28991,8 @@ async function sendFilmLink(){
         accessToken: currentSession.access_token,
         url: url,
         game: game,
-        jerseyColor: jerseyColor
+        jerseyColor: jerseyColor,
+        goalie: goalieName
       })
     });
     const data = await res.json().catch(() => ({}));
