@@ -345,3 +345,23 @@ about half as long. Scores are unchanged (14 of 14 repeat runs identical; tiny s
 can appear between runs of either version, most likely from different cloud machines).
 
 Scripts: `ml/video/v2.py` (--live, --eval), `ml/video/v2_blend.py`, `ml/video/pull_features.py`.
+
+### 6.1 Shipped 2026-12-18: the two versions averaged (goalieiq-stage2)
+
+The admin asked for the retrained model to go live even though it only tied the live one. Shipped as an
+average of the first and the retrained version (mean of the two stacked logits), because the average is the
+only variant that measured better: on new games, 21 extras/h at 70% of tagged shots found and 37 at 80%
+(live 23 and 42). Cutoffs were set on the new games only (the live model never trained on them; on old games
+its scores are too good) and over all tagged shots, including ones no moment covers (`thresholds_avg` in
+`stage2/stack_v2.json`: fewer 0.6418, more 0.4262).
+
+Holdout film 2803 (never trained on, window 2 s as in the stored result): Fewer extras: live 23/28 found, 71
+extras; average 21/28, 41. Catch more: live 24/28, 113 extras; average 24/28, 75. One film: the gain is
+probably larger than it will be on average. Film 1930 was not rerun (no stored moments).
+
+Cost: ~$4 for the final close-up model (`final_closeup_v2.pt`, all 266 films); each "Find shots" run scores
+every moment with two close-up models (211 s for 309 moments on 2803).
+
+**Roll back:** delete `/stage2/stack_v2.json` on the volume `goalieiq-ml` (`modal volume rm goalieiq-ml
+/stage2/stack_v2.json`). No redeploy needed: the code falls back to the first version when the file is absent.
+Each moment also carries `s2_first` and `s2_second` for comparing the two.

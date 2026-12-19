@@ -184,7 +184,7 @@ def live_report(films, cands):
 
 def main():
     ap = argparse.ArgumentParser()
-    for a in ("scan", "harvest", "status", "live", "finetune", "final", "eval", "export"):
+    for a in ("scan", "harvest", "status", "live", "finetune", "final", "eval", "export", "upload"):
         ap.add_argument(f"--{a}", action="store_true")
     a = ap.parse_args()
     films = L.load_films(True)
@@ -239,12 +239,26 @@ def main():
             k = int(np.searchsorted(tp, rec * n_true))
             th[name] = round(float(prob[o][k]), 4)
             pts[name] = dict(found=round(float(tp[k] / n_true), 3), extras_per_hour=round(float(fp[k] / hours), 1), precision=round(float(tp[k] / (tp[k] + fp[k])), 3))
-        out = dict(version=2, made=time.strftime("%Y-%m-%d"), closeup="final_closeup_v2.pt",
+        # Averaged with the live model (what ships): thresholds on the mean of the two logits, over the games both scored
+        lg = lgt(np.where(np.isnan(R["live"]), 0.5, R["live"])); ok = ~np.isnan(R["live"]) & is_new          # new games only: the live model never trained on them (its scores on old games are too good)
+        av = (lg + s) / 2; pa = 1 / (1 + np.exp(-av))
+        vids = set(np.array(R["v"])[ok]); n_a, h_a = sum(cands[v]["n_true"] for v in vids), sum(cands[v]["hours"] for v in vids)   # every tagged shot, including ones no moment covers
+        oa = np.argsort(-np.where(ok, pa, -1)); tpa, fpa = np.cumsum(y[oa] * ok[oa]), np.cumsum((1 - y[oa]) * ok[oa])
+        th_avg, pts_avg = {}, {}
+        for name, rec in (("fewer", 0.70), ("more", 0.80)):
+            k = int(np.searchsorted(tpa, rec * n_a))
+            th_avg[name] = round(float(pa[oa][k]), 4)
+            pts_avg[name] = dict(found=round(float(tpa[k] / n_a), 3), extras_per_hour=round(float(fpa[k] / h_a), 1), precision=round(float(tpa[k] / (tpa[k] + fpa[k])), 3))
+        out = dict(version=2, made=time.strftime("%Y-%m-%d"), closeup="final_closeup_v2.pt", thresholds_avg=th_avg, cv_avg=pts_avg,
                    features=["round4_logit", "frozen", "closeup_logit", "sound", "has_sound"],
                    frozen=dump(model(0.001).fit(R["x"], y)), sound=dump(model(0.001).fit(A, y[R["has_a"]])), stack=dump(model(1.0).fit(F, y)),
                    thresholds=th, cv=pts, trained_on=dict(films=len(cands), moments=len(y), shots=int(y.sum())))
         (CACHE / "stack_v2.json").write_text(json.dumps(out))
-        print(json.dumps(dict(thresholds=th, cv=pts), indent=1))
+        if a.upload:                                   # off by default: the live service picks this file up as soon as it exists
+            with VOL.batch_upload(force=True) as b:
+                b.put_file(str(CACHE / "stack_v2.json"), "/stage2/stack_v2.json")
+            print("uploaded stack_v2.json")
+        print(json.dumps(dict(thresholds=th, cv=pts, thresholds_avg=th_avg, cv_avg=pts_avg), indent=1))
 
 
 if __name__ == "__main__":

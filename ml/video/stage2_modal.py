@@ -492,7 +492,7 @@ def local_copy(url, dest):
 
 @app.function(image=image, gpu="A10G", volumes={"/data": volume}, secrets=[modal.Secret.from_name("goalieiq-r2")],
               cpu=8.0, memory=16384, timeout=3600)
-def rescore(film, shots, keep=False):
+def rescore(film, shots, keep=False, v2_file="stack_v2.json"):
     """rescore_core on a local copy of the film; reads over the network if the download fails."""
     t0, url = time.time(), S.r2_url(film["storage_path"])
     tmp = Path(f"/tmp/film_{film['video_id']}{Path(film['storage_path']).suffix}")
@@ -500,12 +500,12 @@ def rescore(film, shots, keep=False):
         got = local_copy(url, tmp)
         print(f"{film['video_id']}: " + (f"downloaded {tmp.stat().st_size / 1e9:.1f} GB in {time.time() - t0:.0f} s" if got
                                          else "reading over the network"), flush=True)
-        return rescore_core(film, shots, str(tmp) if got else url, keep)
+        return rescore_core(film, shots, str(tmp) if got else url, keep, v2_file)
     finally:
         tmp.unlink(missing_ok=True)
 
 
-def rescore_core(film, shots, url, keep=False):
+def rescore_core(film, shots, url, keep=False, v2_file="stack_v2.json"):
     """Second opinion on round 4's moments for one game, for Review's "Find shots".
 
     film: {video_id, storage_path, duration_seconds, period_marks}; shots: [{t, score}] from round 4.
@@ -522,6 +522,9 @@ def rescore_core(film, shots, url, keep=False):
     t_start = time.time()
     volume.reload()
     stack = json.loads((SUB / "stack.json").read_text())
+    # Second version (retrained on the games tagged since 2026-11-17): when its file is on the volume the
+    # two versions' scores are averaged (ml/AUDIT.md section 6); delete the file to go back to the first alone.
+    v2 = json.loads((SUB / v2_file).read_text()) if v2_file and (SUB / v2_file).exists() else None
     shots = [dict(s) for s in shots]
     ts = [float(s["t"]) for s in shots]
     if not ts:
@@ -590,11 +593,17 @@ def rescore_core(film, shots, url, keep=False):
     ft_m.fc = torch.nn.Sequential(torch.nn.Dropout(0.5), torch.nn.Linear(512, 1))
     ft_m.load_state_dict(torch.load(SUB / "final_closeup.pt", map_location="cpu", weights_only=False)["model"])
     ft_m = ft_m.cuda().eval()
+    ft_m2 = None
+    if v2:
+        ft_m2 = r2plus1d_18()
+        ft_m2.fc = torch.nn.Sequential(torch.nn.Dropout(0.5), torch.nn.Linear(512, 1))
+        ft_m2.load_state_dict(torch.load(SUB / v2["closeup"], map_location="cpu", weights_only=False)["model"])
+        ft_m2 = ft_m2.cuda().eval()
     mean = torch.tensor(S.MEAN, device="cuda").view(1, 3, 1, 1, 1)
     std = torch.tensor(S.STD, device="cuda").view(1, 3, 1, 1, 1)
     prep = lambda a: (torch.from_numpy(np.ascontiguousarray(a)).cuda().float().div(255).permute(0, 4, 1, 2, 3) - mean) / std
     m0 = (CROP_OUT - FT_CROP) // 2
-    frozen_x, ft_p = np.zeros((len(ts), 1024)), np.full(len(ts), 0.5)
+    frozen_x, ft_p, ft_p2 = np.zeros((len(ts), 1024)), np.full(len(ts), 0.5), np.full(len(ts), 0.5)
     for i in range(len(ts)):
         a = clip_frames(work / f"{i}.mp4", n)
         if a is None:
@@ -603,12 +612,15 @@ def rescore_core(film, shots, url, keep=False):
             a = a[:, :, ::-1]
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
             f = frozen_m(prep(np.stack([a[at_idx], a[af_idx]]))).float().cpu().numpy()
-            p = torch.sigmoid(ft_m(prep(a[FT_IDX][None, :, m0: m0 + FT_CROP, m0: m0 + FT_CROP])).float()).item()
+            x_ft = prep(a[FT_IDX][None, :, m0: m0 + FT_CROP, m0: m0 + FT_CROP])
+            p = torch.sigmoid(ft_m(x_ft).float()).item()
+            if ft_m2 is not None:
+                ft_p2[i] = torch.sigmoid(ft_m2(x_ft).float()).item()
         frozen_x[i], ft_p[i] = np.concatenate([f[0], f[1]]), p
-    del frozen_m, ft_m
+    del frozen_m, ft_m, ft_m2
 
     # 4. sound around each moment (AudioSet AST), relative to the whole game's loudness
-    snd, A = np.zeros(len(ts)), None
+    snd, snd2, A = np.zeros(len(ts)), np.zeros(len(ts)), None
     if has_audio:
         audio = np.frombuffer(subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", url, "-vn", "-ac", "1",
                                               "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
@@ -633,13 +645,24 @@ def rescore_core(film, shots, url, keep=False):
             feats[name] = (np.concatenate(embs).astype(np.float32), np.array(rms))
         A = np.c_[feats["at"][0], feats["after"][0], np.log(feats["at"][1] / film_rms), np.log(feats["after"][1] / film_rms)]
         snd = lin(stack["sound"], A)
+        snd2 = lin(v2["sound"], A) if v2 else None
         del ast
 
     # 5. the stack, exactly as cross-validated
     lgt = lambda p: np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - np.asarray(p, float), 1e-6, 1))
     r4 = lgt([float(s.get("score", 0.02)) for s in shots])
     F2 = np.c_[r4, lin(stack["frozen"], frozen_x), lgt(ft_p), snd, np.full(len(ts), float(has_audio))]
-    s2 = 1 / (1 + np.exp(-lin(stack["stack"], F2)))
+    z1 = lin(stack["stack"], F2)
+    thresholds = stack["thresholds"]
+    if v2:
+        F3 = np.c_[r4, lin(v2["frozen"], frozen_x), lgt(ft_p2), snd2, np.full(len(ts), float(has_audio))]
+        z2 = lin(v2["stack"], F3)
+        s2 = 1 / (1 + np.exp(-(z1 + z2) / 2))
+        thresholds = v2["thresholds_avg"]
+        for s, p, q in zip(shots, 1 / (1 + np.exp(-z1)), 1 / (1 + np.exp(-z2))):
+            s["s2_first"], s["s2_second"] = round(float(p), 4), round(float(q), 4)
+    else:
+        s2 = 1 / (1 + np.exp(-z1))
     for s, p in zip(shots, s2):
         s["s2"] = round(float(p), 4)
     if keep:
@@ -656,8 +679,8 @@ def rescore_core(film, shots, url, keep=False):
         np.savez(SUB / "sound" / f"{v}.npz", has_audio=bool(has_audio), x=A if A is not None else np.zeros((0, 1538)))
     shutil_rm(work)
     summary = dict(moments=len(ts), goalcam=goalcam, sound=bool(has_audio), seconds=round(time.time() - t_start),
-                   net_found=round(float(np.mean([any(b) for b in boxes])), 3), thresholds=stack["thresholds"],
-                   kept_fewer=int((s2 >= stack["thresholds"]["fewer"]).sum()), kept_more=int((s2 >= stack["thresholds"]["more"]).sum()))
+                   net_found=round(float(np.mean([any(b) for b in boxes])), 3), thresholds=thresholds, versions=2 if v2 else 1,
+                   kept_fewer=int((s2 >= thresholds["fewer"]).sum()), kept_more=int((s2 >= thresholds["more"]).sum()))
     print(f"rescore {film['video_id']}: {summary}", flush=True)
     return {"shots": shots, "summary": summary}
 
