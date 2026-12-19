@@ -6069,3 +6069,13 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
   #nx-banner::before{ animation:none; opacity:0; }
   .nx-chev{ transition:none; }
 }
+
+
+/* game film: the selected shot and what can be done to it (coach / goalie tagging) */
+.go-film-selbar{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  margin:10px 0; padding:8px 10px;
+  border:1px solid var(--line, #d9e2dc); border-radius:10px; background:var(--pu);
+}
+.go-film-selbar .btn-secondary, .go-film-selbar .btn-danger{ padding:6px 10px; font-size:13px; }
+.go-film-list li.is-selected{ background:var(--save-wash); outline:1.5px solid var(--pine-bright); outline-offset:-2px; }

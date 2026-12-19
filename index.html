@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.1</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.2</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -22062,6 +22062,9 @@ function renderGameOverview(){
 
 let goFilmToken = 0;
 let goFilmResume = null;
+let goFilmSel = null;     // id of the selected shot on the game film
+let goFilmLast = null;    // the shot added last (Z removes it)
+const goFilmUrlCache = {};
 const goFilmVideoCache = {};
 
 // Goalies can add shots on their own game film, and a coach with
@@ -22125,6 +22128,7 @@ async function goFilmAddShot(outcome){
     }
 
     rows.forEach(r => allShots.push(r));
+    if(rows[0]){ goFilmSel = String(rows[0].shot_id ?? rows[0].id); goFilmLast = goFilmSel; }
     goFilmResume = { videoId: full.id, t };
     showToast(`${outcome === "goal" ? "Goal" : "Save"} added at ${formatClock(t)}.`, "success");
     await renderGameFilm(game);
@@ -22140,11 +22144,145 @@ async function goFilmAddShot(outcome){
 
 }
 
+function goFilmSelShot(){
+  return goFilmSel ? goFilmShots.find(x => String(x.s.shot_id ?? x.s.id) === String(goFilmSel)) || null : null;
+}
+
+// The bar under the timeline: what is selected and what can be done to it.
+function goFilmRenderSelBar(){
+
+  document.querySelectorAll("#goFilmList li").forEach(li => li.classList.toggle("is-selected", !!goFilmSel && li.dataset.id === String(goFilmSel)));
+
+  const bar = document.getElementById("goFilmSelBar");
+  if(!bar){ return; }
+
+  const hit = goFilmSelShot();
+  if(!hit){
+    bar.innerHTML = `<span class="small-note">Nothing selected. Press S to add a shot, or click one in the list or on the timeline.</span>`;
+    return;
+  }
+
+  const goal = isGoal(hit.s);
+  bar.innerHTML =
+    `<strong>${goal ? "Goal" : "Save"} at ${escapeHtml(formatClock(hit.t))}</strong>` +
+    `<span class="small-note">P${escapeHtml(String(hit.s.period || "?"))}${hit.s.strength ? " · " + escapeHtml(hit.s.strength) : ""}</span>` +
+    `<button type="button" class="btn-secondary" onclick="goFilmToggleGoal()">Make it a ${goal ? "save" : "goal"} (G)</button>` +
+    `<button type="button" class="btn-secondary" onclick="goFilmEditSel()">Edit details (E)</button>` +
+    `<button type="button" class="btn-danger" onclick="goFilmDeleteSel()">Delete (Del)</button>`;
+
+}
+
+function goFilmEditSel(){
+  const hit = goFilmSelShot();
+  if(!hit){ showToast("Select a shot first."); return; }
+  const video = document.getElementById("goFilmVideo");
+  if(video){ video.pause(); }
+  openShotEditModal(hit.s.shot_id ?? hit.s.id);
+}
+
+// Redraw the film panel where it was, once a change is saved.
+async function goFilmRefreshAt(){
+  const video = document.getElementById("goFilmVideo");
+  if(goFilmFull && video && Number.isFinite(video.currentTime)){ goFilmResume = { videoId: goFilmFull.id, t: video.currentTime }; }
+  await renderGameFilm(goFilmGame);
+  loadDashboard().catch(err => console.error(err));
+}
+
+async function goFilmDeleteSel(){
+
+  const hit = goFilmSelShot();
+  if(!hit || !goFilmCanTag() || goFilmAdding){ return; }
+
+  const game = goFilmGame;
+  const s = hit.s;
+  const idCol = shotIdColumn(s);
+  const idVal = s.shot_id ?? s.id;
+  goFilmAdding = true;
+
+  try{
+    const { data: removed, error } = await supabaseClient.from("Shots").delete().eq(idCol, idVal).select();
+    if(error){ throw error; }
+    if(!removed || !removed.length){ throw new Error("Nothing was deleted. You may not have permission."); }
+
+    try{
+      await applyShotsToGameTotals(game.id, game.user_id, [{ period: s.period, outcome: s.outcome, reboundTag: s.rebound_tag || "skip" }], -1);
+    }
+    catch(totalsError){
+      // Put the shot back rather than leave totals that don't match.
+      const { id: _drop, shot_id: _drop2, ...back } = s;
+      await supabaseClient.from("Shots").insert(back);
+      throw totalsError;
+    }
+
+    allShots = allShots.filter(x => String(x.shot_id ?? x.id) !== String(idVal));
+    if(String(goFilmSel) === String(idVal)){ goFilmSel = null; }
+    if(String(goFilmLast) === String(idVal)){ goFilmLast = null; }
+    showToast(`Shot at ${formatClock(hit.t)} deleted. Totals updated.`, "success");
+    await goFilmRefreshAt();
+  }
+  catch(error){
+    console.error(error);
+    showToast(`Couldn't delete the shot: ${error.message || error}`, "error");
+  }
+  finally{
+    goFilmAdding = false;
+  }
+
+}
+
+async function goFilmToggleGoal(){
+
+  const hit = goFilmSelShot();
+  if(!hit || !goFilmCanTag() || goFilmAdding){ return; }
+
+  const game = goFilmGame;
+  const s = hit.s;
+  const to = isGoal(s) ? "save" : "goal";
+  const base = { period: s.period, reboundTag: s.rebound_tag || "skip" };
+  goFilmAdding = true;
+
+  try{
+    await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: s.outcome }], -1);
+    const { error } = await supabaseClient.from("Shots").update({ outcome: to }).eq(shotIdColumn(s), s.shot_id ?? s.id);
+    if(error){
+      await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: s.outcome }], 1);
+      throw error;
+    }
+    await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: to }], 1);
+    s.outcome = to;
+    showToast(`Now a ${to} at ${formatClock(hit.t)}.`, "success");
+    await goFilmRefreshAt();
+  }
+  catch(error){
+    console.error(error);
+    showToast(`Couldn't change it: ${error.message || error}`, "error");
+  }
+  finally{
+    goFilmAdding = false;
+  }
+
+}
+
+function goFilmStepShot(dir){
+  const video = document.getElementById("goFilmVideo");
+  if(!video || !goFilmShots.length){ return; }
+  const now = video.currentTime + (dir > 0 ? 0.5 : -0.5);
+  const target = dir > 0
+    ? goFilmShots.find(x => x.t > now)
+    : [...goFilmShots].reverse().find(x => x.t < now);
+  if(target){ goFilmSelect(target.t); }
+}
+
+// Same keys as Review: S / Shift+S add, G flips save/goal, E edits, Delete
+// removes, Z undoes the last shot added, N / P step between shots.
 document.addEventListener("keydown", e => {
 
   if(!goFilmCanTag()){ return; }
   if(e.metaKey || e.ctrlKey || e.altKey){ return; }
-  if(e.key.toLowerCase() !== "s"){ return; }
+
+  const k = e.key.toLowerCase();
+  const del = e.key === "Delete" || e.key === "Backspace";
+  if(!["s", "g", "e", "z", "n", "p"].includes(k) && !del){ return; }
 
   const tab = document.getElementById("gameoverview");
   const box = document.getElementById("goFilm");
@@ -22158,7 +22296,18 @@ document.addEventListener("keydown", e => {
      (tag === "INPUT" && !/^(range|checkbox|radio|button|submit)$/i.test(tgt.type || "text"))){ return; }
 
   e.preventDefault();
-  goFilmAddShot(e.shiftKey ? "goal" : "save");
+
+  if(k === "s"){ goFilmAddShot(e.shiftKey ? "goal" : "save"); }
+  else if(k === "g"){ goFilmToggleGoal(); }
+  else if(k === "e"){ goFilmEditSel(); }
+  else if(del){ goFilmDeleteSel(); }
+  else if(k === "z"){
+    if(!goFilmLast){ showToast("Nothing to undo."); return; }
+    goFilmSel = goFilmLast;
+    goFilmDeleteSel();
+  }
+  else if(k === "n"){ goFilmStepShot(1); }
+  else if(k === "p"){ goFilmStepShot(-1); }
 
 });
 let goFilmShots = [];
@@ -22302,10 +22451,11 @@ async function renderGameFilm(game){
           <ol>${flags.map(f => `<li><button type="button" class="go-film-flag" onclick="goFilmJump(${f.t})"><span class="rv-shot-time">${escapeHtml(formatClock(f.t))}</span><span>${f.note ? escapeHtml(f.note) : "Take a look at this moment"}</span></button></li>`).join("")}</ol>
         </div>` : ""}
         ${goFilmCanTag() ? `
+        <div class="go-film-selbar" id="goFilmSelBar"></div>
         <div class="go-moment-bar">
           <button type="button" class="btn-primary" onclick="goFilmAddShot('save')">Add shot here (S)</button>
           <button type="button" class="btn-secondary" onclick="goFilmAddShot('goal')">Add goal here (Shift+S)</button>
-          <span class="small-note">Pause on the shot and press S. It goes straight into ${currentRole === "coach" ? "your goalie's" : currentRole === "goalie" ? "your" : "the goalie's"} stats as a save at 5v5; click Edit next to it in the list to fix the details.</span>
+          <span class="small-note">Pause on the shot and press S. It goes straight into ${currentRole === "coach" ? "your goalie's" : currentRole === "goalie" ? "your" : "the goalie's"} stats as a save at 5v5 and is selected: G flips save/goal, E edits the details, Delete removes it, Z undoes the last one, N / P jump to the next / previous shot.</span>
         </div>` : ""}
         ${watchCanMark() ? `
         <div class="go-moment-bar">
@@ -22333,13 +22483,13 @@ async function renderGameFilm(game){
           let grade = "";
           try{ grade = shotGrade(s) || ""; }catch(e){ grade = ""; }
           return `
-            <li>
+            <li data-id="${escapeHtml(String(id))}">
               <button type="button" class="go-film-shot ${goal ? "is-goal" : ""}" data-t="${t}" onclick="goFilmSelect(${t})">
                 <span class="rv-shot-time">${escapeHtml(formatClock(t))}</span>
                 <span class="go-film-shot-main"><strong>${goal ? "Goal" : "Save"}</strong> · P${escapeHtml(s.period ?? "?")}${shotZoneDisplay(s) ? " · " + escapeHtml(shotZoneDisplay(s)) : ""}${grade ? ` · <span class="go-film-grade">${escapeHtml(grade)}</span>` : ""}</span>
               </button>
               ${s.game_video_id ? `<button type="button" class="watch-btn" onclick="watchClipIn('film', ${jsArg(id)})">Watch clip</button>` : ""}
-              ${goFilmCanTag() ? `<button type="button" class="watch-btn" onclick="openShotEditModal(${jsArg(id)})">Edit</button>` : ""}
+              ${goFilmCanTag() ? `<button type="button" class="watch-btn" onclick="openShotEditModal(${jsArg(id)})">Edit</button><button type="button" class="watch-btn" onclick="goFilmSel = ${jsArg(String(id))}; goFilmDeleteSel()">Delete</button>` : ""}
             </li>`;
         }).join("") : `<li class="rv-empty">No shots linked to the film yet.</li>`}
       </ol>
@@ -22349,6 +22499,8 @@ async function renderGameFilm(game){
   `;
 
   goFilmFull = full;
+  if(goFilmSel && !shots.some(x => String(x.s.shot_id ?? x.s.id) === String(goFilmSel))){ goFilmSel = null; }
+  goFilmRenderSelBar();
   goFilmMoments = [];
   goMomentLoad(full, token);
 
@@ -22417,17 +22569,26 @@ async function renderGameFilm(game){
   goFilmRedraw = drawTicks;
 
   try{
-    const res = await fetch("/api/video/get-watch-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, gameVideoId: full.id })
-    });
-    let data = {};
-    try{ data = await res.json(); }catch(e){ data = {}; }
+    // Tagging redraws this panel after every shot: reuse a recent link so the
+    // film comes back straight away.
+    const cachedUrl = goFilmUrlCache[full.id];
+    let filmUrl = cachedUrl && Date.now() - cachedUrl.at < 20 * 60 * 1000 ? cachedUrl.url : null;
+    if(!filmUrl){
+      const res = await fetch("/api/video/get-watch-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, gameVideoId: full.id })
+      });
+      let data = {};
+      try{ data = await res.json(); }catch(e){ data = {}; }
+      if(token !== goFilmToken){ return; }
+      if(res.status === 401 || res.status === 400){ throw new Error("Sign in again to watch the game film."); }
+      if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load the game film."); }
+      filmUrl = data.url;
+      goFilmUrlCache[full.id] = { url: filmUrl, at: Date.now() };
+    }
     if(token !== goFilmToken){ return; }
-    if(res.status === 401 || res.status === 400){ throw new Error("Sign in again to watch the game film."); }
-    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load the game film."); }
-    video.src = data.url;
+    video.src = filmUrl;
     // Adding a shot redraws the panel: pick up at the same spot.
     if(goFilmResume && String(goFilmResume.videoId) === String(full.id)){
       const back = goFilmResume;
@@ -22664,6 +22825,7 @@ function goFilmSelect(t){
 
   const hit = goFilmShots.find(x => Math.abs(x.t - Number(t)) < 0.01);
   const box = document.getElementById("goFilmDetail");
+  if(hit){ goFilmSel = String(hit.s.shot_id ?? hit.s.id); goFilmRenderSelBar(); }
   if(!hit || !box){ return; }
 
   const s = hit.s;
