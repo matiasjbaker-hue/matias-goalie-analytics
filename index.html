@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.3</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.4</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -4223,6 +4223,9 @@
             </select>
           </label>
           <span class="rv-periods-label" title="Which side of the picture the tracked goalie's net is on in each period. Auto = the opposite end of the 1st for the 2nd and OT, the same end for the 3rd. Set a period yourself if your league does it differently.">Goalie's net, side of the picture:</span>
+          <label class="rv-check" title="Tick this when the camera is behind the goalie's net (goal cam) instead of at the side. The model then watches the goalie's net in every period and ignores which side is set below.">
+            <input type="checkbox" id="rv-goalcam" onchange="setReviewGoalcam(this.checked)"> Camera behind the net
+          </label>
           <label class="rv-density rv-net">
             <span>1st</span>
             <select id="rv-net-side" onchange="setReviewNetSide(this.value, '1')">
@@ -32454,6 +32457,12 @@ function reviewNetSideAt(t){
 function refreshReviewNetSelects(){
   const m = (review.video && review.video.period_marks) || {};
   const ok = x => x === "left" || x === "right";
+  const gc = document.getElementById("rv-goalcam");
+  if(gc){ gc.checked = m._goalcam === true; }
+  ["rv-net-side", "rv-net-side-2", "rv-net-side-3", "rv-net-side-ot"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el){ el.disabled = m._goalcam === true; }
+  });
   const startSel = document.getElementById("rv-start-period");
   if(startSel){ startSel.value = ["2", "3", "OT"].includes(m._start) ? m._start : "1"; }
   const first = document.getElementById("rv-net-side");
@@ -32467,6 +32476,24 @@ function refreshReviewNetSelects(){
     if(opt){ opt.textContent = auto ? `Auto (${auto})` : "Auto"; }
     sel.value = own;
   });
+}
+
+async function setReviewGoalcam(on){
+  const v = review.video;
+  if(!v){ return; }
+  const before = v.period_marks;
+  const marks = { ...(v.period_marks || {}) };
+  if(on){ marks._goalcam = true; } else{ delete marks._goalcam; }
+  v.period_marks = marks;
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    refreshReviewNetSelects();
+    showToast(`Could not save: ${error.message}`, "error");
+    return;
+  }
+  refreshReviewNetSelects();
+  showToast(on ? "Saved: camera behind the net. The model will watch the goalie's net in every period." : "Saved: camera is at the side again. Set the goalie's net side.");
 }
 
 async function setReviewNetSide(side, period){
@@ -33629,8 +33656,8 @@ async function runReviewShotModel(){
   if(reviewMlJob(v)){ collectReviewShotModel(true); return; }
 
   const m = v.period_marks || {};
-  if(m._net !== "left" && m._net !== "right"){
-    showToast("Set the goalie's net for the 1st period first (next to the period marks). The model watches that end of the ice.", "error");
+  if(m._goalcam !== true && m._net !== "left" && m._net !== "right"){
+    showToast("Set the goalie's net for the 1st period first (next to the period marks), or tick \"Camera behind the net\". The model watches that end of the ice.", "error");
     const sel = document.getElementById("rv-net-side");
     if(sel){ sel.focus(); }
     return;
@@ -34214,7 +34241,7 @@ function toggleReviewScan(){
     collectReviewBatches(true);
     return;
   }
-  if(review.video && !(review.video.period_marks || {})._net && !review.scanning && reviewAiModel() !== "goalieiq"){
+  if(review.video && !(review.video.period_marks || {})._net && !(review.video.period_marks || {})._goalcam && !review.scanning && reviewAiModel() !== "goalieiq"){
     if(!confirm("Which net is the goalie's isn't set (next to the period marks), so the AI may flag action at the wrong end. Run the AI anyway?")){ return; }
   }
   else if(review.video && !review.scanning){
