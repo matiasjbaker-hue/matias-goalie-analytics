@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.6</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.7</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -21431,7 +21431,7 @@ function viewableGoalieProfiles(){
   }
   else if(currentRole === "admin"){
     list = (typeof adminProfiles !== "undefined" ? adminProfiles : [])
-      .filter(p => p.role === "goalie");
+      .filter(p => p.role === "goalie" || p.role === "coach");
   }
 
   return [...list].sort((a,b) =>
@@ -21461,7 +21461,7 @@ function renderGoalieSwitcher(){
   }
 
   select.innerHTML = list.map(p => `
-    <option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || "Unnamed goalie")}${p.team ? " · " + escapeHtml(p.team) : ""}</option>
+    <option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || "Unnamed goalie")}${currentRole === "admin" && p.role === "coach" ? " (coach)" : ""}${p.team ? " · " + escapeHtml(p.team) : ""}</option>
   `).join("");
 
   if(activeGoalieId && list.some(p => p.id === activeGoalieId)){
@@ -35104,11 +35104,11 @@ async function removeReviewPart(){
 
 function openAddVideo(){
   const goalies = (adminProfiles || [])
-    .filter(p => p.role !== "admin" && p.role !== "coach")
+    .filter(p => p.role !== "admin")
     .sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || "")));
   const sel = document.getElementById("rv-av-goalie");
   sel.innerHTML = `<option value="">Choose a goalie…</option>` + goalies.map(p =>
-    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || p.email || "Unnamed goalie")}</option>`
+    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || p.email || "Unnamed goalie")}${p.role === "coach" ? " (coach)" : ""}</option>`
   ).join("");
   document.getElementById("rv-av-status").textContent = "";
   onAddVideoGoalieChange();
