@@ -4,6 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
+<!-- The public home page is now the Framer site at netrixapp.com. Signed-out
+     visitors to the bare home page go there; everything else stays here: anyone
+     signed in, /login, sign-up (?start=signup#get-started), password-reset and
+     invite links (#access_token / ?code), checkout returns (?checkout=) and the
+     other pages. Skipped on localhost so the landing can still be worked on. -->
+<script>
+(function(){
+  try{
+    var h = location.hostname;
+    if(h === "localhost" || h === "127.0.0.1" || h === "[::1]"){ return; }
+    if(location.pathname !== "/" && location.pathname !== "/index.html"){ return; }
+    if(location.search){ return; }
+    var landingAnchors = ["", "#", "#top", "#features", "#how-it-works", "#pricing", "#faq"];
+    if(landingAnchors.indexOf(location.hash) === -1){ return; }
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i) || "";
+      if(k.indexOf("sb-") === 0 && k.indexOf("-auth-token") > 0){ return; }
+    }
+    location.replace("https://netrixapp.com/");
+  }catch(e){}
+})();
+</script>
+
 <title>NETRIX · Goalie Analytics</title>
 
 <meta name="description" content="NETRIX is a hockey goalie stats and analytics platform. Track every shot, rebound and situation, see GSAx and expected save percentage, and get AI coaching and post-game reports for goaltenders and goalie coaches.">
@@ -55,7 +78,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.8</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.9</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
