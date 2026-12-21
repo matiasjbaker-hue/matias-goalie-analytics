@@ -5697,6 +5697,7 @@ button.rv-hud{pointer-events:auto;border:0;cursor:pointer;font-family:inherit}
 .gowt-review video, .gowt-player video{ width:100%; max-height:60vh; background:#000; border-radius:10px; display:block; }
 .gowt-review input[type=text]{ width:100%; box-sizing:border-box; }
 .gowt-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.gowt-btns{ display:inline-flex; gap:8px; flex-wrap:wrap; }
 .gowt-item{ display:flex; align-items:center; gap:6px; }
 .gowt-item .slm-item{ flex:1; }
 .gowt-player{ margin-top:10px; }
@@ -7159,3 +7160,30 @@ header .theme-toggle:hover,
 .sp-pads .lp-pad-right{ border-radius:30px; overflow:hidden; }
 .sp-pads .lp-pad h3,
 .sp-pads .lp-pad-right h3{ font-weight:600; letter-spacing:-.02em; }
+
+.gowt-prep{ margin:8px 0; padding:12px 14px; border:1px solid var(--border, #d9dee5); border-radius:10px; }
+.gowt-prep ol{ margin:8px 0 12px 18px; padding:0; display:flex; flex-direction:column; gap:6px; font-size:14px; }
+
+/* Review: shots the camera missed (no clip) */
+.rv-offfilm{ margin-top:14px; padding-top:10px; border-top:1px solid var(--line, rgba(128,128,128,.25)); }
+.rv-offfilm .small-note{ margin:4px 0 8px; }
+.rv-off-add{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.rv-off-add input{ width:56px; }
+.rv-off-list{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.rv-off-row{ display:flex; align-items:center; gap:8px; }
+.rv-off-row .rv-linkbtn{ font-weight:600; }
+.rv-off-row.is-goal .rv-linkbtn{ color:var(--goal); }
+
+/* Review: period marks you can take back off */
+.rv-pchip{ display:inline-flex; align-items:center; gap:4px; padding:1px 4px 1px 8px; margin-right:4px; border:1px solid var(--line, rgba(128,128,128,.35)); border-radius:999px; }
+.rv-pchip button{ border:0; background:transparent; color:inherit; cursor:pointer; font-size:14px; line-height:1; padding:0 4px; opacity:.7; }
+.rv-pchip button:hover{ opacity:1; }
+
+/* game film: the selected shot and what can be done to it (coach / goalie tagging) */
+.go-film-selbar{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  margin:10px 0; padding:8px 10px;
+  border:1px solid var(--line, #d9e2dc); border-radius:10px; background:var(--pu);
+}
+.go-film-selbar .btn-secondary, .go-film-selbar .btn-danger{ padding:6px 10px; font-size:13px; }
+.go-film-list li.is-selected{ background:var(--save-wash); outline:1.5px solid var(--pine-bright); outline-offset:-2px; }

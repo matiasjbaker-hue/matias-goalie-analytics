@@ -55,7 +55,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.0.7</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.8</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -388,8 +388,8 @@
         </form>
 
         <form id="signup-form" class="auth-form" style="display:none">
-          <label for="signup-name">Name</label>
-          <input type="text" id="signup-name" required autocomplete="name">
+          <label for="signup-name">First and last name</label>
+          <input type="text" id="signup-name" required autocomplete="name" placeholder="First and last name">
 
           <label for="signup-email">Email</label>
           <input type="email" id="signup-email" required autocomplete="email">
@@ -397,11 +397,19 @@
           <label for="signup-password">Password</label>
           <input type="password" id="signup-password" required autocomplete="new-password" minlength="6">
 
-          <label for="signup-team">Team</label>
+          <label for="signup-type">I'm signing up as</label>
+          <select id="signup-type" onchange="onSignupTypeChange()">
+            <option value="goalie">A goalie (or goalie parent)</option>
+            <option value="coach">A coach or goalie trainer</option>
+          </select>
+
+          <label for="signup-team" id="signup-team-label">Team</label>
           <input type="text" id="signup-team" required autocomplete="off" maxlength="80" placeholder="Your current team">
 
-          <label for="signup-birthyear">Birth year</label>
-          <input type="number" id="signup-birthyear" required min="1950" step="1" inputmode="numeric" placeholder="e.g. 2010">
+          <div id="signup-birth-wrap">
+            <label for="signup-birthyear">Birth year</label>
+            <input type="number" id="signup-birthyear" required min="1950" step="1" inputmode="numeric" placeholder="e.g. 2010">
+          </div>
 
           <label for="signup-heard">How did you hear about us?</label>
           <select id="signup-heard" required onchange="onSignupHeardChange()">
@@ -732,6 +740,8 @@
     <h2>Coach Dashboard</h2>
     <p>Your assigned goalies at a glance.</p>
   </div>
+
+  <div id="coachSelfBox" style="margin:0 0 14px"></div>
 
   <div class="grid grid-4" id="coachSummaryCards">
 
@@ -1336,12 +1346,14 @@
         <div class="field"><label for="gd-home-away">Home / Away</label>
           <select id="gd-home-away"><option value="">—</option><option>Home</option><option>Away</option></select></div>
         <div class="field"><label for="gd-result">Result</label>
-          <select id="gd-result"><option value="">—</option><option>W</option><option>L</option><option>OTL</option><option>SOL</option><option>T</option></select></div>
+          <select id="gd-result"><option value="">—</option><option>W</option><option>L</option><option>OTL</option><option value="SOW">SOW (shootout win)</option><option>SOL</option><option>T</option></select></div>
         <div class="field"><label for="gd-team-goals">Team goals</label><input type="number" min="0" id="gd-team-goals"></div>
         <div class="field"><label for="gd-opponent-goals">Opponent goals</label><input type="number" min="0" id="gd-opponent-goals"></div>
         <div class="field"><label for="gd-shots-against">Shots against</label><input type="number" min="0" id="gd-shots-against"></div>
         <div class="field"><label for="gd-goals-against">Goals against</label><input type="number" min="0" id="gd-goals-against"></div>
         <div class="field"><label for="gd-minutes">Minutes played</label><input type="number" min="0" step="0.1" id="gd-minutes"></div>
+        <div class="field"><label for="gd-so-shots">Shootout shots</label><input type="number" min="0" id="gd-so-shots" placeholder="if any"></div>
+        <div class="field"><label for="gd-so-saves">Shootout saves</label><input type="number" min="0" id="gd-so-saves" placeholder="if any"></div>
         <div class="field" style="grid-column:1/-1"><div class="small-note" id="gd-saves-note">Saves = shots against minus goals against.</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px">
@@ -3281,6 +3293,7 @@
           <option value="W">Win</option>
           <option value="L">Loss</option>
           <option value="OTL">OT Loss</option>
+          <option value="SOW">Shootout Win</option>
           <option value="SOL">Shootout Loss</option>
           <option value="ND">No Decision</option>
         </select>
@@ -3661,6 +3674,8 @@
 
     <p class="empty-state" style="padding:0 0 12px;text-align:left">Since the camera shows the whole rink, this tells us which net to actually pay attention to -- otherwise shots at both ends get mixed together.</p>
 
+    <p class="small-note" id="video-turnaround-note" style="margin:0 0 12px;text-align:left"><strong>How long does it take?</strong> Every game is checked by hand before your stats go live. Please allow up to 24 hours after you upload. You'll see the game appear here once it's ready.</p>
+
     <div id="video-upload-status" class="empty-state" style="display:none"></div>
 
     <button type="button" class="btn-primary" id="video-upload-btn" onclick="uploadGameVideo()">
@@ -3668,7 +3683,7 @@
     </button>
 
     <div id="video-link-block" style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(128,128,128,0.25)">
-      <div style="font-weight:600;margin-bottom:6px">Upload not working? Send a link instead</div>
+      <div id="video-link-title" style="font-weight:600;margin-bottom:6px">Upload not working? Send a link instead</div>
       <div class="empty-state" style="margin-bottom:8px;text-align:left">
         Paste a link to your game film (Google Drive, Dropbox, Hudl, YouTube). Make sure it's shared so anyone with the link can view. We'll add it to your account and email you when the recap is ready. Uses the game and jersey color fields above.
       </div>
@@ -3748,6 +3763,7 @@
             <option value="W">Win</option>
             <option value="L">Loss</option>
             <option value="OTL">OT Loss</option>
+          <option value="SOW">Shootout Win</option>
           <option value="SOL">Shootout Loss</option>
           <option value="ND">No Decision</option>
           </select>
@@ -3781,6 +3797,16 @@
         <div class="field">
           <label for="ag-minutes">Minutes Played</label>
           <input type="number" id="ag-minutes" min="0" step="0.1">
+        </div>
+
+        <div class="field">
+          <label for="ag-so-shots">Shootout Shots</label>
+          <input type="number" id="ag-so-shots" min="0" placeholder="if any">
+        </div>
+
+        <div class="field">
+          <label for="ag-so-saves">Shootout Saves</label>
+          <input type="number" id="ag-so-saves" min="0" placeholder="if any">
         </div>
 
         <div class="field checkbox-field">
@@ -4095,9 +4121,11 @@
         <div class="field"><label for="rv-gd-opponent">Opponent</label><input type="text" id="rv-gd-opponent" autocomplete="off"></div>
         <div class="field"><label for="rv-gd-season">Season</label><input type="text" id="rv-gd-season" placeholder="2026-27 Season" autocomplete="off"></div>
         <div class="field"><label for="rv-gd-homeaway">Home / Away</label><select id="rv-gd-homeaway"><option value="">—</option><option>Home</option><option>Away</option></select></div>
-        <div class="field"><label for="rv-gd-result">Result</label><select id="rv-gd-result"><option value="">—</option><option value="W">Win</option><option value="L">Loss</option><option value="OTL">OT loss</option><option value="SOL">Shootout loss</option><option value="ND">No decision</option><option value="T">Tie</option></select></div>
+        <div class="field"><label for="rv-gd-result">Result</label><select id="rv-gd-result"><option value="">—</option><option value="W">Win</option><option value="L">Loss</option><option value="OTL">OT loss</option><option value="SOW">Shootout win</option><option value="SOL">Shootout loss</option><option value="ND">No decision</option><option value="T">Tie</option></select></div>
         <div class="field"><label for="rv-gd-teamgoals">Team goals</label><input type="number" id="rv-gd-teamgoals" min="0"></div>
         <div class="field"><label for="rv-gd-oppgoals">Opponent goals</label><input type="number" id="rv-gd-oppgoals" min="0"></div>
+        <div class="field"><label for="rv-gd-sosh">Shootout shots</label><input type="number" id="rv-gd-sosh" min="0" placeholder="if any"></div>
+        <div class="field"><label for="rv-gd-sosv">Shootout saves</label><input type="number" id="rv-gd-sosv" min="0" placeholder="if any"></div>
         <div class="field"><label for="rv-gd-length">Minutes played</label><input type="number" id="rv-gd-length" min="0" step="1" placeholder="45"></div>
       </div>
       <div class="rv-av-foot">
@@ -4158,6 +4186,8 @@
             <option value="3">3×</option>
           </select>
           <button type="button" class="btn-secondary" id="rv-download-btn" onclick="downloadGameVideo(review.video && review.video.id, this)" title="Download this file (for example to convert it to H.264 in HandBrake)">Download file</button>
+          <button type="button" class="btn-secondary" id="rv-replace-btn" onclick="document.getElementById('rv-replace-input').click()" title="Swap in a fixed copy of this film (for example one you re-encoded in HandBrake). The tags, cuts and period marks stay as they are.">Replace film</button>
+          <input type="file" id="rv-replace-input" accept="video/*" hidden onchange="replaceReviewFilm(this)">
           <button type="button" class="btn-secondary" id="rv-fs-btn" onclick="toggleReviewFullscreen()" title="Tag shots full screen, with the timeline and shot count in view (F)">Full screen</button>
           <span class="rv-zoom-ctl" role="group" aria-label="Zoom the film">
             <button type="button" class="btn-secondary" onclick="reviewZoomBy(1/1.4)" aria-label="Zoom out" title="Zoom out (-)">−</button>
@@ -4204,6 +4234,9 @@
             </select>
           </label>
           <span class="rv-periods-label" title="Which side of the picture the tracked goalie's net is on in each period. Auto = the opposite end of the 1st for the 2nd and OT, the same end for the 3rd. Set a period yourself if your league does it differently.">Goalie's net, side of the picture:</span>
+          <label class="rv-check" title="Tick this when the camera is behind the goalie's net (goal cam) instead of at the side. The model then watches the goalie's net in every period and ignores which side is set below.">
+            <input type="checkbox" id="rv-goalcam" onchange="setReviewGoalcam(this.checked)"> Camera behind the net
+          </label>
           <label class="rv-density rv-net">
             <span>1st</span>
             <select id="rv-net-side" onchange="setReviewNetSide(this.value, '1')">
@@ -4302,6 +4335,22 @@
         </div>
 
         <ol class="rv-shotlist" id="rv-shotlist"></ol>
+
+        <div class="rv-offfilm" id="rv-offfilm">
+          <div class="rv-side-head">
+            <h4>Not on film <span id="rv-off-count"></span></h4>
+          </div>
+          <p class="small-note">Shots the camera missed (it fell, got blocked). They count in the final report but publish with no clip.</p>
+          <div class="rv-off-add">
+            <input type="number" id="rv-off-n" min="1" max="60" value="1" aria-label="How many shots" />
+            <select id="rv-off-period" aria-label="Period">
+              <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="OT">OT</option>
+            </select>
+            <button type="button" class="btn-secondary" onclick="addReviewOffFilm('save')">+ Saves</button>
+            <button type="button" class="btn-secondary" onclick="addReviewOffFilm('goal')">+ Goals</button>
+          </div>
+          <ol class="rv-off-list" id="rv-off-list"></ol>
+        </div>
 
         <div class="rv-side-head rv-check-head" id="rv-check-head" hidden>
           <h4>Moments to check <span id="rv-check-count"></span></h4>
@@ -5114,6 +5163,63 @@ const supabaseClient =
     SUPABASE_URL,
     SUPABASE_KEY
   );
+
+/* ---------- keep the sign-in token fresh for our own API calls ----------
+   Most /api/ calls send the signed-in user's token in the request body.
+   That token only lasts about an hour, and a tab that was left open (or a
+   laptop that slept) can still be holding an expired one, so opening a game
+   in Review failed with "Invalid or expired session". Every /api/ call that
+   carries a token now renews it first when it is close to running out, and
+   if the server still says the session is invalid it renews once and tries
+   again, so nobody has to refresh the page. */
+(function(){
+  const nativeFetch = window.fetch.bind(window);
+  let renewing = null;
+
+  async function freshToken(force){
+    try{
+      const { data } = await supabaseClient.auth.getSession();
+      const session = data && data.session;
+      const exp = session && session.expires_at;
+      if(session && !force && exp && exp * 1000 - Date.now() > 120000){ return session.access_token; }
+      if(!renewing){
+        renewing = supabaseClient.auth.refreshSession().finally(() => { renewing = null; });
+      }
+      const res = await renewing;
+      return (res && res.data && res.data.session && res.data.session.access_token) || (session && session.access_token) || null;
+    }
+    catch(e){ return null; }
+  }
+
+  window.fetch = async function(input, init){
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const carriesToken =
+      url.indexOf("/api/") === 0 && init && typeof init.body === "string" && init.body.indexOf('"accessToken"') !== -1;
+    if(!carriesToken){ return nativeFetch(input, init); }
+
+    let payload;
+    try{ payload = JSON.parse(init.body); }catch(e){ return nativeFetch(input, init); }
+    if(!payload || typeof payload.accessToken !== "string"){ return nativeFetch(input, init); }
+
+    const send = async force => {
+      const token = await freshToken(force);
+      if(token){ payload.accessToken = token; }
+      return nativeFetch(input, { ...init, body: JSON.stringify(payload) });
+    };
+
+    const first = await send(false);
+    if(first.status !== 401){ return first; }
+    const second = await send(true);
+    if(second.status === 401){
+      // A renewed token is still refused: this login no longer exists on the
+      // server (signed out on another device, for example). The page would
+      // keep looking signed in while every game fails to open, so end it
+      // here and show the sign-in screen.
+      try{ await supabaseClient.auth.signOut({ scope: "local" }); }catch(e){ /* the screen below still appears */ }
+    }
+    return second;
+  };
+})();
 
 
 // Theme colours for things drawn in script (charts). Read from the
@@ -6584,6 +6690,74 @@ function chartOptions(){
    TABS
 ============================================================ */
 
+/* ---------- browser back / forward ----------
+   Every tab, and an open Review, is a history entry, so the browser's
+   back arrow steps out of a section instead of leaving the site. */
+
+let navRestoring = false;
+
+function navPush(){
+
+  if(navRestoring || !currentSession){ return; }
+
+  const snap = {
+    tab: currentTabId(),
+    review: review.video ? review.video.id : null
+  };
+
+  if(!snap.tab){ return; }
+
+  const cur = history.state;
+
+  // First entry of the session, or switching between files of one open
+  // Review: update in place rather than adding to the history.
+  if(!cur || !cur.tab || (cur.review && snap.review && cur.tab === snap.tab)){
+    history.replaceState(snap, "", location.href);
+    return;
+  }
+
+  if(cur.tab === snap.tab && String(cur.review || "") === String(snap.review || "")){ return; }
+
+  history.pushState(snap, "", location.href);
+
+}
+
+function navButtonFor(tabId){
+  const list = Array.from(document.querySelectorAll(`nav button[onclick*="showTab('${tabId}'"]`));
+  return list.find(b => b.offsetParent !== null) || list[0] || null;
+}
+
+window.addEventListener("popstate", ev => {
+
+  const st = ev.state;
+  if(!st || !st.tab || !currentSession){ return; }
+
+  navRestoring = true;
+  let pending = null;
+
+  try{
+
+    if(review.video && String(st.review || "") !== String(review.video.id)){
+      closeReview();
+    }
+
+    if(st.tab !== currentTabId()){
+      showTab(st.tab, navButtonFor(st.tab));
+    }
+
+    if(st.review && !review.video && reviewQueueCache.some(x => String(x.id) === String(st.review))){
+      pending = openReview(st.review);
+    }
+
+  }
+  catch(err){
+    console.warn("Back/forward navigation failed:", err);
+  }
+
+  Promise.resolve(pending).finally(() => { navRestoring = false; });
+
+});
+
 function showTab(id,button){
 
   document
@@ -6612,6 +6786,8 @@ function showTab(id,button){
   if(button){
     button.classList.add("active");
   }
+
+  navPush();
 
 
   if(id === "addgame"){
@@ -6937,7 +7113,9 @@ function renderOverview(){
 
     if(
       result === "w" ||
-      result === "win"
+      result === "win" ||
+      result === "sow" ||
+      result === "shootout win"
     ){
       wins++;
     }
@@ -7076,15 +7254,19 @@ function renderOverview(){
     );
 
 
+  // Oldest game first, by the date it was played (not the order it was
+  // uploaded or published), so the line reads as the season's progression.
+  const chartGames = gameOverviewGames();
+
   const labels =
-    seasonGames.map(
+    chartGames.map(
       (game,index) =>
         `${index+1}. ${gameOpponent(game)}`
     );
 
 
   const actualGameSV =
-    seasonGames.map(game => {
+    chartGames.map(game => {
 
       const s =
         gameShots(game);
@@ -7100,7 +7282,7 @@ function renderOverview(){
 
 
   const expectedGameSV =
-    seasonGames.map(game => {
+    chartGames.map(game => {
 
       const gameId =
         String(
@@ -7523,7 +7705,7 @@ function renderLast5(){
       );
 
 
-    if(r === "w" || r === "win"){
+    if(r === "w" || r === "win" || r === "sow" || r === "shootout win"){
       wins++;
     }
     else if(r === "l" || r === "loss"){
@@ -11399,7 +11581,9 @@ function renderGameLog(){
 
     if(
       result === "w" ||
-      result === "win"
+      result === "win" ||
+      result === "sow" ||
+      result === "shootout win"
     ){
       resultClass =
         "result-win";
@@ -13336,8 +13520,11 @@ function playReboundReviewAll(){
 
 function sortGamesByDate(list){
 
+  // Same-day games (and games with no date) keep a stable order by id.
   return [...list].sort(
-    (a,b) => new Date(a.date) - new Date(b.date)
+    (a,b) =>
+      (new Date(a.date || 0) - new Date(b.date || 0)) ||
+      (num(a.id) - num(b.id))
   );
 
 }
@@ -15411,6 +15598,17 @@ function showAuthScreen(){
    A small square photo, resized in the browser (about 200px) and stored
    on the profile as a data URL, so it needs no file storage. */
 
+function onSignupTypeChange(){
+  const coach = document.getElementById("signup-type").value === "coach";
+  const team = document.getElementById("signup-team");
+  document.getElementById("signup-team-label").textContent = coach ? "Organization or team (optional)" : "Team";
+  team.placeholder = coach ? "Your school, program or team" : "Your current team";
+  team.required = !coach;
+  const birth = document.getElementById("signup-birthyear");
+  birth.required = !coach;
+  document.getElementById("signup-birth-wrap").style.display = coach ? "none" : "";
+}
+
 function onSignupHeardChange(){
   const other = document.getElementById("signup-heard-other");
   const choice = document.getElementById("signup-heard").value;
@@ -15623,15 +15821,25 @@ document.getElementById("signup-form")
     const heardOther = document.getElementById("signup-heard-other").value.trim();
 
     const suTeam = document.getElementById("signup-team").value.trim();
+    const suCoach = document.getElementById("signup-type").value === "coach";
+
+    // A first and a last name, each with at least one letter (so "J" + "." won't pass).
+    const nameParts = name.split(/\s+/).filter(part => /[A-Za-z\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF]/.test(part));
+    if(nameParts.length < 2){
+      showAuthError("Please enter your first and last name.");
+      document.getElementById("signup-name").focus();
+      return;
+    }
+
     const suBirth = parseInt(document.getElementById("signup-birthyear").value, 10);
     const suYear = new Date().getFullYear();
 
-    if(!suTeam){
+    if(!suCoach && !suTeam){
       showAuthError("Please enter your team.");
       return;
     }
 
-    if(!Number.isInteger(suBirth) || suBirth < 1950 || suBirth > suYear){
+    if(!suCoach && (!Number.isInteger(suBirth) || suBirth < 1950 || suBirth > suYear)){
       showAuthError(`Birth year must be between 1950 and ${suYear}.`);
       return;
     }
@@ -15658,7 +15866,9 @@ document.getElementById("signup-form")
           data:{
             name,
             team: suTeam,
-            birth_year: suBirth,
+            birth_year: suCoach ? null : suBirth,
+            // Only a request: an admin approves coach accounts.
+            account_type: suCoach ? "coach" : "goalie",
             heard_from: heard,
             // "Other" text, or the name of the teammate who sent them.
             heard_from_other: (heard === "Other" || heard === "A teammate or friend") ? heardOther : "",
@@ -15696,7 +15906,9 @@ document.getElementById("signup-form")
 
       showAuthView("signin");
       showAuthMessage(
-        "Account created. Check your email to confirm, then sign in."
+        suCoach
+          ? "Account created. Check your email to confirm, then sign in. We'll switch your account to a coach account shortly."
+          : "Account created. Check your email to confirm, then sign in."
       );
 
     }
@@ -15789,7 +16001,9 @@ let signingOutOnPurpose = false;
 async function handleLogout(){
 
   signingOutOnPurpose = true;
-  await supabaseClient.auth.signOut();
+  // Only this browser. The default signs the account out on every device,
+  // which also ended the sessions of other open tabs and the phone app.
+  await supabaseClient.auth.signOut({ scope: "local" });
   signingOutOnPurpose = false;
   currentSession = null;
   showAuthScreen();
@@ -15847,6 +16061,49 @@ let coachNotesData = [];
 // Only used while there's a single assigned goalie (see note below).
 let coachPrimaryGoalieId = null;
 
+
+// Like qFiltered, but reads every row. The API stops at 1000 rows a request,
+// and game_videos holds one row per shot clip as well as per game (about
+// 4,700 clips against ~300 games), so a single request only reached back
+// about a week and older games dropped off the Review tab. Give it an order
+// (with id as a tiebreak) so the pages line up.
+async function qFilteredAll(table, filterQuery){
+
+  const accessToken =
+    (currentSession && currentSession.access_token) ||
+    SUPABASE_KEY;
+
+  const PAGE = 1000;
+  const rows = [];
+
+  for(let from = 0; ; from += PAGE){
+
+    const response =
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/${encodeURIComponent(table)}?select=*&${filterQuery}`,
+        {
+          headers:{
+            apikey:SUPABASE_KEY,
+            Authorization:`Bearer ${accessToken}`,
+            "Range-Unit":"items",
+            Range:`${from}-${from + PAGE - 1}`
+          }
+        }
+      );
+
+    if(!response.ok){ throw new Error(`Supabase error ${response.status}: ${table}`); }
+
+    const page = await response.json();
+    if(!Array.isArray(page)){ return page; }
+
+    rows.push(...page);
+    if(page.length < PAGE){ break; }
+
+  }
+
+  return rows;
+
+}
 
 async function qFiltered(table, filterQuery){
 
@@ -15989,7 +16246,7 @@ async function applyRoleAndLoad(){
     const checkoutState = new URLSearchParams(location.search).get("checkout");
 
     if(checkoutState){
-      history.replaceState(null, "", location.pathname + location.hash);
+      history.replaceState(history.state, "", location.pathname + location.hash);
     }
 
     if(checkoutState === "cancel"){
@@ -16239,17 +16496,20 @@ async function loadCoachExtras(){
     const allProfiles = await q("profiles");
     const ownId = currentSession && currentSession.user && currentSession.user.id;
 
+    // Goalies flagged "pays own" use their own games, not the coach's.
+    try{ coachAssignmentRows = await q("coach_goalie_assignments"); }
+    catch(e){ coachAssignmentRows = []; }
+
+    // A coach who set themselves up as their own goalie ("Track my own
+    // games") stays in the list, so they can test or use it as a player.
+    const selfTracked = coachAssignmentRows.some(a => a.active && a.goalie_id === ownId && a.coach_id === ownId);
     coachGoalieProfiles =
-      allProfiles.filter(p => p.id !== ownId);
+      allProfiles.filter(p => p.id !== ownId || selfTracked);
 
     coachPrimaryGoalieId =
       coachGoalieProfiles.length === 1
         ? coachGoalieProfiles[0].id
         : null;
-
-    // Goalies flagged "pays own" use their own games, not the coach's.
-    try{ coachAssignmentRows = await q("coach_goalie_assignments"); }
-    catch(e){ coachAssignmentRows = []; }
 
   }
   catch(err){
@@ -16306,15 +16566,44 @@ function trendBadge(trend){
 }
 
 
+function coachTracksSelf(){
+  const me = currentSession && currentSession.user && currentSession.user.id;
+  return !!me && (coachAssignmentRows || []).some(a => a.active && a.coach_id === me && a.goalie_id === me);
+}
+
+function renderCoachSelfBox(){
+  const box = document.getElementById("coachSelfBox");
+  if(!box){ return; }
+  const on = coachTracksSelf();
+  box.innerHTML = on
+    ? `<span class="small-note">You're tracking your own games as a goalie (they use your games balance).</span> <button type="button" class="btn-secondary" onclick="coachToggleSelf(false, this)">Stop tracking my games</button>`
+    : `<button type="button" class="btn-secondary" onclick="coachToggleSelf(true, this)">Track my own games</button> <span class="small-note">Use GoalieIQ as a goalie too: upload and review your own games.</span>`;
+}
+
+async function coachToggleSelf(on, button){
+  if(button){ button.disabled = true; }
+  try{
+    const { error } = await supabaseClient.rpc("coach_track_self", { p_on: !!on });
+    if(error){ throw error; }
+    showToast(on ? "Your own games are now in your goalie list." : "Stopped tracking your own games.", "success");
+    setTimeout(() => location.reload(), 700);
+  }
+  catch(error){
+    if(button){ button.disabled = false; }
+    showToast((error && error.message) || "Couldn't update that.", "error");
+  }
+}
+
 function renderCoachHome(){
 
+  renderCoachSelfBox();
   const grid = document.getElementById("coachGoalieGrid");
 
   if(!coachGoalieProfiles.length){
 
     grid.innerHTML = `
       <div class="empty-state">
-        You don't have any goalies assigned yet.
+        You don't have any goalies assigned yet. Want to try it yourself? Use "Track my own games" above.
       </div>
     `;
 
@@ -16479,7 +16768,7 @@ function computeGoaliePuckSummary(goalieId, season){
 
 function resultPillClass(result){
 
-  if(result === "W"){ return "result-win"; }
+  if(result === "W" || result === "SOW"){ return "result-win"; }
   if(result === "L"){ return "result-loss"; }
   if(result === "OTL" || result === "SOL"){ return "result-otl"; }
   return "result-neutral";
@@ -16888,6 +17177,12 @@ async function loadAdminExtras(){
   renderAdminGoalies();
   renderAdminAssignments();
 
+  // The Review list can be drawn before these profiles arrive (after a
+  // refresh): redraw it so the goalie names fill in.
+  if(reviewQueueCache && reviewQueueCache.length && !review.video){
+    renderReviewQueueRows();
+  }
+
 }
 
 
@@ -17015,9 +17310,10 @@ function renderAccessPill(row){
     if(coachCoverInfo === undefined){ loadCoachCover(); }
     else if(coachCoverInfo){
       const nm = coachCoverInfo.coach_name || "your coach";
-      pill.textContent = `Use ${nm}'s games`;
-      pill.title = `${nm} covers your games. Nothing to buy.`;
-      pill.style.pointerEvents = "none";
+      const own = row.plan === "pay_per_game" ? (row.game_credits || 0) : 0;
+      pill.textContent = own > 0 ? `${nm}'s games · ${own} of yours · Buy more` : `${nm}'s games · Buy your own`;
+      pill.title = `${nm} covers your uploads first. Your own games are used when theirs run out.`;
+      pill.style.pointerEvents = "";
       pill.style.display = "";
       return;
     }
@@ -17150,8 +17446,6 @@ async function requestGoalieAccess(button){
 
 
 async function openPlansModal(){
-
-  if(currentRole === "goalie" && coachCoverInfo){ return; }
 
   if(currentRole === "coach"){
     showToast("Need more games? Message Matias and he'll add them to your balance.");
@@ -17474,6 +17768,7 @@ function openGameDetailsModal(gameId){
   set("gd-opponent", g.opponent); set("gd-home-away", g.home_away); set("gd-result", g.result);
   set("gd-team-goals", g.team_goals); set("gd-opponent-goals", g["opponent goals"]);
   set("gd-shots-against", g.shots_against); set("gd-goals-against", g.goals_against); set("gd-minutes", g.minutes_played);
+  set("gd-so-shots", g.shootout_shots); set("gd-so-saves", g.shootout_saves);
 
   const loggedShots = allShots.filter(x => String(x.game_id) === String(gameId)).length;
   document.getElementById("gd-saves-note").textContent =
@@ -17531,8 +17826,16 @@ async function saveGameDetails(button){
       "opponent goals": numOrNull(v("gd-opponent-goals")),
       shots_against: shotsAgainst,
       goals_against: goalsAgainst,
-      minutes_played: numOrNull(v("gd-minutes"))
+      minutes_played: numOrNull(v("gd-minutes")),
+      shootout_shots: numOrNull(v("gd-so-shots")),
+      shootout_saves: numOrNull(v("gd-so-saves"))
     };
+
+    if(details.shootout_shots !== null && details.shootout_saves !== null && details.shootout_saves > details.shootout_shots){
+      showToast("Shootout saves can't be more than shootout shots.", "error");
+      button.disabled = false;
+      return;
+    }
 
     if(shotsAgainst !== null && goalsAgainst !== null){
       details.saves = shotsAgainst - goalsAgainst;
@@ -18014,6 +18317,27 @@ function adminAccessSortKey(goalieId){
 }
 
 
+// One click: turn someone who chose "coach" at sign-up into a coach. Same
+// database update the Access dialog's Account type menu does.
+async function approveCoachRequest(userId, button){
+  if(button){ button.disabled = true; }
+  try{
+    const { data, error } = await supabaseClient.from("profiles")
+      .update({ role: "coach", coach_requested: false }).eq("id", userId).select("id,role");
+    if(error){ throw error; }
+    if(!data || !data.length){ throw new Error("The account type didn't change. Check that you're signed in as admin."); }
+    adminProfiles = adminProfiles.map(p => p.id === userId ? { ...p, role: "coach", coach_requested: false } : p);
+    showToast("Coach account approved.", "success");
+    renderAdminGoalies();
+    if(typeof renderAdminCoaches === "function"){ try{ renderAdminCoaches(); }catch(e){} }
+  }
+  catch(err){
+    console.error(err);
+    if(button){ button.disabled = false; }
+    showToast((err && err.message) || "Couldn't approve this coach.", "error");
+  }
+}
+
 function renderAdminGoalies(){
 
   const tbody = document.getElementById("adminGoaliesBody");
@@ -18039,6 +18363,8 @@ function renderAdminGoalies(){
   const goalies = adminProfiles
     .filter(p => p.role === "goalie" && (showManaged || !managedIds.has(p.id)))
     .sort((a, b) => {
+      // People who asked to be a coach go first so they're not missed.
+      if(!!a.coach_requested !== !!b.coach_requested){ return a.coach_requested ? -1 : 1; }
       const ra = adminAccessSortKey(a.id);
       const rb = adminAccessSortKey(b.id);
       if(ra.group !== rb.group){ return ra.group - rb.group; }
@@ -18066,7 +18392,7 @@ function renderAdminGoalies(){
 
       return `
         <tr>
-          <td>${escapeHtml(g.full_name || "Unnamed")}</td>
+          <td>${escapeHtml(g.full_name || "Unnamed")}${g.coach_requested ? ` <span class="result-pill result-otl" title="Chose 'coach or goalie trainer' at sign-up">Requested coach</span>` : ""}</td>
           <td>${escapeHtml(g.team || "—")}</td>
           <td>${g.birth_year || "—"}</td>
           <td>${gameCount}</td>
@@ -18074,6 +18400,7 @@ function renderAdminGoalies(){
           <td>${adminGamesLeftHtml(g.id)}</td>
           <td>${accessBadgeHtml(g.id)}</td>
           <td style="white-space:nowrap">
+            ${g.coach_requested ? `<button type="button" class="btn-primary" onclick="approveCoachRequest('${g.id}', this)">Make coach</button>` : ""}
             <button type="button" class="btn-secondary" onclick="openAdminAccessModal('${g.id}')">Access</button>
             <button type="button" class="btn-secondary" onclick="openAdminProfileModal('${g.id}')">Edit</button>
             <button type="button" class="btn-danger" onclick="openDeleteAccountModal('${g.id}')">Delete</button>
@@ -18188,6 +18515,7 @@ function recapResultPhrase(game){
   let word = a > b ? "win" : a < b ? "loss" : "tie";
 
   if(r === "OTL" || r === "SOL"){ word = "overtime loss"; }
+  if(r === "SOW"){ word = "shootout win"; }
 
   return ` in the ${a}-${b} ${word}`;
 
@@ -21114,7 +21442,7 @@ function viewableGoalieProfiles(){
   }
   else if(currentRole === "admin"){
     list = (typeof adminProfiles !== "undefined" ? adminProfiles : [])
-      .filter(p => p.role === "goalie");
+      .filter(p => p.role === "goalie" || p.role === "coach");
   }
 
   return [...list].sort((a,b) =>
@@ -21144,7 +21472,7 @@ function renderGoalieSwitcher(){
   }
 
   select.innerHTML = list.map(p => `
-    <option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || "Unnamed goalie")}${p.team ? " · " + escapeHtml(p.team) : ""}</option>
+    <option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || "Unnamed goalie")}${currentRole === "admin" && p.role === "coach" ? " (coach)" : ""}${p.team ? " · " + escapeHtml(p.team) : ""}</option>
   `).join("");
 
   if(activeGoalieId && list.some(p => p.id === activeGoalieId)){
@@ -21333,7 +21661,7 @@ function goResultClass(game){
 
   const r = normalize(gameResult(game));
 
-  if(r === "w" || r === "win"){ return "result-win"; }
+  if(r === "w" || r === "win" || r === "sow" || r === "shootout win"){ return "result-win"; }
   if(r === "l" || r === "loss"){ return "result-loss"; }
   if(r === "otl" || r === "ot" || r === "overtime loss" || r === "sol"){ return "result-otl"; }
 
@@ -21493,6 +21821,17 @@ let addGameMode = "upload";
 // there or the coach doesn't cover them.
 let coachCoverInfo; // undefined = not loaded yet, null = no coach covers them
 
+let goalieGate = null; // { coached, coach_name, own_games, allowed } from my_upload_gate
+
+async function loadGoalieGate(){
+  try{
+    const { data, error } = await supabaseClient.rpc("my_upload_gate");
+    goalieGate = error ? null : (data || null);
+  }
+  catch(e){ goalieGate = null; }
+  return goalieGate;
+}
+
 async function loadCoachCover(){
 
   try{
@@ -21502,6 +21841,7 @@ async function loadCoachCover(){
   catch(e){
     coachCoverInfo = null;
   }
+  if(currentRole === "goalie"){ await loadGoalieGate(); }
 
   // The access pill depends on this too.
   if(currentRole === "goalie"){ renderAccessPill(myAccess); }
@@ -21514,7 +21854,19 @@ function renderGoalieCoverLine(el){
 
   const info = coachCoverInfo;
 
-  if(!info){ el.style.display = "none"; return; }
+  if(!info){
+    if(goalieGate && goalieGate.coached && goalieGate.allowed === false){
+      const nm = goalieGate.coach_name || "Your coach";
+      el.style.display = "";
+      if(goalieGate.coach_uploads){
+        el.innerHTML = `<strong>${escapeHtml(nm)} uploads your games.</strong> Send your film to ${escapeHtml(nm)} and they will add it for you.`;
+        return;
+      }
+      el.innerHTML = `<strong>${escapeHtml(nm)} is out of games.</strong> To add a new game you need games of your own. <a href="#" onclick="openPlansModal(); return false;">Buy games</a>. Adding more film to a game you've already started is still free.`;
+    }
+    else{ el.style.display = "none"; }
+    return;
+  }
 
   const name = info.coach_name || "your coach";
   const left = info.games_left;
@@ -21522,7 +21874,7 @@ function renderGoalieCoverLine(el){
   el.style.display = "";
   el.innerHTML =
     `<strong>Use one of ${escapeHtml(name)}'s games.</strong> ` +
-    `${escapeHtml(name)} covers your games, so this upload comes out of their games${left === null || left === undefined ? "" : ` (${left} left)`}, not yours. ` +
+    `${escapeHtml(name)} covers your games, so this upload comes out of their games${left === null || left === undefined ? "" : ` (${left} left)`}, not yours. Your own games are only used if theirs run out. ` +
     `Adding more film to a game you've already started is free.`;
 
 }
@@ -21565,7 +21917,11 @@ function setAddGameMode(mode){
   if(modeToggle){ modeToggle.style.display = currentRole === "coach" ? "none" : ""; }
 
   const filmLinkBlock = document.getElementById("video-link-block");
-  if(filmLinkBlock){ filmLinkBlock.style.display = currentRole === "coach" ? "none" : ""; }
+  // Coaches only see it when their account has the link option switched on.
+  const coachLinkOk = currentRole === "coach" && !!(currentProfile && currentProfile.can_send_film_link);
+  if(filmLinkBlock){ filmLinkBlock.style.display = (currentRole === "coach" && !coachLinkOk) ? "none" : ""; }
+  const filmLinkTitle = document.getElementById("video-link-title");
+  if(filmLinkTitle){ filmLinkTitle.textContent = coachLinkOk ? "Upload not working? Send a link to your goalie's film instead" : "Upload not working? Send a link instead"; }
 
   // Coaches and admins can send one game's film as several files at once.
   const multiOk = currentRole === "coach" || currentRole === "admin";
@@ -21719,7 +22075,255 @@ function renderGameOverview(){
 ------------------------------------------------------------ */
 
 let goFilmToken = 0;
+let goFilmResume = null;
+let goFilmSel = null;     // id of the selected shot on the game film
+let goFilmLast = null;    // the shot added last (Z removes it)
+const goFilmUrlCache = {};
 const goFilmVideoCache = {};
+
+// Goalies can add shots on their own game film, and a coach with
+// "can_tag_film" switched on (admin sets it per coach) can on the film of a
+// goalie they coach. Admins have the Review tab for this.
+function goFilmCanTag(){
+  if(currentRole === "goalie"){ return true; }
+  return currentRole === "coach" && !!(currentProfile && currentProfile.can_tag_film);
+}
+
+let goFilmAdding = false;
+
+// S / Shift+S: a save or goal at the film's current time. Goes straight into
+// the goalie's stats (shot row, game totals, period totals) and onto the
+// timeline, linked to the film like a published shot (clip window starts 4 s
+// before, which is where the game film reads the shot time from).
+async function goFilmAddShot(outcome){
+
+  if(!goFilmCanTag() || !goFilmGame || !goFilmFull || goFilmAdding){ return; }
+
+  const video = document.getElementById("goFilmVideo");
+  if(!video || !Number.isFinite(video.currentTime)){ return; }
+  if(!video.readyState){ showToast("The film isn't loaded yet.", "error"); return; }
+
+  const game = goFilmGame;
+  const full = goFilmFull;
+  const t = Math.round(video.currentTime * 10) / 10;
+  const wasPlaying = !video.paused;
+  video.pause();
+
+  // One shot per moment: don't stack a second on top of the first.
+  const near = goFilmShots.find(x => Math.abs(x.t - t) < 1.5);
+  if(near){ showToast(`There's already a shot at ${formatClock(near.t)}. Click Edit next to it.`); return; }
+
+  goFilmAdding = true;
+
+  try{
+    const period = reviewPeriodAt(t, full) || "1";
+    const shot = {
+      period, outcome, strength: "5v5", location: null, loc_x: null, loc_y: null,
+      shot_type: "Snap", release_type: null,
+      rush: false, rebound: false, screened: false, breakaway: false, cross_ice: false, deflection: false,
+      reboundTag: "skip"
+    };
+
+    const rows = await insertLiveTagShots([{
+      ...liveTagShotPayload(shot, game.id, game.user_id),
+      game_video_id: full.id,
+      clip_start_seconds: Math.max(0, Math.round((t - 4) * 10) / 10),
+      clip_end_seconds: Math.round((t + 5) * 10) / 10
+    }]);
+
+    try{
+      await applyShotsToGameTotals(game.id, game.user_id, [shot], 1);
+    }
+    catch(totalsError){
+      // Don't leave a shot the totals don't know about.
+      const idCol = rows[0] ? shotIdColumn(rows[0]) : "id";
+      if(rows[0]){ await supabaseClient.from("Shots").delete().eq(idCol, rows[0][idCol]); }
+      throw totalsError;
+    }
+
+    rows.forEach(r => allShots.push(r));
+    if(rows[0]){ goFilmSel = String(rows[0].shot_id ?? rows[0].id); goFilmLast = goFilmSel; }
+    goFilmResume = { videoId: full.id, t };
+    showToast(`${outcome === "goal" ? "Goal" : "Save"} added at ${formatClock(t)}.`, "success");
+    await renderGameFilm(game);
+    loadDashboard().catch(err => console.error(err));
+  }
+  catch(error){
+    console.error(error);
+    showToast(`Couldn't add the shot: ${error.message || error}`, "error");
+  }
+  finally{
+    goFilmAdding = false;
+  }
+
+}
+
+function goFilmSelShot(){
+  return goFilmSel ? goFilmShots.find(x => String(x.s.shot_id ?? x.s.id) === String(goFilmSel)) || null : null;
+}
+
+// The bar under the timeline: what is selected and what can be done to it.
+function goFilmRenderSelBar(){
+
+  document.querySelectorAll("#goFilmList li").forEach(li => li.classList.toggle("is-selected", !!goFilmSel && li.dataset.id === String(goFilmSel)));
+
+  const bar = document.getElementById("goFilmSelBar");
+  if(!bar){ return; }
+
+  const hit = goFilmSelShot();
+  if(!hit){
+    bar.innerHTML = `<span class="small-note">Nothing selected. Press S to add a shot, or click one in the list or on the timeline.</span>`;
+    return;
+  }
+
+  const goal = isGoal(hit.s);
+  bar.innerHTML =
+    `<strong>${goal ? "Goal" : "Save"} at ${escapeHtml(formatClock(hit.t))}</strong>` +
+    `<span class="small-note">P${escapeHtml(String(hit.s.period || "?"))}${hit.s.strength ? " · " + escapeHtml(hit.s.strength) : ""}</span>` +
+    `<button type="button" class="btn-secondary" onclick="goFilmToggleGoal()">Make it a ${goal ? "save" : "goal"} (G)</button>` +
+    `<button type="button" class="btn-secondary" onclick="goFilmEditSel()">Edit details (E)</button>` +
+    `<button type="button" class="btn-danger" onclick="goFilmDeleteSel()">Delete (Del)</button>`;
+
+}
+
+function goFilmEditSel(){
+  const hit = goFilmSelShot();
+  if(!hit){ showToast("Select a shot first."); return; }
+  const video = document.getElementById("goFilmVideo");
+  if(video){ video.pause(); }
+  openShotEditModal(hit.s.shot_id ?? hit.s.id);
+}
+
+// Redraw the film panel where it was, once a change is saved.
+async function goFilmRefreshAt(){
+  const video = document.getElementById("goFilmVideo");
+  if(goFilmFull && video && Number.isFinite(video.currentTime)){ goFilmResume = { videoId: goFilmFull.id, t: video.currentTime }; }
+  await renderGameFilm(goFilmGame);
+  loadDashboard().catch(err => console.error(err));
+}
+
+async function goFilmDeleteSel(){
+
+  const hit = goFilmSelShot();
+  if(!hit || !goFilmCanTag() || goFilmAdding){ return; }
+
+  const game = goFilmGame;
+  const s = hit.s;
+  const idCol = shotIdColumn(s);
+  const idVal = s.shot_id ?? s.id;
+  goFilmAdding = true;
+
+  try{
+    const { data: removed, error } = await supabaseClient.from("Shots").delete().eq(idCol, idVal).select();
+    if(error){ throw error; }
+    if(!removed || !removed.length){ throw new Error("Nothing was deleted. You may not have permission."); }
+
+    try{
+      await applyShotsToGameTotals(game.id, game.user_id, [{ period: s.period, outcome: s.outcome, reboundTag: s.rebound_tag || "skip" }], -1);
+    }
+    catch(totalsError){
+      // Put the shot back rather than leave totals that don't match.
+      const { id: _drop, shot_id: _drop2, ...back } = s;
+      await supabaseClient.from("Shots").insert(back);
+      throw totalsError;
+    }
+
+    allShots = allShots.filter(x => String(x.shot_id ?? x.id) !== String(idVal));
+    if(String(goFilmSel) === String(idVal)){ goFilmSel = null; }
+    if(String(goFilmLast) === String(idVal)){ goFilmLast = null; }
+    showToast(`Shot at ${formatClock(hit.t)} deleted. Totals updated.`, "success");
+    await goFilmRefreshAt();
+  }
+  catch(error){
+    console.error(error);
+    showToast(`Couldn't delete the shot: ${error.message || error}`, "error");
+  }
+  finally{
+    goFilmAdding = false;
+  }
+
+}
+
+async function goFilmToggleGoal(){
+
+  const hit = goFilmSelShot();
+  if(!hit || !goFilmCanTag() || goFilmAdding){ return; }
+
+  const game = goFilmGame;
+  const s = hit.s;
+  const to = isGoal(s) ? "save" : "goal";
+  const base = { period: s.period, reboundTag: s.rebound_tag || "skip" };
+  goFilmAdding = true;
+
+  try{
+    await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: s.outcome }], -1);
+    const { error } = await supabaseClient.from("Shots").update({ outcome: to }).eq(shotIdColumn(s), s.shot_id ?? s.id);
+    if(error){
+      await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: s.outcome }], 1);
+      throw error;
+    }
+    await applyShotsToGameTotals(game.id, game.user_id, [{ ...base, outcome: to }], 1);
+    s.outcome = to;
+    showToast(`Now a ${to} at ${formatClock(hit.t)}.`, "success");
+    await goFilmRefreshAt();
+  }
+  catch(error){
+    console.error(error);
+    showToast(`Couldn't change it: ${error.message || error}`, "error");
+  }
+  finally{
+    goFilmAdding = false;
+  }
+
+}
+
+function goFilmStepShot(dir){
+  const video = document.getElementById("goFilmVideo");
+  if(!video || !goFilmShots.length){ return; }
+  const now = video.currentTime + (dir > 0 ? 0.5 : -0.5);
+  const target = dir > 0
+    ? goFilmShots.find(x => x.t > now)
+    : [...goFilmShots].reverse().find(x => x.t < now);
+  if(target){ goFilmSelect(target.t); }
+}
+
+// Same keys as Review: S / Shift+S add, G flips save/goal, E edits, Delete
+// removes, Z undoes the last shot added, N / P step between shots.
+document.addEventListener("keydown", e => {
+
+  if(!goFilmCanTag()){ return; }
+  if(e.metaKey || e.ctrlKey || e.altKey){ return; }
+
+  const k = e.key.toLowerCase();
+  const del = e.key === "Delete" || e.key === "Backspace";
+  if(!["s", "g", "e", "z", "n", "p"].includes(k) && !del){ return; }
+
+  const tab = document.getElementById("gameoverview");
+  const box = document.getElementById("goFilm");
+  if(!tab || !tab.classList.contains("active") || !box || box.hidden){ return; }
+  if(document.querySelector(".giq-modal-overlay.open")){ return; }
+  if(typeof watchMark !== "undefined" && watchMark){ return; }
+
+  const tgt = e.target;
+  const tag = tgt && tgt.tagName ? tgt.tagName : "";
+  if(tag === "TEXTAREA" || tag === "SELECT" || (tgt && tgt.isContentEditable) ||
+     (tag === "INPUT" && !/^(range|checkbox|radio|button|submit)$/i.test(tgt.type || "text"))){ return; }
+
+  e.preventDefault();
+
+  if(k === "s"){ goFilmAddShot(e.shiftKey ? "goal" : "save"); }
+  else if(k === "g"){ goFilmToggleGoal(); }
+  else if(k === "e"){ goFilmEditSel(); }
+  else if(del){ goFilmDeleteSel(); }
+  else if(k === "z"){
+    if(!goFilmLast){ showToast("Nothing to undo."); return; }
+    goFilmSel = goFilmLast;
+    goFilmDeleteSel();
+  }
+  else if(k === "n"){ goFilmStepShot(1); }
+  else if(k === "p"){ goFilmStepShot(-1); }
+
+});
 let goFilmShots = [];
 // A game whose film came as more than one file shows a Part switch;
 // this remembers which part each game was last showing.
@@ -21860,6 +22464,13 @@ async function renderGameFilm(game){
           <p class="small-note">Flagged for film sessions: not always a shot. Each one starts a few seconds before.</p>
           <ol>${flags.map(f => `<li><button type="button" class="go-film-flag" onclick="goFilmJump(${f.t})"><span class="rv-shot-time">${escapeHtml(formatClock(f.t))}</span><span>${f.note ? escapeHtml(f.note) : "Take a look at this moment"}</span></button></li>`).join("")}</ol>
         </div>` : ""}
+        ${goFilmCanTag() ? `
+        <div class="go-film-selbar" id="goFilmSelBar"></div>
+        <div class="go-moment-bar">
+          <button type="button" class="btn-primary" onclick="goFilmAddShot('save')">Add shot here (S)</button>
+          <button type="button" class="btn-secondary" onclick="goFilmAddShot('goal')">Add goal here (Shift+S)</button>
+          <span class="small-note">Pause on the shot and press S. It goes straight into ${currentRole === "coach" ? "your goalie's" : currentRole === "goalie" ? "your" : "the goalie's"} stats as a save at 5v5 and is selected: G flips save/goal, E edits the details, Delete removes it, Z undoes the last one, N / P jump to the next / previous shot.</span>
+        </div>` : ""}
         ${watchCanMark() ? `
         <div class="go-moment-bar">
           <button type="button" class="btn-secondary" onclick="goMomentStart()">Flag moment here</button>
@@ -21886,12 +22497,13 @@ async function renderGameFilm(game){
           let grade = "";
           try{ grade = shotGrade(s) || ""; }catch(e){ grade = ""; }
           return `
-            <li>
+            <li data-id="${escapeHtml(String(id))}">
               <button type="button" class="go-film-shot ${goal ? "is-goal" : ""}" data-t="${t}" onclick="goFilmSelect(${t})">
                 <span class="rv-shot-time">${escapeHtml(formatClock(t))}</span>
                 <span class="go-film-shot-main"><strong>${goal ? "Goal" : "Save"}</strong> · P${escapeHtml(s.period ?? "?")}${shotZoneDisplay(s) ? " · " + escapeHtml(shotZoneDisplay(s)) : ""}${grade ? ` · <span class="go-film-grade">${escapeHtml(grade)}</span>` : ""}</span>
               </button>
               ${s.game_video_id ? `<button type="button" class="watch-btn" onclick="watchClipIn('film', ${jsArg(id)})">Watch clip</button>` : ""}
+              ${goFilmCanTag() ? `<button type="button" class="watch-btn" onclick="openShotEditModal(${jsArg(id)})">Edit</button><button type="button" class="watch-btn" onclick="goFilmSel = ${jsArg(String(id))}; goFilmDeleteSel()">Delete</button>` : ""}
             </li>`;
         }).join("") : `<li class="rv-empty">No shots linked to the film yet.</li>`}
       </ol>
@@ -21901,6 +22513,8 @@ async function renderGameFilm(game){
   `;
 
   goFilmFull = full;
+  if(goFilmSel && !shots.some(x => String(x.s.shot_id ?? x.s.id) === String(goFilmSel))){ goFilmSel = null; }
+  goFilmRenderSelBar();
   goFilmMoments = [];
   goMomentLoad(full, token);
 
@@ -21969,17 +22583,34 @@ async function renderGameFilm(game){
   goFilmRedraw = drawTicks;
 
   try{
-    const res = await fetch("/api/video/get-watch-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, gameVideoId: full.id })
-    });
-    let data = {};
-    try{ data = await res.json(); }catch(e){ data = {}; }
+    // Tagging redraws this panel after every shot: reuse a recent link so the
+    // film comes back straight away.
+    const cachedUrl = goFilmUrlCache[full.id];
+    let filmUrl = cachedUrl && Date.now() - cachedUrl.at < 20 * 60 * 1000 ? cachedUrl.url : null;
+    if(!filmUrl){
+      const res = await fetch("/api/video/get-watch-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, gameVideoId: full.id })
+      });
+      let data = {};
+      try{ data = await res.json(); }catch(e){ data = {}; }
+      if(token !== goFilmToken){ return; }
+      if(res.status === 401 || res.status === 400){ throw new Error("Sign in again to watch the game film."); }
+      if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load the game film."); }
+      filmUrl = data.url;
+      goFilmUrlCache[full.id] = { url: filmUrl, at: Date.now() };
+    }
     if(token !== goFilmToken){ return; }
-    if(res.status === 401 || res.status === 400){ throw new Error("Sign in again to watch the game film."); }
-    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't load the game film."); }
-    video.src = data.url;
+    video.src = filmUrl;
+    // Adding a shot redraws the panel: pick up at the same spot.
+    if(goFilmResume && String(goFilmResume.videoId) === String(full.id)){
+      const back = goFilmResume;
+      goFilmResume = null;
+      video.addEventListener("loadedmetadata", () => {
+        try{ video.currentTime = back.t; }catch(e){}
+      }, { once: true });
+    }
   }
   catch(error){
     const msg = document.getElementById("goFilmMsg");
@@ -22208,6 +22839,7 @@ function goFilmSelect(t){
 
   const hit = goFilmShots.find(x => Math.abs(x.t - Number(t)) < 0.01);
   const box = document.getElementById("goFilmDetail");
+  if(hit){ goFilmSel = String(hit.s.shot_id ?? hit.s.id); goFilmRenderSelBar(); }
   if(!hit || !box){ return; }
 
   const s = hit.s;
@@ -22653,6 +23285,7 @@ function goCoachMomentWatch(shotId){
 let wtGame = null;
 let wtList = [];
 let wtToken = 0;
+let wtPrepOpen = false;
 let wtRec = null; // { recorder, streams, chunks, blob, url, mime, ext, startedAt, timer, ctx, seconds }
 const WT_MAX_SECONDS = 15 * 60;
 
@@ -22717,7 +23350,9 @@ function wtDraw(){
         </div>`;
     }
     else{
-      recorder = `<button type="button" class="btn-secondary" onclick="wtStart()">&#127909; Record a walkthrough</button>`;
+      recorder = wtPrepOpen ? "" : `<span class="gowt-btns"><button type="button" class="btn-secondary" onclick="wtPrepShow()">&#127909; Record a walkthrough</button>
+        <button type="button" class="btn-secondary" onclick="document.getElementById('wtFileInput').click()">&#8679; Upload a walkthrough</button>
+        <input type="file" id="wtFileInput" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden onchange="wtPickFile(this)"></span>`;
     }
   }
 
@@ -22726,7 +23361,21 @@ function wtDraw(){
       <h4>Film walkthroughs <span class="small-note">${wtList.length ? `(${wtList.length})` : ""}</span></h4>
       ${recorder && !ready ? recorder : ""}
     </div>
-    ${staff && !recording && !ready ? `<p class="small-note">Play the game film in another tab, share that tab and talk. The goalie can watch it from here.</p>` : ""}
+    ${staff && !recording && !ready && !wtPrepOpen ? `<p class="small-note">Record your screen and voice while you go through the film. The goalie can watch it from here.</p>` : ""}
+    ${staff && !recording && !ready && wtPrepOpen ? `
+      <div class="gowt-prep">
+        <strong>Before you start</strong>
+        <ol>
+          <li>Press <b>Start recording</b>. Your computer will ask to share your screen.</li>
+          <li>Pick the <b>whole screen</b>: press <b>Allow to Share Screen</b> (Safari), or choose <b>Entire Screen</b> then <b>Share</b> (Chrome).</li>
+          <li>Allow the <b>microphone</b> when it asks.</li>
+          <li>Open the game film in another tab and talk. Come back to this page and press <b>Stop</b> when you're done.</li>
+        </ol>
+        <div class="gowt-actions">
+          <button type="button" class="btn-primary" onclick="wtPrepOpen = false; wtStart();">Start recording</button>
+          <button type="button" class="btn-secondary" onclick="wtPrepOpen = false; wtDraw();">Cancel</button>
+        </div>
+      </div>` : ""}
     ${ready ? recorder : ""}
     ${wtList.length ? `<ol class="slm-list">${wtList.map(w => `
       <li class="gowt-item">
@@ -22734,6 +23383,7 @@ function wtDraw(){
           <strong>${escapeHtml(w.title || "Walkthrough")}</strong>
           <span class="small-note">${escapeHtml(w.author_name || "Coach")} &middot; ${escapeHtml(String(w.created_at || "").slice(0, 10))}${w.duration_seconds ? " &middot; " + wtFmt(w.duration_seconds) : ""}</span>
         </button>
+        ${wtIsStaff() ? `<button type="button" class="watch-btn" onclick="wtDownload(${jsArg(w.id)}, this)">Download</button>` : ""}
         ${(w.author_id === me || currentRole === "admin") ? `<button type="button" class="watch-ann-del" aria-label="Delete this walkthrough" onclick="wtDelete(${jsArg(w.id)})">&times;</button>` : ""}
       </li>`).join("")}</ol>` : ""}
     <div class="gowt-player" id="wtPlayer" hidden>
@@ -22772,6 +23422,32 @@ async function wtWatch(id){
   }
 }
 
+function wtPrepShow(){ wtPrepOpen = true; wtDraw(); }
+
+// A walkthrough recorded somewhere else (Loom, QuickTime, phone): pick the file,
+// then the same preview + "Save to this game" step as a browser recording.
+function wtPickFile(input){
+  const file = input && input.files && input.files[0];
+  if(input){ input.value = ""; }
+  if(!file || !wtGame){ return; }
+  if(!/\.(mp4|webm|mov)$/i.test(file.name) && !/^video\/(mp4|webm|quicktime)$/.test(file.type)){
+    showToast("Upload an .mp4, .mov or .webm video.", "error");
+    return;
+  }
+  if(wtRec && wtRec.url){ URL.revokeObjectURL(wtRec.url); }
+  const ext = ((file.name.match(/\.(mp4|webm|mov)$/i) || [])[1] || (/webm/.test(file.type) ? "webm" : /quicktime/.test(file.type) ? "mov" : "mp4")).toLowerCase();
+  const mime = file.type || (ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4");
+  const url = URL.createObjectURL(file);
+  wtRec = { recorder: null, streams: [], chunks: [], blob: file, url, mime, ext, startedAt: Date.now(), timer: null, ctx: null, seconds: 0, title: file.name.replace(/\.[^.]+$/, "").slice(0, 80), uploaded: true };
+  const probe = document.createElement("video");
+  probe.preload = "metadata";
+  probe.onloadedmetadata = () => {
+    if(wtRec && wtRec.url === url && isFinite(probe.duration)){ wtRec.seconds = Math.round(probe.duration); }
+  };
+  probe.src = url;
+  wtDraw();
+}
+
 async function wtStart(){
   if(wtRec){ return; }
   if(!wtIsStaff() || !wtGame){ return; }
@@ -22781,15 +23457,35 @@ async function wtStart(){
   }
   let display;
   try{
-    display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true, preferCurrentTab: false });
+    display = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 15, displaySurface: "monitor" },
+      audio: true,
+      preferCurrentTab: false,
+      selfBrowserSurface: "exclude",
+      monitorTypeSurfaces: "include"
+    });
   }
   catch(error){
     showToast("Screen recording wasn't started.", "error");
     return;
   }
+  // Only a whole screen is accepted. A shared tab or window goes blank when the
+  // film goes full screen. (Browsers that don't report the kind are let through.)
+  const surface = display.getVideoTracks()[0] && display.getVideoTracks()[0].getSettings
+    ? display.getVideoTracks()[0].getSettings().displaySurface : undefined;
+  if(surface && surface !== "monitor"){
+    display.getTracks().forEach(t => t.stop());
+    showToast("Choose \"Entire Screen\" (not a window or tab), then press Share.", "error");
+    return;
+  }
   let mic = null;
   try{ mic = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch(error){ mic = null; showToast("No microphone access, so this will have no voice.", "error"); }
+  catch(error){
+    // A walkthrough is the coach talking, so a recording with no voice is not allowed.
+    display.getTracks().forEach(t => t.stop());
+    showToast("The microphone is blocked, so your voice can't be recorded. Allow the microphone for this site (the icon in the address bar), then try again.", "error");
+    return;
+  }
 
   // Mix the tab's sound and the microphone into one audio track.
   const tracks = [...display.getVideoTracks()];
@@ -22890,6 +23586,35 @@ async function wtSave(){
   }
 }
 
+async function wtDownload(id, button){
+  const original = button ? button.textContent : "";
+  if(button){ button.disabled = true; button.textContent = "Getting link..."; }
+  try{
+    const res = await fetch("/api/video/get-watch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: currentSession && currentSession.access_token, walkthroughId: id, download: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.url){ throw new Error(data.error || "Couldn't get the download link."); }
+    const a = document.createElement("a");
+    a.href = data.url;
+    a.download = data.fileName || "";
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Download started.", "success");
+  }
+  catch(error){
+    showToast((error && error.message) || "Couldn't download it.", "error");
+  }
+  finally{
+    if(button){ button.disabled = false; button.textContent = original; }
+  }
+}
+
 async function wtDelete(id){
   const w = wtList.find(x => String(x.id) === String(id));
   if(!w){ return; }
@@ -22967,6 +23692,15 @@ function renderGameOverviewHero(game, m){
   const res = gameResult(game);
   const homeAway = game.home_away ? escapeHtml(game.home_away) : "";
 
+  const soHas = x => x !== null && x !== undefined && x !== "";
+  const shootoutLine = (soHas(game.shootout_shots) || soHas(game.shootout_saves))
+    ? `<div class="go-meta go-shootout"><span><strong>Shootout:</strong> ${
+        soHas(game.shootout_saves) && soHas(game.shootout_shots)
+          ? `${escapeHtml(game.shootout_saves)} save${Number(game.shootout_saves) === 1 ? "" : "s"} on ${escapeHtml(game.shootout_shots)} shot${Number(game.shootout_shots) === 1 ? "" : "s"}${Number(game.shootout_shots) > 0 ? ` (${(Number(game.shootout_saves) / Number(game.shootout_shots) * 100).toFixed(0)}%)` : ""}`
+          : soHas(game.shootout_shots) ? `${escapeHtml(game.shootout_shots)} shots` : `${escapeHtml(game.shootout_saves)} saves`
+      }</span></div>`
+    : "";
+
   const svClass =
     m.svPct === null ? "" : m.svPct >= 92 ? "good" : m.svPct < 88 ? "bad" : "";
 
@@ -22979,6 +23713,7 @@ function renderGameOverviewHero(game, m){
         ${homeAway ? `<span>· ${homeAway}</span>` : ""}
         ${game.shutout ? `<span>· Shutout</span>` : ""}
       </div>
+      ${shootoutLine}
     </div>
     <div class="go-hero-block">
       <div class="go-goaltending">
@@ -23581,7 +24316,7 @@ function syncGameOverviewUrl(){
   const hash = "#game-overview" + (params.toString() ? "?" + params.toString() : "");
 
   if(location.hash !== hash){
-    history.replaceState(null, "", location.pathname + location.search + hash);
+    history.replaceState(history.state, "", location.pathname + location.search + hash);
   }
 
 }
@@ -23589,7 +24324,7 @@ function syncGameOverviewUrl(){
 function clearGameOverviewUrl(){
 
   if(location.hash.startsWith("#game-overview")){
-    history.replaceState(null, "", location.pathname + location.search);
+    history.replaceState(history.state, "", location.pathname + location.search);
   }
 
 }
@@ -24554,6 +25289,8 @@ function editGame(gameId){
   document.getElementById("ag-team-goals").value = game.team_goals ?? "";
   document.getElementById("ag-opponent-goals").value = game["opponent goals"] ?? "";
   document.getElementById("ag-shots-against").value = game.shots_against ?? "";
+  document.getElementById("ag-so-shots").value = game.shootout_shots ?? "";
+  document.getElementById("ag-so-saves").value = game.shootout_saves ?? "";
   document.getElementById("ag-saves").value = game.saves ?? "";
   document.getElementById("ag-goals-against").value = game.goals_against ?? "";
   document.getElementById("ag-minutes").value = game.minutes_played ?? "";
@@ -26119,11 +26856,11 @@ function setupAdminLiveTagGoalieSelect(){
   document.getElementById("lt-ai-card").style.display = "";
 
   const goalies =
-    adminProfiles.filter(p => p.role === "goalie");
+    adminProfiles.filter(p => p.role === "goalie" || p.role === "coach");
 
   select.innerHTML =
     goalies.length
-      ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}</option>`).join("")
+      ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}${g.role === "coach" ? " (coach)" : ""}</option>`).join("")
       : `<option value="">No goalie accounts exist yet</option>`;
 
   renderLiveTagContinueOptions();
@@ -27696,6 +28433,8 @@ document.getElementById("addgame-form")
         saves: numOrNull(document.getElementById("ag-saves").value),
         goals_against: numOrNull(document.getElementById("ag-goals-against").value),
         minutes_played: numOrNull(document.getElementById("ag-minutes").value),
+        shootout_shots: numOrNull(document.getElementById("ag-so-shots").value),
+        shootout_saves: numOrNull(document.getElementById("ag-so-saves").value),
         shutout: document.getElementById("ag-shutout").checked,
         notes: textOrNull(document.getElementById("ag-notes").value)
       };
@@ -28123,11 +28862,13 @@ function toggleVideoNewGameFields(){
     const goalies =
       currentRole === "coach"
         ? coachGoalieProfiles
-        : adminProfiles.filter(p => p.role === "goalie");
+        : adminProfiles.filter(p => p.role === "goalie" || p.role === "coach");
 
+    // Admin can also add film to a coach's own account (a coach who tracks
+    // their own games, or who signed up with a goalie profile).
     goalieSelect.innerHTML =
       goalies.length
-        ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}</option>`).join("")
+        ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}${currentRole === "admin" && g.role === "coach" ? " (coach)" : ""}</option>`).join("")
         : `<option value="">No goalie accounts exist yet</option>`;
 
   }
@@ -28250,7 +28991,9 @@ async function renderCustomerVideoList(){
 
   try{
     // RLS already scopes this to the signed-in user's own videos.
-    videos = await qFiltered("game_videos", "order=created_at.desc");
+    // Shot clips aren't requests the goalie sent (they only ever hid below), and
+    // a busy goalie has hundreds: leave them out so every visit is much smaller.
+    videos = await qFilteredAll("game_videos", "status=neq.clip&order=created_at.desc,id.desc");
   }
   catch(error){
     container.innerHTML = `<div class="empty-state">Could not load your uploads.</div>`;
@@ -28290,7 +29033,7 @@ async function renderCustomerVideoList(){
           st === "approved" ? "Stats ready" :
           st === "needs_attention" ? `Needs your attention${noted.admin_note ? ": " + noted.admin_note : "."}` :
           st === "in_review" ? "In review. Your stats appear here once they're checked and approved." :
-          "Received. Waiting for review.";
+          "Received. Please allow up to 24 hours for your stats.";
 
         const pill =
           st === "approved" ? "result-win" :
@@ -28490,8 +29233,28 @@ async function sendFilmLink(){
   }
 
   let game = "";
+  let goalieName = "";
+  const linkNewGame = document.getElementById("video-new-game-toggle").checked;
 
-  if(document.getElementById("video-new-game-toggle").checked){
+  // A coach says which of their goalies the film is for.
+  if(currentRole === "coach"){
+    let gid = null;
+    if(linkNewGame){
+      gid = document.getElementById("video-new-game-goalie-select").value;
+    }
+    else{
+      const pickedG = document.getElementById("video-game-select").selectedOptions[0];
+      gid = pickedG ? pickedG.getAttribute("data-user-id") : null;
+    }
+    const gp = gid ? coachGoalieProfiles.find(x => x.id === gid) : null;
+    if(!gp){
+      showToast("Pick which goalie this film is for.", "error");
+      return;
+    }
+    goalieName = gp.full_name || "";
+  }
+
+  if(linkNewGame){
     const opponent = textOrNull(document.getElementById("video-new-game-opponent").value);
     const date = textOrNull(document.getElementById("video-new-game-date").value);
     const homeAway = document.getElementById("video-new-game-homeaway").value;
@@ -28522,7 +29285,8 @@ async function sendFilmLink(){
         accessToken: currentSession.access_token,
         url: url,
         game: game,
-        jerseyColor: jerseyColor
+        jerseyColor: jerseyColor,
+        goalie: goalieName
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -28612,6 +29376,23 @@ async function uploadGameVideo(){
       return;
     }
 
+  }
+
+  // A goalie whose coach is out of games needs games of their own to start a
+  // new one. Say so now, before a big upload runs (the database enforces it too).
+  if(currentRole === "goalie" && isNewGame){
+    const gate = await loadGoalieGate();
+    if(gate && gate.allowed === false){
+      if(gate.coach_uploads){
+        showToast(`${gate.coach_name || "Your coach"} uploads your games for you. Send your film to them.`, "error");
+        renderCoachCreditsLine();
+        return;
+      }
+      showToast(`${gate.coach_name || "Your coach"} is out of games. Buy games of your own to add a new game.`, "error");
+      renderCoachCreditsLine();
+      openPlansModal();
+      return;
+    }
   }
 
   let gameId = null;
@@ -28805,7 +29586,7 @@ async function uploadGameVideo(){
       ? (currentRole === "coach"
           ? `Uploaded for ${forName}. We'll tag it and the stats will appear in their account once it's approved.`
           : `Uploaded for ${forName}. It's in the video review queue now, and it shows in their account as a request.`)
-      : "Sent! We'll review your game and you'll see the stats here once they're approved.";
+      : "Sent! We'll review your game and you'll see the stats here once they're approved. Please allow up to 24 hours.";
     if(files.length > 1){
       statusEl.textContent += ` All ${files.length} files went in as one game.`;
     }
@@ -29006,9 +29787,16 @@ async function renderAdminVideoList(){
   const container = document.getElementById("admin-video-list-container");
   if(!container){ return; }
 
+  // After a refresh this can run before the admin data has loaded; the
+  // goalie names come from the profiles, so make sure they're here.
+  if(!adminProfiles.length){
+    try{ adminProfiles = await q("profiles"); }
+    catch(profileErr){ console.warn("Could not load profiles for the review list:", profileErr); }
+  }
+
   try{
     // is_admin() in RLS means this sees every customer's videos.
-    reviewQueueCache = await qFiltered("game_videos", "order=created_at.desc");
+    reviewQueueCache = await qFilteredAll("game_videos", "order=created_at.desc,id.desc");
   }
   catch(error){
     container.innerHTML = `<div class="empty-state">Could not load requests.</div>`;
@@ -29188,6 +29976,8 @@ async function openReview(videoId){
   review.markOut = null;
   review.cutHistory = [];
   review.drafts = [];
+  review.offDrafts = [];
+  review.otherOff = [];
   review.otherDrafts = [];
   review.candidates = ((v.period_marks && Array.isArray(v.period_marks._candidates)) ? v.period_marks._candidates : [])
     .map(c => ({ t: Number(c.t), confidence: Number(c.c) || 0, goal: !!c.g, ...(Number.isFinite(Number(c.s)) && Number.isFinite(Number(c.e)) ? { s: Number(c.s), e: Number(c.e) } : {}), ...(c.src ? { src: String(c.src) } : {}) }))
@@ -29215,6 +30005,7 @@ async function openReview(videoId){
 
   document.getElementById("rv-queue-view").hidden = true;
   document.getElementById("rv-workspace").hidden = false;
+  navPush();
 
   document.getElementById("rv-title").textContent = reviewOwnerName(v);
   renderReviewSub();
@@ -29238,7 +30029,8 @@ async function openReview(videoId){
     console.error(error);
   }
   else{
-    review.drafts = data || [];
+    review.drafts = (data || []).filter(d => !d.off_film);
+    review.offDrafts = (data || []).filter(d => d.off_film);
   }
 
   // The shot list shows every file's shots together, so also load the
@@ -29247,7 +30039,7 @@ async function openReview(videoId){
   const siblingIds = reviewPartsOf(v).filter(p => String(p.id) !== String(v.id)).map(p => p.id);
   if(siblingIds.length && !error){
     const sib = await supabaseClient.from("video_shot_drafts").select("*").in("game_video_id", siblingIds).order("t_seconds");
-    if(!sib.error){ review.otherDrafts = sib.data || []; }
+    if(!sib.error){ review.otherDrafts = (sib.data || []).filter(d => !d.off_film); review.otherOff = (sib.data || []).filter(d => d.off_film); }
     else{ console.error(sib.error); }
   }
 
@@ -29292,6 +30084,12 @@ function closeReview(){
 
   renderAdminVideoList();
 
+  // Closed from the page itself: drop the Review's history entry too, so
+  // back doesn't reopen it.
+  if(!navRestoring && history.state && history.state.review){
+    history.back();
+  }
+
 }
 
 function renderReviewHeader(){
@@ -29330,12 +30128,21 @@ function renderReviewHeader(){
     Number(v.scan_progress) > 0 ? "Resume AI" : "Run AI";
 
   const marks = v.period_marks || {};
+  // Each mark is a chip with an x, so a wrong mark can be taken back off.
+  const chip = (text, onclick, label) =>
+    `<span class="rv-pchip">${escapeHtml(text)}<button type="button" onclick="${onclick}" title="Remove this mark" aria-label="Remove ${escapeHtml(label)}">×</button></span>`;
   const parts = ["2", "3", "OT"].filter(p => marks[p] !== undefined && marks[p] !== null)
-    .map(p => `${p === "OT" ? "OT" : p === "2" ? "2nd" : "3rd"} at ${formatClock(marks[p])}`);
+    .map(p => {
+      const name = p === "OT" ? "OT" : p === "2" ? "2nd" : "3rd";
+      return chip(`${name} at ${formatClock(marks[p])}`, `removeReviewPeriod(${jsArg(p)})`, `the ${name} period mark`);
+    });
   const startP = ["2", "3", "OT"].includes(marks._start) ? marks._start : null;
-  const startLabel = startP ? `Starts in ${startP === "OT" ? "OT" : startP === "2" ? "2nd" : "3rd"}` : null;
-  document.getElementById("rv-period-note").textContent =
-    [startLabel, ...parts].filter(Boolean).join(" · ") || "Until marked, every shot counts as 1st period.";
+  const startLabel = startP
+    ? chip(`Starts in ${startP === "OT" ? "OT" : startP === "2" ? "2nd" : "3rd"}`, `setReviewStartPeriod("1")`, "the starting period")
+    : null;
+  const noteEl = document.getElementById("rv-period-note");
+  const chips = [startLabel, ...parts].filter(Boolean);
+  noteEl.innerHTML = chips.length ? chips.join(" ") : "Until marked, every shot counts as 1st period.";
 
 }
 
@@ -29343,6 +30150,71 @@ function showReviewPlayerMessage(text){
   const el = document.getElementById("rv-player-msg");
   el.textContent = text || "";
   el.hidden = !text;
+}
+
+// Swap this game's film for a fixed copy (a re-encode of the same game, same
+// length). Everything tied to the video row stays: shot tags, cuts, period
+// marks, the net/puck setup. Uploads into the goalie's folder like any other
+// admin upload and then points the row at the new file. The old file is left
+// in storage, so nothing is lost if the new one turns out to be wrong.
+async function replaceReviewFilm(input){
+  const file = input && input.files && input.files[0];
+  if(input){ input.value = ""; }
+  const v = review.video;
+  const btn = document.getElementById("rv-replace-btn");
+  if(!file || !v){ return; }
+  if(review.scanning){ showToast("The AI is running on this video. Wait for it to finish, then replace the film.", "error"); return; }
+
+  // Read the new file's length first, so a wrong file is caught before the upload.
+  const newLen = await new Promise(resolve => {
+    const probe = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const done = d => { URL.revokeObjectURL(url); resolve(d); };
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => done(Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.onerror = () => done(null);
+    probe.src = url;
+  });
+  if(!newLen){
+    showToast("This browser can't read that file. Re-encode it to H.264 (.mp4) first, then try again.", "error");
+    return;
+  }
+  const oldLen = Number(v.duration_seconds) || 0;
+  if(oldLen && Math.abs(newLen - oldLen) > Math.max(20, oldLen * 0.02)){
+    const ok = window.confirm(
+      `The new film is ${Math.round(newLen / 60)} min but the current one is ${Math.round(oldLen / 60)} min. ` +
+      `The tags are placed by time, so a different length will put them in the wrong spots.\n\nReplace it anyway?`
+    );
+    if(!ok){ return; }
+  }
+
+  const label = btn ? btn.textContent : "";
+  try{
+    if(btn){ btn.disabled = true; }
+    const key = await uploadFileToR2(file, (done, total) => {
+      if(btn){ btn.textContent = `Uploading ${Math.round(done / total * 100)}%`; }
+    }, v.user_id, true);
+
+    const { data, error } = await supabaseClient.from("game_videos")
+      .update({ storage_path: key, duration_seconds: newLen }).eq("id", v.id).select("id,storage_path");
+    if(error){ throw error; }
+    if(!data || !data.length){ throw new Error("The film uploaded but the game didn't switch to it. Check that you're signed in as admin."); }
+
+    v.storage_path = key;
+    v.duration_seconds = newLen;
+    if(typeof reviewQueueCache !== "undefined" && Array.isArray(reviewQueueCache)){
+      reviewQueueCache = reviewQueueCache.map(r => r.id === v.id ? { ...r, storage_path: key, duration_seconds: newLen } : r);
+    }
+    showToast("Film replaced. Your tags and cuts are untouched.", "success");
+    await loadReviewVideo();
+  }
+  catch(err){
+    console.error(err);
+    showToast((err && err.message) || "Couldn't replace the film.", "error");
+  }
+  finally{
+    if(btn){ btn.disabled = false; btn.textContent = label || "Replace film"; }
+  }
 }
 
 async function getSignedVideoUrl(videoId){
@@ -30224,8 +31096,9 @@ function renderReviewShots(){
     })
   ].sort((x, y) => (x.part - y.part) || (Number(x.d.t_seconds) - Number(y.d.t_seconds)));
 
-  const total = allRows.length;
-  const goals = allRows.filter(r => r.d.outcome === "goal").length;
+  const offAll = reviewOffDrafts().concat(review.otherOff || []);
+  const total = allRows.length + offAll.length;
+  const goals = allRows.filter(r => r.d.outcome === "goal").length + offAll.filter(d => d.outcome === "goal").length;
 
   document.getElementById("rv-count").textContent = total ? `(${total})` : "";
   document.getElementById("rv-tally").textContent =
@@ -30275,9 +31148,86 @@ function renderReviewShots(){
     fillBtn.textContent = `AI fill all (${basic})`;
   }
 
+  renderReviewOffFilm();
   renderReviewChecklist();
   renderReviewTimeline();
 
+}
+
+/* ---------- shots the camera missed ----------
+   Kept apart from review.drafts on purpose: they have no time in the
+   video, so nothing that works from shot times (the timeline, N / P, action
+   play, AI fill, training labels) ever sees them. They're saved as
+   video_shot_drafts rows with off_film = true and published as shots with
+   no video and no clip. */
+
+function reviewOffDrafts(){
+  return review.offDrafts || [];
+}
+
+function renderReviewOffFilm(){
+  const list = document.getElementById("rv-off-list");
+  if(!list){ return; }
+  const offs = reviewOffDrafts();
+  const goals = offs.filter(d => d.outcome === "goal").length;
+  document.getElementById("rv-off-count").textContent = offs.length ? `(${offs.length})` : "";
+  const per = id => ["1", "2", "3", "OT"].map(k => `<option value="${k}">${k === "OT" ? "OT" : k}</option>`).join("");
+  list.innerHTML = offs.map(d => `
+    <li class="rv-off-row${d.outcome === "goal" ? " is-goal" : ""}">
+      <select onchange="setReviewOffPeriod(${jsArg(d.id)}, this.value)" aria-label="Period">${per().replace(`value="${escapeHtml(String(d.period || "1"))}"`, `value="${escapeHtml(String(d.period || "1"))}" selected`)}</select>
+      <button type="button" class="rv-linkbtn" onclick="toggleReviewOffOutcome(${jsArg(d.id)})" title="Switch between save and goal">${d.outcome === "goal" ? "Goal" : "Save"}</button>
+      <button type="button" class="rv-shot-x" onclick="deleteReviewOff(${jsArg(d.id)})" title="Remove it" aria-label="Remove this shot">×</button>
+    </li>`).join("");
+  if(offs.length){
+    list.insertAdjacentHTML("afterbegin", `<li class="small-note">${offs.length - goals} save${offs.length - goals === 1 ? "" : "s"} · ${goals} goal${goals === 1 ? "" : "s"}, no clips</li>`);
+  }
+}
+
+async function addReviewOffFilm(outcome){
+  if(!review.video){ return; }
+  const n = Math.max(1, Math.min(60, parseInt(document.getElementById("rv-off-n").value, 10) || 1));
+  const period = document.getElementById("rv-off-period").value || "1";
+  const rows = Array.from({ length: n }, () => ({
+    game_video_id: review.video.id, t_seconds: 0, period, outcome, source: "admin", off_film: true
+  }));
+  const { data, error } = await supabaseClient.from("video_shot_drafts").insert(rows).select();
+  if(error){
+    showToast(`Could not add them${/off_film/.test(error.message || "") ? " (run supabase/migrations/20261206_review_off_film_shots.sql first)" : ": " + error.message}`, "error");
+    return;
+  }
+  review.offDrafts = reviewOffDrafts().concat(data || []);
+  renderReviewShots();
+  markReviewInProgress();
+  showToast(`Added ${n} ${outcome === "goal" ? "goal" : "save"}${n === 1 ? "" : "s"} not on film (${period === "OT" ? "OT" : "period " + period}).`, "success");
+}
+
+async function setReviewOffPeriod(id, period){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const { error } = await supabaseClient.from("video_shot_drafts").update({ period }).eq("id", d.id);
+  if(error){ showToast(`Could not save: ${error.message}`, "error"); return; }
+  d.period = period;
+  markReviewInProgress();
+}
+
+async function toggleReviewOffOutcome(id){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const outcome = d.outcome === "goal" ? "save" : "goal";
+  const { error } = await supabaseClient.from("video_shot_drafts").update({ outcome }).eq("id", d.id);
+  if(error){ showToast(`Could not save: ${error.message}`, "error"); return; }
+  d.outcome = outcome;
+  renderReviewShots();
+  markReviewInProgress();
+}
+
+async function deleteReviewOff(id){
+  const d = reviewOffDrafts().find(x => String(x.id) === String(id));
+  if(!d){ return; }
+  const { error } = await supabaseClient.from("video_shot_drafts").delete().eq("id", d.id);
+  if(error){ showToast(`Could not remove it: ${error.message}`, "error"); return; }
+  review.offDrafts = reviewOffDrafts().filter(x => x !== d);
+  renderReviewShots();
 }
 
 // A shot from another file of this request: open that file, then select it.
@@ -30901,11 +31851,34 @@ async function markReviewPeriod(period){
   const v = review.video;
   if(!v){ return; }
   const t = Math.round(document.getElementById("rv-video").currentTime * 10) / 10;
+  const before = v.period_marks;
   v.period_marks = { ...(v.period_marks || {}), [period]: t };
-  const { error } = await supabaseClient.from("game_videos").update({ period_marks: v.period_marks }).eq("id", v.id);
-  if(error){ showToast(`Could not save the period mark: ${error.message}`, "error"); return; }
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    showToast(`Could not save the period mark: ${error.message}`, "error");
+    return;
+  }
   renderReviewHeader();
   renderReviewShots();
+}
+
+async function removeReviewPeriod(period){
+  const v = review.video;
+  if(!v){ return; }
+  const before = v.period_marks;
+  const marks = { ...(v.period_marks || {}) };
+  delete marks[period];
+  v.period_marks = marks;
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    showToast(`Could not remove the period mark: ${error.message}`, "error");
+    return;
+  }
+  renderReviewHeader();
+  renderReviewShots();
+  showToast(`Removed the ${period === "OT" ? "OT" : period === "2" ? "2nd" : "3rd"} period mark. Shots after it now count in the earlier period.`, "success");
 }
 
 /* ---------- video edit: cuts the AI never scans ----------
@@ -30961,7 +31934,16 @@ function parseCutTime(text){
 
 function reviewEditLocked(){
   if(reviewEditFinished(review.video)){
-    showToast("The edit is finished. Press Edit again to change the cuts.", "error");
+    // The "Edit again" button lives in the AI panel, which is hidden in
+    // manual-only tagging, so unlock here instead of telling the admin to
+    // press a button they can't see.
+    if(review.scanning){
+      showToast("The AI is running on this video. Wait for it to finish, then try again.", "error");
+    }
+    else{
+      reopenReviewEdit();
+      showToast("Editing is open again. Do that once more.", "success");
+    }
     return true;
   }
   return false;
@@ -31151,7 +32133,11 @@ async function finishReviewEdit(andRun){
 
 async function reopenReviewEdit(){
   const v = review.video;
-  if(!v || review.scanning){ return; }
+  if(!v){ return; }
+  if(review.scanning){
+    showToast("The AI is running on this video. Stop it first (or wait for it to finish), then press Edit again.", "error");
+    return;
+  }
   const { _edit, ...rest } = v.period_marks || {};
   const before = v.period_marks;
   v.period_marks = rest;
@@ -31484,6 +32470,12 @@ function reviewNetSideAt(t){
 function refreshReviewNetSelects(){
   const m = (review.video && review.video.period_marks) || {};
   const ok = x => x === "left" || x === "right";
+  const gc = document.getElementById("rv-goalcam");
+  if(gc){ gc.checked = m._goalcam === true; }
+  ["rv-net-side", "rv-net-side-2", "rv-net-side-3", "rv-net-side-ot"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el){ el.disabled = m._goalcam === true; }
+  });
   const startSel = document.getElementById("rv-start-period");
   if(startSel){ startSel.value = ["2", "3", "OT"].includes(m._start) ? m._start : "1"; }
   const first = document.getElementById("rv-net-side");
@@ -31497,6 +32489,24 @@ function refreshReviewNetSelects(){
     if(opt){ opt.textContent = auto ? `Auto (${auto})` : "Auto"; }
     sel.value = own;
   });
+}
+
+async function setReviewGoalcam(on){
+  const v = review.video;
+  if(!v){ return; }
+  const before = v.period_marks;
+  const marks = { ...(v.period_marks || {}) };
+  if(on){ marks._goalcam = true; } else{ delete marks._goalcam; }
+  v.period_marks = marks;
+  try{ await saveReviewMarks(v); }
+  catch(error){
+    v.period_marks = before;
+    refreshReviewNetSelects();
+    showToast(`Could not save: ${error.message}`, "error");
+    return;
+  }
+  refreshReviewNetSelects();
+  showToast(on ? "Saved: camera behind the net. The model will watch the goalie's net in every period." : "Saved: camera is at the side again. Set the goalie's net side.");
 }
 
 async function setReviewNetSide(side, period){
@@ -32659,8 +33669,8 @@ async function runReviewShotModel(){
   if(reviewMlJob(v)){ collectReviewShotModel(true); return; }
 
   const m = v.period_marks || {};
-  if(m._net !== "left" && m._net !== "right"){
-    showToast("Set the goalie's net for the 1st period first (next to the period marks). The model watches that end of the ice.", "error");
+  if(m._goalcam !== true && m._net !== "left" && m._net !== "right"){
+    showToast("Set the goalie's net for the 1st period first (next to the period marks), or tick \"Camera behind the net\". The model watches that end of the ice.", "error");
     const sel = document.getElementById("rv-net-side");
     if(sel){ sel.focus(); }
     return;
@@ -33244,7 +34254,7 @@ function toggleReviewScan(){
     collectReviewBatches(true);
     return;
   }
-  if(review.video && !(review.video.period_marks || {})._net && !review.scanning && reviewAiModel() !== "goalieiq"){
+  if(review.video && !(review.video.period_marks || {})._net && !(review.video.period_marks || {})._goalcam && !review.scanning && reviewAiModel() !== "goalieiq"){
     if(!confirm("Which net is the goalie's isn't set (next to the period marks), so the AI may flag action at the wrong end. Run the AI anyway?")){ return; }
   }
   else if(review.video && !review.scanning){
@@ -33618,6 +34628,8 @@ function fillReviewGameDetails(){
   document.getElementById("rv-gd-result").value = val(g && g.result, rg.result);
   document.getElementById("rv-gd-teamgoals").value = val(g && g.team_goals, rg.team_goals);
   document.getElementById("rv-gd-oppgoals").value = val(g && g["opponent goals"], rg.opponent_goals);
+  document.getElementById("rv-gd-sosh").value = val(g && g.shootout_shots, rg.shootout_shots);
+  document.getElementById("rv-gd-sosv").value = val(g && g.shootout_saves, rg.shootout_saves);
   document.getElementById("rv-gd-length").value = val(g && (g.minutes_played || g.game_length), rg.minutes) || reviewStandardLength(v) || "";
 }
 
@@ -33641,6 +34653,8 @@ function readReviewGameDetails(){
     result: textOrNull(document.getElementById("rv-gd-result").value),
     team_goals: numOrNull(document.getElementById("rv-gd-teamgoals").value),
     "opponent goals": numOrNull(document.getElementById("rv-gd-oppgoals").value),
+    shootout_shots: numOrNull(document.getElementById("rv-gd-sosh").value),
+    shootout_saves: numOrNull(document.getElementById("rv-gd-sosv").value),
     minutes_played: minutes && minutes > 0 ? minutes : null,
     // game_length is the regulation length of the game (the goalie's
     // standard, 60 when none is set), NOT the minutes this goalie played:
@@ -33666,6 +34680,8 @@ function onReviewGameLinkChange(){
   document.getElementById("rv-gd-result").value = g.result || "";
   document.getElementById("rv-gd-teamgoals").value = g.team_goals ?? "";
   document.getElementById("rv-gd-oppgoals").value = g["opponent goals"] ?? "";
+  document.getElementById("rv-gd-sosh").value = g.shootout_shots ?? "";
+  document.getElementById("rv-gd-sosv").value = g.shootout_saves ?? "";
   document.getElementById("rv-gd-length").value = g.minutes_played || g.game_length || "";
 }
 
@@ -33690,7 +34706,8 @@ async function saveReviewSubmission(){
   const requested = {
     ...(v.requested_game || {}),
     date: details.date, opponent: details.opponent, home_away: details.home_away, season: details.season,
-    result: details.result, team_goals: details.team_goals, opponent_goals: details["opponent goals"], minutes: details.minutes_played
+    result: details.result, team_goals: details.team_goals, opponent_goals: details["opponent goals"], minutes: details.minutes_played,
+    shootout_shots: details.shootout_shots, shootout_saves: details.shootout_saves
   };
 
   btn.disabled = true;
@@ -34098,11 +35115,11 @@ async function removeReviewPart(){
 
 function openAddVideo(){
   const goalies = (adminProfiles || [])
-    .filter(p => p.role !== "admin" && p.role !== "coach")
+    .filter(p => p.role !== "admin")
     .sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || "")));
   const sel = document.getElementById("rv-av-goalie");
   sel.innerHTML = `<option value="">Choose a goalie…</option>` + goalies.map(p =>
-    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || p.email || "Unnamed goalie")}</option>`
+    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || p.email || "Unnamed goalie")}${p.role === "coach" ? " (coach)" : ""}</option>`
   ).join("");
   document.getElementById("rv-av-status").textContent = "";
   onAddVideoGoalieChange();
@@ -34516,16 +35533,21 @@ async function publishReviewFile(item, gameId, details){
     pre_pass_y: hasPassPin(d) ? Number(d.pre_pass_y) : null,
     reboundTag: d.rebound_tag || "skip",
     ai: d.source === "ai" ? { confidence: d.ai_confidence, model: d.ai_model, notes: d.ai_notes } : null,
-    t: Number(d.t_seconds),
-    clip: reviewClipWindow(d)
+    offFilm: !!d.off_film,
+    t: d.off_film ? NaN : Number(d.t_seconds),
+    clip: d.off_film ? null : reviewClipWindow(d)
   }));
 
   const insertedShots = await insertLiveTagShots(shots.map(s => ({
     ...liveTagShotPayload(s, gameId, v.user_id),
     ...(s.ai ? { ai_reviewed_at: now } : {}),
-    game_video_id: v.id,
-    clip_start_seconds: s.clip ? s.clip.start : Math.max(0, Math.round((s.t - REVIEW_CLIP_BEFORE) * 10) / 10),
-    clip_end_seconds: s.clip ? s.clip.end : Math.round((s.t + REVIEW_CLIP_AFTER) * 10) / 10
+    ...(s.offFilm
+      ? { game_video_id: null, clip_start_seconds: null, clip_end_seconds: null }
+      : {
+          game_video_id: v.id,
+          clip_start_seconds: s.clip ? s.clip.start : Math.max(0, Math.round((s.t - REVIEW_CLIP_BEFORE) * 10) / 10),
+          clip_end_seconds: s.clip ? s.clip.end : Math.round((s.t + REVIEW_CLIP_AFTER) * 10) / 10
+        })
   })));
 
   // Give feedback drawn in Review its shot, so the goalie's shot log shows it.
@@ -34613,7 +35635,7 @@ async function approveReview(){
       const open = String(part.id) === String(current.id);
       let drafts;
       if(open){
-        drafts = review.drafts.slice();
+        drafts = review.drafts.concat(reviewOffDrafts());
       }
       else{
         const { data, error } = await supabaseClient.from("video_shot_drafts").select("*").eq("game_video_id", part.id).order("t_seconds");
@@ -34672,7 +35694,8 @@ async function approveReview(){
   const anyRepublish = plan.some(item => item.republish);
   const several = plan.length > 1;
   const fromFiles = several ? ` from ${plan.length} files` : "";
-  const countText = `${allDrafts.length} shots (${allDrafts.length - goals} saves, ${goals} goal${goals === 1 ? "" : "s"})${puckText}${fromFiles}`;
+  const offCount = allDrafts.filter(d => d.off_film).length;
+  const countText = `${allDrafts.length} shots (${allDrafts.length - goals} saves, ${goals} goal${goals === 1 ? "" : "s"}${offCount ? `; ${offCount} not on film, no clips` : ""})${puckText}${fromFiles}`;
 
   if(!confirm(allRepublish
     ? `Republish ${countText} to ${reviewOwnerName(current)}? This replaces what was published before with the ${several ? "lists as they are" : "list as it is"} now.`
@@ -34763,9 +35786,10 @@ async function approveReview(){
       await emailPublishedStats(current, gameId, allRepublish);
     }
 
-    clipRun = { total: published.reduce((n, r) => n + r.insertedShots.filter(Boolean).length, 0), finished: 0 };
+    const clippable = r => r.insertedShots.map((row, i) => (r.shots[i] && r.shots[i].offFilm ? null : row));
+    clipRun = { total: published.reduce((n, r) => n + clippable(r).filter(Boolean).length, 0), finished: 0 };
     for(const result of published){
-      const clipIds = await makeShotClips(result.video, result.shots, result.insertedShots);
+      const clipIds = await makeShotClips(result.video, result.shots, clippable(result));
       result.snapshot.clipIds = clipIds;
       await saveReviewSnapshot(result.video, result.snapshot);
       syncReviewCache(result.video);
@@ -35501,7 +36525,7 @@ function consumeStartSignupParam(){
 
   params.delete("start");
   const query = params.toString();
-  history.replaceState(null, "", location.pathname + (query ? "?" + query : "") + location.hash);
+  history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + location.hash);
 
   return true;
 

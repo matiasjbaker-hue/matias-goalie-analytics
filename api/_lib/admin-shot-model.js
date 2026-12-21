@@ -67,8 +67,9 @@ async function start(req, res) {
   if (!video || !(await storagePathIsTrusted(video))) { res.status(404).json({ error: "Video not found." }); return; }
 
   const marks = video.period_marks && typeof video.period_marks === "object" ? video.period_marks : {};
-  if (marks._net !== "left" && marks._net !== "right") {
-    res.status(400).json({ error: "Set the goalie's net for the 1st period first (next to the period marks). The model needs it to watch the right end." });
+  const goalcam = marks._goalcam === true;
+  if (!goalcam && marks._net !== "left" && marks._net !== "right") {
+    res.status(400).json({ error: "Set the goalie's net for the 1st period first (next to the period marks), or tick \"Camera behind the goalie's net\". The model needs it to watch the right end." });
     return;
   }
   const seconds = Number(video.duration_seconds) || Number(duration);
@@ -81,6 +82,12 @@ async function start(req, res) {
   // and other review state stay behind.
   const keep = {};
   ["2", "3", "OT", "_cuts", "_net", "_sides"].forEach(k => { if (marks[k] !== undefined && marks[k] !== null) keep[k] = marks[k]; });
+  if (goalcam) {
+    // Camera behind the goalie's net: the model was trained on these films with the
+    // net always read as "left" in every period (never flipped), so send exactly that.
+    keep._net = "left";
+    keep._sides = { "2": "left", "3": "left", OT: "left" };
+  }
 
   const data = await modal({
     op: "start",
