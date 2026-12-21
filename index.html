@@ -56,7 +56,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.5</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Archivo, system-ui, sans-serif; letter-spacing:.04em; color:#EEF5F0; background:rgba(18,20,18,.6); padding:1px 7px; border-radius:4px;">v1.2.6</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -26845,11 +26845,11 @@ function setupAdminLiveTagGoalieSelect(){
   document.getElementById("lt-ai-card").style.display = "";
 
   const goalies =
-    adminProfiles.filter(p => p.role === "goalie");
+    adminProfiles.filter(p => p.role === "goalie" || p.role === "coach");
 
   select.innerHTML =
     goalies.length
-      ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}</option>`).join("")
+      ? goalies.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.full_name || g.id)}${g.role === "coach" ? " (coach)" : ""}</option>`).join("")
       : `<option value="">No goalie accounts exist yet</option>`;
 
   renderLiveTagContinueOptions();
