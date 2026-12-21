@@ -26,15 +26,18 @@
 </head>
 <body>
 
-<header class="lp-bar is-page">
+<header class="lp-bar is-page fr-bar">
   <a class="lp-wordmark" href="index.html" aria-label="NETRIX, home">NETRIX</a>
   <nav class="lp-bar-links" aria-label="Main">
     <a href="index.html#features">Features</a>
     <a href="index.html#how-it-works">How it works</a>
     <a href="index.html#pricing">Pricing</a>
     <a href="index.html#questions">FAQ</a>
-    <button type="button" class="theme-toggle" data-theme-toggle onclick="toggleTheme()" aria-label="Switch to dark mode"></button>
-    <a href="index.html#get-started" class="lp-signin">Sign in</a>
+    <span class="fr-bar-actions">
+      <button type="button" class="theme-toggle" data-theme-toggle onclick="toggleTheme()" aria-label="Switch to dark mode"></button>
+      <a href="index.html#get-started" class="lp-signin">Log in</a>
+      <a href="index.html?start=signup#get-started" class="fr-bar-cta">Download the app</a>
+    </span>
   </nav>
 </header>
 
@@ -142,8 +145,8 @@
       <p>Create an account and upload a game. New goalie accounts start with a free game.</p>
     </div>
     <div class="sp-cta-links">
-      <a class="nx-btn nx-btn-primary" href="index.html?start=signup#get-started">Create account</a>
-      <a class="nx-btn nx-btn-ghost" href="index.html#get-started">Sign in</a>
+      <a class="fr-btn" href="index.html?start=signup#get-started">Create account</a>
+      <a class="fr-btn fr-btn-glass" href="index.html#get-started">Sign in</a>
     </div>
   </div>
 </section>

@@ -101,294 +101,199 @@
 
 <div id="landing-page">
 
-  <header class="lp-bar nx-bar">
+  <header class="lp-bar nx-bar fr-bar">
     <a class="lp-wordmark" href="#top" aria-label="NETRIX, home">NETRIX</a>
     <nav class="lp-bar-links" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#how-it-works">How it works</a>
       <a href="#pricing">Pricing</a>
       <a href="#questions">FAQ</a>
-      <button type="button" class="theme-toggle" data-theme-toggle onclick="toggleTheme()" aria-label="Switch to dark mode"></button>
-      <a href="#get-started" class="lp-signin" onclick="showAuthView('signin')">Sign in</a>
+      <span class="fr-bar-actions">
+        <button type="button" class="theme-toggle" data-theme-toggle onclick="toggleTheme()" aria-label="Switch to dark mode"></button>
+        <a href="#get-started" class="lp-signin" onclick="showAuthView('signin')">Log in</a>
+        <a href="#get-started" class="fr-bar-cta" data-app-link onclick="showAuthView('signup')">Download the app</a>
+      </span>
     </nav>
   </header>
 
-  <section class="nx-hero" id="top" aria-labelledby="nx-hero-title">
-    <picture class="nx-hero-photo">
-      <source srcset="assets/landing/hero.webp" type="image/webp">
-      <img src="assets/landing/hero.jpg" alt="" width="2000" height="1000" fetchpriority="high" decoding="async">
-    </picture>
-    <div class="nx-hero-copy">
-      <h1 id="nx-hero-title">Supercharge your game with Real&nbsp;Analysis</h1>
-      <p>Upload your game, get every shot tagged by a goalie analyst, and track every save, rebound and read across the season.</p>
-      <div class="nx-actions">
-        <a class="nx-btn nx-btn-primary nx-btn-lg" href="#get-started" onclick="showAuthView('signup')">Get started</a>
-        <a class="nx-btn nx-btn-ghost nx-btn-lg" href="#how-it-works">See how it works</a>
+  <section class="fr-hero" id="top" aria-labelledby="fr-hero-title">
+    <img class="fr-hero-photo" src="assets/landing/hero-ice.webp" alt="" width="1536" height="864" fetchpriority="high" decoding="async">
+    <div class="fr-inner fr-hero-grid">
+      <div class="fr-hero-copy">
+        <p class="fr-kicker fr-kicker-line">Built by goalies, for goalies</p>
+        <h1 id="fr-hero-title"><span>Know your</span> <span>game.</span></h1>
+        <p class="fr-hero-text">Review game film and track your saves, rebounds and reads in the Netrix app.</p>
+        <p class="fr-hero-note">First game free for new goalie accounts.</p>
+        <div class="fr-actions">
+          <a class="fr-btn" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
+          <a class="fr-btn fr-btn-glass" href="#how-it-works">See how it works</a>
+        </div>
+      </div>
+      <div class="fr-hero-device">
+        <img src="assets/landing/phone-hero.webp" alt="The Netrix app home screen with an overall score, skill scores and season stats. Example data." width="800" height="1614" decoding="async">
+        <div class="fr-snapshot">
+          <small>Season snapshot</small>
+          <p><b id="fr-count" data-to="91.2">91.2%</b><em>&#9650; 2.1</em></p>
+          <span>Save percentage</span>
+        </div>
+        <p class="fr-illus">Illustrative app data</p>
       </div>
     </div>
   </section>
 
-  <section class="nx-strip" aria-labelledby="nx-strip-title">
-    <div class="nx-strip-window">
-      <ul class="nx-strip-track">
-        <li>Every shot tagged</li>
-        <li>Shot quality &amp; GSAx</li>
-        <li>Rebound control by body part</li>
-        <li>Situations &amp; screens</li>
-        <li>Period by period</li>
-        <li>Puck playing</li>
-        <li>Shot clips</li>
-        <li>Post-game PDF report</li>
-        <li aria-hidden="true">Every shot tagged</li>
-        <li aria-hidden="true">Shot quality &amp; GSAx</li>
-        <li aria-hidden="true">Rebound control by body part</li>
-        <li aria-hidden="true">Situations &amp; screens</li>
-        <li aria-hidden="true">Period by period</li>
-        <li aria-hidden="true">Puck playing</li>
-        <li aria-hidden="true">Shot clips</li>
-        <li aria-hidden="true">Post-game PDF report</li>
+  <section class="fr-teams" aria-labelledby="fr-teams-title">
+    <p id="fr-teams-title">Ontario &amp; U.S. hockey teams and goalie schools</p>
+    <div class="fr-teams-window">
+      <ul class="fr-teams-track">
+        <li><img src="assets/landing/teams/aurora-tigers.png" alt="Aurora Tigers" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/redhawks.png" alt="Redhawks" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/elite-ice-analytics.png" alt="Elite Ice Analytics" width="80" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/tc-goaltending.png" alt="TC Goaltending" width="64" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/green-mountain-goaltending.png" alt="Green Mountain Goaltending" width="61" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/st-catharines-falcons.png" alt="St. Catharines Falcons" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/rochester-grizzlies.png" alt="Rochester Grizzlies" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/alexandria-blizzard.png" alt="Alexandria Blizzard" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/helena-bighorns.png" alt="Helena Bighorns" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/willmar-warhawks.png" alt="Willmar Warhawks" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/oakville-blades.png" alt="Oakville Blades" width="80" height="53" loading="lazy" decoding="async"></li>
+        <li><img src="assets/landing/teams/pelham-panthers.png" alt="Pelham Panthers" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/aurora-tigers.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/redhawks.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/elite-ice-analytics.png" alt="" width="80" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/tc-goaltending.png" alt="" width="64" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/green-mountain-goaltending.png" alt="" width="61" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/st-catharines-falcons.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/rochester-grizzlies.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/alexandria-blizzard.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/helena-bighorns.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/willmar-warhawks.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/oakville-blades.png" alt="" width="80" height="53" loading="lazy" decoding="async"></li>
+        <li aria-hidden="true"><img src="assets/landing/teams/pelham-panthers.png" alt="" width="73" height="53" loading="lazy" decoding="async"></li>
       </ul>
     </div>
-    <p id="nx-strip-title">What comes back from every game you upload</p>
   </section>
 
-  <section class="nx-sheet nx-pricing" id="pricing" aria-labelledby="nx-pricing-title">
-    <div class="nx-inner">
-      <div class="nx-head nx-head-center">
-        <span class="nx-tag">Pricing</span>
-        <h2 class="nx-h2" id="nx-pricing-title">The perfect plan for your needs</h2>
-        <p class="nx-lede">New goalie accounts get their first game free. Each tracked game uses one game credit.</p>
+  <section class="fr-app" id="features" aria-labelledby="fr-app-title">
+    <div class="fr-inner fr-app-grid">
+      <div class="fr-app-copy">
+        <p class="fr-kicker">The Netrix app</p>
+        <h2 class="fr-display" id="fr-app-title">Your game.<br>In your pocket.</h2>
+        <p class="fr-app-lede">Review games and track your season in the Netrix app. You can also view your reports and stats in the web dashboard.</p>
+        <ol class="fr-steps" id="how-it-works">
+          <li><b aria-hidden="true">01</b><div><h3>Upload your game film</h3><p>Start with footage you already have. Netrix breaks it down into a game report.</p></div></li>
+          <li><b aria-hidden="true">02</b><div><h3>Review your performance</h3><p>See six skill scores and game stats, from saves and shot locations to rebound control.</p></div></li>
+          <li><b aria-hidden="true">03</b><div><h3>Bring it to practice</h3><p>Compare games and bring the trends to your coach. Use them to guide what you work on together.</p></div></li>
+        </ol>
+        <a class="fr-btn" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
       </div>
 
-      <div class="nx-plans">
-
-        <article class="nx-plan">
-          <p class="nx-plan-kicker">Pay per game</p>
-          <h3 class="nx-plan-name">$12</h3>
-          <p class="nx-plan-unit">for one tracked game</p>
-          <hr>
-          <p class="nx-plan-label">Every game includes</p>
-          <ul class="nx-checks">
-            <li>Every shot tagged from your film</li>
-            <li>GSAx, rebounds and situations</li>
-            <li>Shot clips for every tag</li>
-            <li>Post-game PDF report</li>
-          </ul>
-          <a class="nx-btn nx-btn-ghost" href="#get-started" onclick="showAuthView('signup')">Get started</a>
-        </article>
-
-        <article class="nx-plan nx-plan-feature">
-          <p class="nx-plan-kicker">Monthly <span class="nx-plan-badge">AI Coach</span></p>
-          <h3 class="nx-plan-name">Goalie Plus</h3>
-          <p class="nx-plan-unit">Price shown when you subscribe</p>
-          <hr>
-          <p class="nx-plan-label">Everything in a game, plus</p>
-          <ul class="nx-checks">
-            <li>Up to 10 tracked games a month</li>
-            <li>AI Coach on your whole season</li>
-            <li>AI-written analysis in every report</li>
-            <li>Manage or cancel from Billing</li>
-          </ul>
-          <a class="nx-btn nx-btn-primary" href="#get-started" onclick="showAuthView('signup')">Get started</a>
-        </article>
-
-        <article class="nx-plan nx-plan-green">
-          <p class="nx-plan-kicker">Game packs</p>
-          <h3 class="nx-plan-name">$50</h3>
-          <p class="nx-plan-unit">for 5 games, $10 a game</p>
-          <hr>
-          <p class="nx-plan-label">Packs</p>
-          <ul class="nx-checks">
-            <li>5 games for $50</li>
-            <li>10 games for $90, $9 a game</li>
-            <li>Bring a goalie, get a free game</li>
-          </ul>
-          <a class="nx-btn nx-btn-ghost" href="#get-started" onclick="showAuthView('signup')">Get started</a>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <section class="nx-sheet nx-sheet-round nx-mission" aria-label="Our mission">
-    <div class="nx-inner">
-      <div class="nx-card nx-mission-card">
-        <img src="assets/landing/goalie-stance.webp" alt="A young goalie in white and blue gear sets in his stance in front of the net." width="900" height="1350" loading="lazy" decoding="async">
-        <div class="nx-mission-copy">
-          <p class="nx-mission-text">Our mission is to put a goalie analyst behind every game, <span>so every save is understood and every session has a purpose.</span></p>
-          <a class="nx-btn nx-btn-ghost nx-btn-sm" href="#get-started" onclick="showAuthView('signup')">Get started</a>
+      <div class="fr-panel">
+        <div class="fr-panel-top"><span>Netrix / Mobile app</span><span>Illustrative app data</span></div>
+        <div class="fr-panel-body">
+          <img class="fr-panel-phone" src="assets/landing/phone-app.webp" alt="The Netrix app season overview. Example data." width="700" height="1412" loading="lazy" decoding="async">
+          <div class="fr-panel-side">
+            <h3 class="fr-panel-label">Skill breakdown</h3>
+            <div class="fr-skill">
+              <div class="fr-skill-top">
+                <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" pathLength="100" class="trk"/><circle cx="36" cy="36" r="32" pathLength="100" class="val"/><text x="36" y="46" text-anchor="middle">87</text></svg>
+                <p><small>Overall score</small><strong>Top 12%</strong><em>in U18 AAA</em></p>
+              </div>
+              <div class="fr-meter"><span>Positioning</span><b>94</b><i style="--v:94%"></i></div>
+              <div class="fr-meter"><span>Rebound control</span><b>88</b><i style="--v:88%"></i></div>
+              <div class="fr-meter"><span>Puck tracking</span><b>91</b><i style="--v:91%"></i></div>
+            </div>
+            <h3 class="fr-panel-label">Shot map</h3>
+            <div class="fr-heat" id="lp-sample-map" role="img" aria-label="Example heat map: most shots come from the slot and the faceoff circles."></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="nx-sheet nx-sheet-round nx-sheet-lift nx-feedback" id="features" aria-labelledby="nx-feedback-title">
-    <div class="nx-inner">
-      <div class="nx-head">
-        <h2 class="nx-h2" id="nx-feedback-title">Feedback from real analysts.</h2>
-        <p class="nx-lede">Every shot tagged from your film by the NETRIX team, with notes on what to work on next.</p>
-      </div>
-    </div>
-    <div class="nx-rail-wrap">
-      <ul class="nx-rail" id="nx-rail" aria-label="What NETRIX does">
-        <li class="nx-photo-card"><img src="assets/landing/goalie-stance.webp" alt="" width="900" height="1350" loading="lazy" decoding="async"><p>Train smarter. Save more.</p></li>
-        <li class="nx-photo-card"><img src="assets/landing/goalie-orange.webp" alt="" width="1100" height="733" loading="lazy" decoding="async"><p>Upload your game.<br>We do the rest.</p></li>
-        <li class="nx-photo-card"><img src="assets/landing/goalie-drill.webp" alt="" width="1100" height="733" loading="lazy" decoding="async"><p>Your goaltending,<br>measured.</p></li>
-        <li class="nx-photo-card"><img src="assets/landing/goalie-pads.webp" alt="" width="1400" height="933" loading="lazy" decoding="async"><p>Every rebound,<br>accounted for.</p></li>
-      </ul>
-      <div class="nx-dots" id="nx-rail-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+  <section class="fr-mission" aria-labelledby="fr-mission-title">
+    <img class="fr-mission-photo" src="assets/landing/mission-goalie.webp" alt="A goalie in an Oakville Rangers jersey standing in the crease." width="1500" height="1085" loading="lazy" decoding="async">
+    <div class="fr-inner">
+      <p class="fr-kicker">Our mission</p>
+      <h2 class="fr-display" id="fr-mission-title">Make every<br>game count.</h2>
+      <p>We turn game film into insights you can bring to your coach and use together at your next practice.</p>
+      <a class="fr-btn fr-btn-sm" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
     </div>
   </section>
 
-  <section class="nx-sheet nx-sheet-round nx-voices" aria-labelledby="testimonials-heading">
-    <div class="nx-inner">
-      <div class="nx-head">
-        <h2 class="nx-h2" id="testimonials-heading">What Goalies Say</h2>
-        <p class="nx-lede">From goalies who track their games with NETRIX.</p>
+  <section class="fr-pricing" id="pricing" aria-labelledby="fr-pricing-title">
+    <div class="fr-inner">
+      <div class="fr-pricing-head">
+        <div>
+          <h2 id="fr-pricing-title">Plans and pricing</h2>
+          <p>Review one game or keep tracking your season.</p>
+        </div>
+        <div class="fr-free">
+          <h3>First game free</h3>
+          <p>For new goalie accounts.</p>
+          <a class="fr-btn fr-btn-square" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
+        </div>
       </div>
 
-      <div class="nx-voices-grid">
+      <h3 class="fr-plans-title">Subscriptions</h3>
+      <div class="fr-plans">
+        <article class="fr-plan">
+          <h4>Starter</h4><p class="fr-plan-for">For goalies</p>
+          <p class="fr-plan-games">Up to 3 games</p><p class="fr-plan-unit">per month</p>
+          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Starter <i aria-hidden="true">&rarr;</i></a>
+        </article>
+        <article class="fr-plan fr-plan-pro">
+          <h4>Pro</h4><p class="fr-plan-for">For goalies</p>
+          <p class="fr-plan-games">Up to 6 games</p><p class="fr-plan-unit">per month</p>
+          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Pro <i aria-hidden="true">&rarr;</i></a>
+        </article>
+        <article class="fr-plan">
+          <h4>Elite</h4><p class="fr-plan-for">For goalies</p>
+          <p class="fr-plan-games">Up to 10 games</p><p class="fr-plan-unit">per month</p>
+          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Elite <i aria-hidden="true">&rarr;</i></a>
+        </article>
+        <article class="fr-plan">
+          <h4>Coach</h4><p class="fr-plan-for">For coaches</p>
+          <p class="fr-plan-games">Unlimited games</p>
+          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Coach <i aria-hidden="true">&rarr;</i></a>
+        </article>
+      </div>
 
-        <figure class="nx-voice nx-voice-photo">
-          <img class="nx-voice-bg" src="assets/landing/goalie-rink.webp" alt="" width="1000" height="667" loading="lazy" decoding="async">
-          <blockquote><p>&ldquo;It helps tell the full story behind your game and points out specific areas to focus on.&rdquo;</p></blockquote>
-          <figcaption>
-            <img src="testimonial-maija.jpg" alt="" width="44" height="44" loading="lazy">
-            <span><strong>Maija St-Pierre</strong><span>Team Canada U18 alum · Committed to St. Thomas (NCAA D1)</span></span>
-          </figcaption>
+      <div class="fr-ppg">
+        <div>
+          <h3>Pay per Game</h3>
+          <p>One report with six skill scores to share with your coach. No subscription required.</p>
+        </div>
+        <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Start with one game <i aria-hidden="true">&rarr;</i></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="fr-voices" aria-labelledby="testimonials-heading">
+    <div class="fr-inner">
+      <h2 class="nx-h2" id="testimonials-heading">What Goalies Say</h2>
+      <p class="fr-voices-lede">How goalies use Netrix to understand their game and know what to work on.</p>
+
+      <div class="fr-voices-grid">
+        <figure class="fr-voice fr-voice-photo">
+          <img src="testimonial-alex.jpg" alt="Alex Beaupre in goalie gear for the Niagara IceDogs" width="400" height="400" loading="lazy" decoding="async">
+          <blockquote><p>&ldquo;The stat that surprised me the most is the rebound control from different areas of your body. It helped me understand where I need to work on instead of guessing and just thinking everything needed to get better.&rdquo;</p></blockquote>
+          <figcaption><b aria-hidden="true">AB</b><span><strong>Alex Beaupre</strong>Pelham Panthers · Signed with the Niagara IceDogs (OHL)</span></figcaption>
         </figure>
-
-        <div class="nx-voices-stack">
-          <figure class="nx-voice">
-            <blockquote><p>&ldquo;It helped me understand where I need to work on instead of guessing and just thinking everything needed to get better.&rdquo;</p></blockquote>
-            <figcaption>
-              <img src="testimonial-alex.jpg" alt="" width="44" height="44" loading="lazy">
-              <span><strong>Alex Beaupre</strong><span>Signed with the Niagara IceDogs (OHL)</span></span>
-            </figcaption>
-          </figure>
-          <figure class="nx-voice">
-            <blockquote><p>&ldquo;It makes tracking my progress throughout the season a lot easier.&rdquo;</p></blockquote>
-            <figcaption>
-              <img src="testimonial-marcus.jpg" alt="" width="44" height="44" loading="lazy">
-              <span><strong>Marcus Cruz D&rsquo;Annunzio</strong><span>Oakville Blades (OJHL)</span></span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="nx-voice nx-voice-blue">
-          <img class="nx-voice-top" src="assets/landing/goalie-drill.webp" alt="" width="1100" height="733" loading="lazy" decoding="async">
-          <div class="nx-voice-blue-body">
-            <p class="nx-voice-blue-text">Coaches see every goalie they develop in one place, with notes that stay beside the numbers.</p>
-            <a class="nx-btn nx-btn-ghost nx-btn-sm" href="goalies-coaches.html">For goalies &amp; coaches</a>
-          </div>
-        </div>
-
-        <div class="nx-voices-row2">
-        <div class="nx-card nx-photo-cta">
-          <img src="assets/landing/goalie-pads.webp" alt="" width="1400" height="933" loading="lazy" decoding="async">
-          <p>See the Game. Understand the Data. Win More.</p>
-          <a class="nx-btn nx-btn-ghost" href="#get-started" onclick="showAuthView('signup')">Get started</a>
-        </div>
-
-        <div class="nx-card nx-shot-card">
-          <img src="assets/landing/analyst-dashboard.webp" alt="The NETRIX analyst dashboard: incoming game submissions and reports completed this week." width="1200" height="806" loading="lazy" decoding="async">
-        </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <section class="nx-sheet nx-sheet-round nx-sheet-lift nx-bento-sec" id="how-it-works" aria-labelledby="nx-bento-title">
-    <div class="nx-inner">
-      <div class="nx-head">
-        <h2 class="nx-h2 nx-h2-wide" id="nx-bento-title">Analyze Every Play. Elevate Every Performance.</h2>
-        <p class="nx-lede">Upload the game and every shot comes back tagged, graded and broken down. The numbers below are from a sample game, not a real goalie&rsquo;s.</p>
+        <figure class="fr-voice fr-voice-text">
+          <blockquote><p>&ldquo;I&rsquo;ve found this app super helpful for understanding my game beyond just goals against and save percentage. Being able to see stats like expected save percentage, rebound control, successful rims, and so many other breakdowns gives you a much better picture of how you actually played. It helps tell the full story behind your game and points out specific areas to focus on.&rdquo;</p></blockquote>
+          <figcaption><img src="testimonial-maija.jpg" alt="Maija St-Pierre in net for Team Canada" width="71" height="71" loading="lazy" decoding="async"><span><strong>Maija St-Pierre</strong>Etobicoke Jr. Dolphins · Team Canada U18 alum · Committed to St. Thomas (NCAA D1)</span></figcaption>
+        </figure>
+        <figure class="fr-voice fr-voice-blue">
+          <img src="assets/landing/marcus-game.webp" alt="Marcus Cruz D&rsquo;Annunzio stretched across the crease" width="960" height="532" loading="lazy" decoding="async">
+          <blockquote><p>&ldquo;I like being able to see my stats broken down by game and identify specific areas I need to work on. It makes tracking my progress throughout the season a lot easier.&rdquo;</p></blockquote>
+          <figcaption><b aria-hidden="true">MC</b><span><strong>Marcus Cruz D&rsquo;Annunzio</strong>Oakville Blades (OJHL)</span></figcaption>
+        </figure>
       </div>
 
-      <div class="nx-bento">
-
-        <article class="nx-card nx-b-hero">
-          <div class="nx-phone" aria-hidden="true">
-            <div class="nx-phone-screen">
-              <div class="nx-phone-status"><span>9:41</span><i></i><span>&#9679;&#9679;&#9679;</span></div>
-              <div class="nx-phone-hi"><b>SG</b><span><small>Last game</small>Sample goalie</span></div>
-              <div class="nx-gauge">
-                <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" pathLength="100" class="trk"/><circle cx="60" cy="60" r="50" pathLength="100" class="val" style="stroke-dasharray:93.5 100"/></svg>
-                <div><strong>.935</strong><small>Save %</small></div>
-              </div>
-              <span class="nx-phone-pill">+1.6 GSAx</span>
-              <div class="nx-phone-row"><span><b>2.00</b>GAA</span><span><b>31</b>Shots</span><span><b>80%</b>Rebound ctrl</span></div>
-              <p class="nx-phone-sub">This season</p>
-              <div class="nx-phone-cards">
-                <span><small>Save %</small><b>.921</b><svg viewBox="0 0 60 18"><polyline points="0,15 12,12 24,13 36,8 48,9 60,4"/></svg></span>
-                <span><small>GAA</small><b>2.41</b><svg viewBox="0 0 60 18"><polyline points="0,5 12,7 24,6 36,10 48,9 60,13"/></svg></span>
-              </div>
-            </div>
-          </div>
-          <div class="nx-b-hero-copy">
-            <h3>Better Analysis. Smarter Coaching.</h3>
-            <ul class="nx-checks">
-              <li>Every shot tagged from game film</li>
-              <li>Rebound control by body part</li>
-              <li>Game reports your coach can read</li>
-            </ul>
-          </div>
-        </article>
-
-        <article class="nx-card nx-b-story">
-          <h3>Every Number<br>Tells a Story.</h3>
-          <div class="nx-story">
-            <span class="nx-chip-float"><i></i><b>+1.6</b> goals saved above expected</span>
-            <div class="nx-score-card">
-              <div class="nx-score-top">
-                <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="100" class="trk"/><circle cx="32" cy="32" r="27" pathLength="100" class="val" style="stroke-dasharray:93.5 100"/><text x="32" y="38" text-anchor="middle">.935</text></svg>
-                <span><small>Save %</small><b>3.6 xGA</b><em>2 goals allowed</em></span>
-              </div>
-              <p class="nx-score-label">Rebound control</p>
-              <div class="nx-bar"><span>Glove</span><b>90%</b><i style="--v:90%"></i></div>
-              <div class="nx-bar"><span>Blocker</span><b>67%</b><i style="--v:67%"></i></div>
-              <div class="nx-bar"><span>Pads &amp; stick</span><b>63%</b><i style="--v:63%"></i></div>
-            </div>
-            <div class="nx-mini-card">
-              <small>Season save %</small><b>.921</b>
-              <svg viewBox="0 0 120 26" aria-hidden="true"><polyline points="0,20 15,17 28,19 42,13 56,15 70,10 84,12 98,7 120,5"/></svg>
-            </div>
-          </div>
-        </article>
-
-        <article class="nx-card nx-b-team">
-          <h3>Team Performance Tracking</h3>
-          <div class="nx-team">
-            <div class="nx-stat-tile">
-              <small>Games tracked</small>
-              <p><b>12</b> games</p>
-              <span class="nx-delta nx-delta-up">+3 this month</span>
-              <div class="nx-squares" aria-hidden="true"><i></i><i></i><i class="off"></i><i></i><i></i><i></i><i class="off"></i><i></i><i class="off"></i><i></i><i></i><i class="off"></i><i></i><i></i><i></i><i></i><i class="off"></i><i></i></div>
-            </div>
-            <div class="nx-stat-tile">
-              <small>Shots faced</small>
-              <p><b>318</b> shots</p>
-              <span class="nx-delta">.912 save %</span>
-              <div class="nx-wave" aria-hidden="true"><i style="--h:40%"></i><i style="--h:75%"></i><i style="--h:55%"></i><i style="--h:90%"></i><i style="--h:35%"></i><i style="--h:65%"></i><i style="--h:85%"></i><i style="--h:50%"></i><i style="--h:70%"></i><i style="--h:30%"></i><i style="--h:95%"></i><i style="--h:60%"></i><i style="--h:45%"></i><i style="--h:80%"></i></div>
-            </div>
-          </div>
-        </article>
-
-        <article class="nx-card nx-b-ai">
-          <div class="nx-ai-head">
-            <span class="nx-orb" aria-hidden="true"></span>
-            <span><b>AI Coach</b><small>Part of Goalie Plus</small></span>
-          </div>
-          <p>Ask plain-language questions about your season and get answers grounded in your tracked shots, plus an AI-written analysis in every game report.</p>
-          <a class="nx-btn nx-btn-link" href="goalies-coaches.html">View details</a>
-        </article>
-
-        <article class="nx-card nx-b-map">
-          <div class="lp-rink" id="lp-sample-map" role="img" aria-label="Shot map of the sample game: 31 shots, mostly from the slot and the circles; both goals came from the low slot."></div>
-          <a class="nx-b-map-link" href="sample-game.html">See the full sample game</a>
-        </article>
-
+      <div class="fr-banner">
+        <img src="assets/landing/bench-banner.webp" alt="" width="2200" height="628" loading="lazy" decoding="async">
+        <p>See the Game. Understand the Data. Win More.</p>
+        <a class="fr-btn fr-btn-glass" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app</a>
       </div>
     </div>
   </section>
@@ -568,11 +473,11 @@
   <div class="nx-inner nx-footer-grid">
     <div class="nx-footer-brand">
       <a class="lp-wordmark nx-footer-mark" href="#top" aria-label="NETRIX, home">NETRIX</a>
-      <h2 id="nx-footer-title">Get started with analyst-grade feedback today</h2>
-      <p>Upload your first game free and see every shot broken down.</p>
+      <h2 id="nx-footer-title">Take your game<br>with you</h2>
+      <p>Download Netrix. Your first game is free with a new goalie account.</p>
     </div>
     <div class="nx-footer-card">
-      <p class="nx-footer-card-title">Start with your last game. Your first one is on us.</p>
+      <p class="nx-footer-card-title">Get started with Netrix.</p>
       <form class="nx-email" onsubmit="return startFromLandingHero(event)">
         <label for="lp-start-email" class="visually-hidden">Email</label>
         <input type="email" id="lp-start-email" placeholder="yourmail@mail.com" autocomplete="email" required>
@@ -584,7 +489,9 @@
 
 <footer class="site-footer nx-footer" role="contentinfo">
   <div>&copy; 2026 NETRIX. All rights reserved.<span class="nx-footer-op">Operated by Matias Baker, Ontario, Canada.</span></div>
-  <div role="navigation" aria-label="Legal" class="site-footer-links">
+  <div role="navigation" aria-label="Site" class="site-footer-links">
+    <a href="sample-game.html">Sample game</a>
+    <a href="goalies-coaches.html">Goalies &amp; coaches</a>
     <a href="privacy.html">Privacy</a>
     <a href="terms.html">Terms</a>
     <a href="refund.html">Refunds</a>
@@ -35620,9 +35527,20 @@ function startFromLandingHero(event){
 
 }
 
-// Sample game for the landing page: drawn with the same shot map the
-// app uses. Illustrative data, labeled as such on the page. 31 shots,
-// 2 goals (both from the low slot), matching the figures beside it.
+// Link to the iPhone app (App Store or public TestFlight). While it is
+// empty, every "Download the app" button opens sign-up instead.
+const NETRIX_APP_URL = "";
+
+if(NETRIX_APP_URL){
+  document.querySelectorAll("[data-app-link]").forEach(a => {
+    a.href = NETRIX_APP_URL;
+    a.onclick = null;
+  });
+}
+
+// Sample game for the landing page's heat map. Illustrative data,
+// labeled as such on the page. x is feet from the middle of the ice,
+// y is feet out from the goal line.
 const LANDING_SAMPLE_SHOTS = [
   [-3, 9, "goal"], [2, 7, "goal"],
   [0, 12], [-5, 14], [6, 11], [-2, 18], [4, 22], [-1, 27], [3, 31], [-6, 24],
@@ -35637,26 +35555,62 @@ function initLandingSample(){
 
   if(!host || host.dataset.drawn){ return; }
 
-  host.innerHTML = shotMapSvg("lpmap", shotMapDotsMarkup(LANDING_SAMPLE_SHOTS), false);
+  // Full sheet, 200 x 85 ft, 4 px per foot. Goalies change ends each
+  // period, so every third shot goes to the left end.
+  const W = 800, H = 340;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  LANDING_SAMPLE_SHOTS.forEach((s, i) => {
+    const left = i % 3 === 2;
+    const x = left ? (11 + s.loc_y) * 4 : (189 - s.loc_y) * 4;
+    const y = (42.5 + (left ? -s.loc_x : s.loc_x)) * 4;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 52);
+    g.addColorStop(0, "rgba(0,0,0,.5)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 52, y - 52, 104, 104);
+  });
+
+  // Density to colour: blue, cyan, green, yellow, red.
+  const ramp = [[70,60,240], [40,170,250], [60,220,90], [250,225,50], [240,70,40]];
+  const px = ctx.getImageData(0, 0, W, H);
+  for(let i = 0; i < px.data.length; i += 4){
+    const d = Math.min(1, px.data[i + 3] / 215);
+    const at = d * (ramp.length - 1), k = Math.min(ramp.length - 2, Math.floor(at)), f = at - k;
+    for(let c = 0; c < 3; c++){ px.data[i + c] = ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * f; }
+    px.data[i + 3] = 255 * Math.min(1, d * 3.2);
+  }
+  ctx.putImageData(px, 0, 0);
+
+  const circle = (x, y) => `<circle cx="${x}" cy="${y}" r="60"/><circle cx="${x}" cy="${y}" r="3" fill="#1b2233"/>`;
+  host.innerHTML = `<div class="fr-rink"><svg viewBox="0 0 800 340" fill="none" stroke="#1b2233" stroke-width="3" aria-hidden="true">
+    <rect x="2" y="2" width="796" height="336" rx="104"/>
+    <path d="M44 24v292M756 24v292M300 2v336M400 2v336M500 2v336"/>
+    <circle cx="400" cy="170" r="60"/>${circle(124, 82)}${circle(124, 258)}${circle(676, 82)}${circle(676, 258)}
+    <path d="M44 146a24 24 0 0 1 0 48M756 146a24 24 0 0 0 0 48"/></svg></div>`;
+  host.firstChild.prepend(canvas);
   host.dataset.drawn = "1";
 
 }
 
 initLandingSample();
 
-// Feedback rail on the landing page: the dots follow the scroll position.
-(function initLandingRail(){
+// Season snapshot in the hero counts up once, unless motion is reduced.
+(function countLandingSnapshot(){
 
-  const rail = document.getElementById("nx-rail");
-  const dots = document.querySelectorAll("#nx-rail-dots i");
+  const el = document.getElementById("fr-count");
 
-  if(!rail || !dots.length){ return; }
+  if(!el || matchMedia("(prefers-reduced-motion:reduce)").matches){ return; }
 
-  rail.addEventListener("scroll", () => {
-    const max = rail.scrollWidth - rail.clientWidth;
-    const at = max > 0 ? Math.round((rail.scrollLeft / max) * (dots.length - 1)) : 0;
-    dots.forEach((d, i) => d.classList.toggle("is-on", i === at));
-  }, { passive: true });
+  const to = Number(el.dataset.to), from = to - 8, t0 = performance.now();
+
+  requestAnimationFrame(function step(now){
+    const t = Math.min(1, Math.max(0, now - t0) / 1400), e = 1 - Math.pow(1 - t, 3);
+    el.textContent = (from + (to - from) * e).toFixed(1) + "%";
+    if(t < 1){ requestAnimationFrame(step); }
+  });
 
 })();
 </script>
