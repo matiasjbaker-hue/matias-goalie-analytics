@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in · NETRIX</title>
+<meta name="description" content="Log in to your NETRIX dashboard.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.goalieiqanalytics.com/login">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0B0E14">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="preload" href="assets/fonts/sora-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" integrity="sha384-WgXwGL6fUsYJWNaKJgVbrJKGRQwc1vieh2oy4kw9nXqpNDz3tdSsqEYUgeHD/NuF" crossorigin="anonymous"></script>
+<style>
+/* Log in page in the Framer site's look: dark rink photo, cream pill
+   button, Sora. Always dark, like the Framer site. */
+html,body{ min-height:100%; background:#0B0E14; color:#fff; }
+.li-page{ position:relative; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; isolation:isolate; overflow:hidden; }
+.li-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:70% 50%; z-index:-2; }
+.li-page::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(11,14,20,.94) 0%,rgba(11,14,20,.78) 45%,rgba(11,14,20,.55) 100%),linear-gradient(rgba(11,14,20,0) 60%,#0B0E14); }
+.li-bar{ display:flex; align-items:center; justify-content:space-between; gap:16px; height:80px; padding:0 max(20px, min(6vw,87px)); border-bottom:1px solid rgba(255,255,255,.12); }
+.li-bar .lp-wordmark{ color:#fff; font-size:24px; }
+.li-bar a.li-back{ color:rgba(255,255,255,.7); font-size:14px; text-decoration:none; }
+.li-bar a.li-back:hover{ color:#fff; }
+.li-main{ flex:1; display:grid; grid-template-columns:minmax(0,1fr) 440px; align-items:center; gap:48px; width:min(100% - 2*clamp(20px,6vw,87px), 1251px); margin:0 auto; padding:56px 0 72px; }
+.li-kicker{ display:flex; align-items:center; gap:10px; margin:0; font-size:12px; font-weight:600; letter-spacing:.17em; text-transform:uppercase; color:#6FA8FF; }
+.li-kicker::before{ content:""; width:24px; height:2px; background:currentColor; }
+.li-copy h1{ margin:15px 0 0; font-size:clamp(48px,6vw,86px); font-weight:800; line-height:.98; letter-spacing:-.055em; text-transform:uppercase; color:#fff; }
+.li-copy p{ margin:26px 0 0; max-width:440px; font-size:17px; line-height:1.45; color:rgba(255,255,255,.8); }
+.li-card{ padding:36px 34px 30px; border-radius:23px; border:1px solid rgba(255,255,255,.2); background:rgba(11,14,20,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 30px 80px -30px rgba(0,0,0,.8); }
+.li-card h2{ margin:0; font-size:30px; font-weight:600; line-height:1.15; letter-spacing:-.035em; color:#fff; }
+.li-card > p{ margin:8px 0 26px; font-size:14px; line-height:1.45; color:rgba(255,255,255,.6); }
+.li-form{ display:grid; gap:8px; }
+.li-form label{ margin-top:10px; font-size:13px; font-weight:600; color:rgba(255,255,255,.85); }
+.li-form label:first-child{ margin-top:0; }
+.li-form input{ height:50px; padding:0 16px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:#fff; font:400 16px var(--font); box-shadow:none; }
+.li-form input:focus{ outline:0; border-color:#6FA8FF; box-shadow:0 0 0 3px rgba(111,168,255,.22); }
+.li-form .fr-btn{ width:100%; margin-top:18px; border:0; cursor:pointer; font-size:15px; }
+.li-form .fr-btn:disabled{ opacity:.6; cursor:progress; }
+.li-links{ display:flex; justify-content:space-between; gap:12px; margin-top:18px; font-size:13px; }
+.li-links a,
+.li-links button{ padding:0; border:0; background:none; color:#6FA8FF; font:600 13px var(--font); text-decoration:none; cursor:pointer; }
+.li-links a:hover,
+.li-links button:hover{ color:#B2D1FF; }
+.li-note{ display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px; font-size:14px; line-height:1.4; }
+.li-note.is-error{ display:block; background:rgba(255,99,99,.12); border:1px solid rgba(255,99,99,.35); color:#FFC2C2; }
+.li-note.is-ok{ display:block; background:rgba(61,214,160,.12); border:1px solid rgba(61,214,160,.35); color:#B5F2DC; }
+.li-foot{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 32px; padding:28px max(20px, min(6vw,87px)); border-top:1px solid rgba(255,255,255,.12); color:rgba(255,255,255,.4); font-size:14px; }
+.li-foot nav{ display:flex; flex-wrap:wrap; gap:8px 14px; }
+.li-foot a{ color:rgba(255,255,255,.55); text-decoration:none; }
+.li-foot a:hover{ color:#fff; }
+[hidden]{ display:none !important; }
+@media (max-width:900px){
+  .li-main{ grid-template-columns:minmax(0,1fr); gap:32px; padding:40px 0 56px; }
+  .li-copy p{ display:none; }
+  .li-copy h1{ font-size:clamp(40px,12vw,64px); }
+}
+@media (max-width:520px){
+  .li-bar{ height:64px; }
+  .li-bar .lp-wordmark{ font-size:20px; }
+  .li-card{ padding:28px 22px 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="li-page">
+  <img class="li-photo" src="assets/landing/hero-ice.webp" alt="" width="1536" height="864" decoding="async">
+
+  <header class="li-bar">
+    <a class="lp-wordmark" href="/" aria-label="NETRIX, home">NETRIX</a>
+    <a class="li-back" href="/">&larr; Back to the site</a>
+  </header>
+
+  <main class="li-main">
+    <div class="li-copy">
+      <p class="li-kicker">Built by goalies, for goalies</p>
+      <h1>Welcome<br>back.</h1>
+      <p>Log in to see your games, stats and reports, and pick up where you left off.</p>
+    </div>
+
+    <section class="li-card" aria-labelledby="li-title">
+      <div id="li-note" class="li-note" role="alert"></div>
+
+      <div id="li-signin">
+        <h2 id="li-title">Log in</h2>
+        <p>Use the email and password for your NETRIX account.</p>
+        <form id="li-signin-form" class="li-form">
+          <label for="li-email">Email</label>
+          <input type="email" id="li-email" autocomplete="email" required>
+          <label for="li-password">Password</label>
+          <input type="password" id="li-password" autocomplete="current-password" required>
+          <button type="submit" class="fr-btn">Log in <i aria-hidden="true">&rarr;</i></button>
+        </form>
+        <div class="li-links">
+          <a href="/?start=signup#get-started">Create an account</a>
+          <button type="button" data-view="reset">Forgot password?</button>
+        </div>
+      </div>
+
+      <div id="li-reset" hidden>
+        <h2>Reset your password</h2>
+        <p>We&rsquo;ll email you a link to choose a new one.</p>
+        <form id="li-reset-form" class="li-form">
+          <label for="li-reset-email">Email</label>
+          <input type="email" id="li-reset-email" autocomplete="email" required>
+          <button type="submit" class="fr-btn">Send reset link</button>
+        </form>
+        <div class="li-links">
+          <button type="button" data-view="signin">&larr; Back to log in</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="li-foot">
+    <span>&copy; 2026 NETRIX. All rights reserved.</span>
+    <nav aria-label="Legal">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="mailto:goalieiqanalytics@gmail.com">Contact</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+// Same Supabase project and publishable key as the dashboard (index.html),
+// so the session this page creates is the one the dashboard reads.
+const supabaseClient = window.supabase.createClient(
+  "https://iiuqxxrrruvwvfehrzic.supabase.co",
+  "sb_publishable_b8r2Nb1BWv4cndNyEJ75dA_o40__ZPQ"
+);
+
+// The dashboard lives at the site root; it opens straight into the app
+// when a session exists.
+const DASHBOARD = "/";
+
+const note = document.getElementById("li-note");
+
+function say(text, ok){
+  note.textContent = text;
+  note.className = "li-note " + (ok ? "is-ok" : "is-error");
+}
+
+function clearNote(){
+  note.textContent = "";
+  note.className = "li-note";
+}
+
+function showView(view){
+  clearNote();
+  document.getElementById("li-signin").hidden = view !== "signin";
+  document.getElementById("li-reset").hidden = view !== "reset";
+  if(view === "reset"){
+    document.getElementById("li-reset-email").value = document.getElementById("li-email").value;
+  }
+  document.getElementById(view === "reset" ? "li-reset-email" : "li-email").focus();
+}
+
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+// Already logged in: go straight to the dashboard.
+supabaseClient.auth.getSession().then(({ data }) => {
+  if(data && data.session){ location.replace(DASHBOARD); }
+});
+
+document.getElementById("li-signin-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  clearNote();
+  const btn = e.target.querySelector("button");
+  btn.disabled = true;
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email: document.getElementById("li-email").value.trim(),
+    password: document.getElementById("li-password").value
+  });
+  if(error){
+    btn.disabled = false;
+    say(error.message === "Invalid login credentials" ? "That email and password don't match. Try again or reset your password." : error.message);
+    return;
+  }
+  location.replace(DASHBOARD);
+});
+
+document.getElementById("li-reset-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  clearNote();
+  const btn = e.target.querySelector("button");
+  btn.disabled = true;
+  // The dashboard handles the reset link (it shows the new-password form).
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(
+    document.getElementById("li-reset-email").value.trim(),
+    { redirectTo: location.origin + DASHBOARD }
+  );
+  btn.disabled = false;
+  if(error){ say(error.message); return; }
+  showView("signin");
+  say("Password reset email sent. Check your inbox.", true);
+});
+</script>
+</body>
+</html>
