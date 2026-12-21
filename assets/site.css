@@ -6734,7 +6734,8 @@ header .theme-toggle:hover,
 .fr-hero-note{ margin:15px 0 0; font-size:17px; font-weight:600; line-height:1.4; }
 .fr-actions{ display:flex; flex-wrap:wrap; gap:12px; margin-top:25px; }
 .fr-hero-device{ position:relative; }
-.fr-hero-device > img{ position:absolute; left:0; top:44px; width:331px; height:auto; }
+.fr-hero-device > .fr-phone{ position:absolute; left:0; top:44px; width:331px; display:block; border-radius:44px; overflow:hidden; }
+.fr-phone img{ display:block; width:100%; height:auto; }
 .fr-snapshot{
   position:absolute;
   left:292px;
@@ -6759,10 +6760,9 @@ header .theme-toggle:hover,
 .fr-teams{ padding:53px 0 0; background:var(--nx-bg); text-align:center; }
 .fr-teams > p{ margin:0 20px; font-size:12px; line-height:1.3; letter-spacing:.18em; text-transform:uppercase; color:var(--nx-text-2); }
 .fr-teams-window{ width:min(100% - 2*clamp(20px,6vw,87px), 1251px); margin:23px auto 0; padding:3px 0 38px; overflow:hidden; border-bottom:1px solid var(--nx-sheet-line); -webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); }
-.fr-teams-track{ display:flex; width:max-content; margin:0; padding:0; list-style:none; animation:fr-marquee 48s linear infinite; }
+.fr-teams-track{ display:flex; width:max-content; margin:0; padding:0; list-style:none; animation:fr-marquee 54s linear infinite; }
 .fr-teams-track li{ width:152px; height:56px; display:grid; place-items:center; }
 .fr-teams-track img{ width:auto; max-width:80px; height:auto; max-height:53px; }
-.fr-teams-window:hover .fr-teams-track{ animation-play-state:paused; }
 @keyframes fr-marquee{ to{ transform:translateX(-50%); } }
 :root[data-theme="light"] .fr-teams-track img[src*="elite-ice"]{ filter:invert(1) hue-rotate(180deg); }
 
@@ -6874,6 +6874,85 @@ header .theme-toggle:hover,
 .fr-banner p{ margin:0; max-width:532px; font-size:clamp(26px,2.53vw,36px); line-height:1.13; letter-spacing:-.025em; text-wrap:balance; }
 .fr-banner .fr-btn{ flex:none; margin-bottom:17px; font-size:15px; }
 
+/* ---------- Landing motion: the Framer site's animations ----------
+   Only under html.fr-motion, which a head script sets unless the visitor
+   prefers reduced motion. JS ("Landing motion" in index.html) adds the
+   in-view classes, counters, phone float/shine/tilt, hero parallax and
+   eased anchor scrolling. Easings: --fr-ease is Framer's [.16,1,.3,1],
+   --fr-ease-r its [.22,1,.36,1]. */
+:root{ --fr-ease:cubic-bezier(.16,1,.3,1); --fr-ease-r:cubic-bezier(.22,1,.36,1); }
+
+@keyframes fr-appear{ from{ opacity:.001; } to{ opacity:1; } }
+@keyframes fr-rise-clip{
+  from{ opacity:0; transform:translateY(58px); clip-path:inset(100% 0 0 0); }
+  to{ opacity:1; transform:none; clip-path:inset(0 0 0 0); }
+}
+
+/* Section entrances (Framer "appear": fade in, .4s spring). */
+.fr-motion .fr-hero-copy,
+.fr-motion .fr-hero-device,
+.fr-motion .fr-teams,
+.fr-motion .fr-panel,
+.fr-motion .fr-mission .fr-inner,
+.fr-motion .fr-pricing .fr-inner,
+.fr-motion .fr-voices-lede,
+.fr-motion .fr-voices h2{ animation:fr-appear .45s cubic-bezier(.34,1.3,.64,1) both; }
+
+/* Headline rises out of a clip, 1.2s, .15s delay. */
+.fr-motion .fr-hero h1{ animation:fr-rise-clip 1.2s var(--fr-ease) .15s both; }
+
+/* Hero photo: parallax via `translate` (set by JS), zoom on hover via `scale`,
+   so the two never overwrite each other. */
+.fr-motion .fr-hero-photo{ will-change:translate; transition:scale .9s var(--fr-ease); }
+
+/* "How it works" steps: rise in one after another when scrolled to. */
+.fr-motion .fr-steps li{ opacity:0; transform:translateY(34px); transition:opacity .76s var(--fr-ease), transform .9s var(--fr-ease); }
+.fr-motion .fr-steps li:nth-child(2){ transition-delay:.15s; }
+.fr-motion .fr-steps li:nth-child(3){ transition-delay:.3s; }
+.fr-motion .fr-steps.is-in li{ opacity:1; transform:none; }
+
+/* Testimonials: blur-and-rise in when scrolled to, lift on hover. */
+.fr-motion .fr-voice{ opacity:0; transform:translateY(48px); filter:blur(12px); transition:opacity 1s var(--fr-ease-r), transform 1s var(--fr-ease-r), filter 1s var(--fr-ease-r); }
+.fr-motion .fr-voice.is-in{ opacity:1; transform:none; filter:none; }
+
+/* Phone: a light sweep crosses it every 9s (JS adds the layer). */
+.fr-phone{ position:absolute; }
+.fr-shine{ position:absolute; inset:0; pointer-events:none; border-radius:inherit; mix-blend-mode:screen; opacity:0;
+  background:linear-gradient(115deg, transparent 38%, rgba(255,255,255,.10) 47%, rgba(255,255,255,.20) 52%, rgba(255,255,255,.10) 57%, transparent 66%); }
+
+@media (hover:hover){
+  /* Pill buttons lift and brighten; their arrow nudges right. */
+  .fr-motion #landing-page .fr-btn,
+  .fr-motion #landing-page .fr-bar-cta{ transition:transform 420ms var(--fr-ease), box-shadow 420ms var(--fr-ease), filter 420ms var(--fr-ease), background-color .2s, color .2s; }
+  .fr-motion #landing-page .fr-btn:hover,
+  .fr-motion #landing-page .fr-bar-cta:hover{ transform:translateY(-3px) scale(1.035); box-shadow:0 14px 34px rgba(0,0,0,.34); filter:brightness(1.07); }
+  .fr-motion #landing-page .fr-btn i{ display:inline-block; transition:transform 420ms var(--fr-ease); }
+  .fr-motion #landing-page .fr-btn:hover i{ transform:translateX(5px); }
+
+  /* Subscription cards rise and cast a shadow. */
+  .fr-motion .fr-plan{ position:relative; transition:transform 420ms var(--fr-ease), box-shadow 420ms var(--fr-ease); }
+  .fr-motion .fr-plan:hover{ transform:translateY(-9px) scale(1.015); box-shadow:0 24px 56px rgba(0,0,0,.38); z-index:5; }
+
+  /* Pay per Game and testimonial cards: spring lift. */
+  .fr-motion .fr-ppg{ transition:transform .5s cubic-bezier(.34,1.45,.64,1); }
+  .fr-motion .fr-ppg:hover{ transform:translateY(-8px) scale(1.012); }
+  .fr-motion .fr-voice.is-in{ transition:opacity 1s var(--fr-ease-r), transform .5s cubic-bezier(.34,1.45,.64,1), filter 1s var(--fr-ease-r); }
+  .fr-motion .fr-voice.is-in:hover{ transform:translateY(-8px) scale(1.012); }
+
+  /* Large photos zoom slowly inside their frame. */
+  .fr-motion .fr-voice > img,
+  .fr-motion .fr-banner > img,
+  .fr-motion .fr-mission-photo{ transition:scale .9s var(--fr-ease); }
+  .fr-motion .fr-voice:hover > img,
+  .fr-motion .fr-banner:hover > img,
+  .fr-motion .fr-mission:hover .fr-mission-photo,
+  .fr-motion .fr-hero:hover .fr-hero-photo{ scale:1.055; }
+
+  /* Team logos pop. */
+  .fr-motion .fr-teams-track img{ transition:transform 380ms var(--fr-ease), filter 380ms var(--fr-ease); }
+  .fr-motion .fr-teams-track img:hover{ transform:scale(1.16) translateY(-2px); filter:brightness(1.12); }
+}
+
 /* Footer brand line from the Framer footer */
 .nx-footer-brand h2{ font-weight:400; }
 
@@ -6899,7 +6978,7 @@ header .theme-toggle:hover,
   .fr-hero-grid{ grid-template-columns:minmax(0,1fr); }
   .fr-hero-copy{ padding:64px 0 0; }
   .fr-hero-device{ width:331px; height:560px; margin:24px auto 0; }
-  .fr-hero-device > img{ top:0; }
+  .fr-hero-device > .fr-phone{ top:0; }
   .fr-snapshot{ left:auto; right:-44px; top:283px; }
   .fr-illus{ left:auto; right:-44px; top:402px; padding:5px 8px; border-radius:6px; background:#0B0E14; }
 }
@@ -6920,7 +6999,7 @@ header .theme-toggle:hover,
   .fr-hero-text,
   .fr-hero-note{ font-size:16px; }
   .fr-hero-device{ width:280px; height:470px; }
-  .fr-hero-device > img{ width:280px; }
+  .fr-hero-device > .fr-phone{ width:280px; border-radius:38px; }
   .fr-snapshot{ right:-32px; top:250px; }
   .fr-illus{ right:-32px; top:366px; }
   .fr-actions .fr-btn{ flex:1 1 auto; }

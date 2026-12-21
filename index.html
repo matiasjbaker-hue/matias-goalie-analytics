@@ -4,27 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<!-- The public home page is now the Framer site at netrixapp.com. Signed-out
-     visitors to the bare home page go there; everything else stays here: anyone
-     signed in, /login, sign-up (?start=signup#get-started), password-reset and
-     invite links (#access_token / ?code), checkout returns (?checkout=) and the
-     other pages. Skipped on localhost so the landing can still be worked on. -->
+<!-- Landing motion (the Framer site's animations) runs only when the visitor
+     hasn't asked for reduced motion. Set before first paint so the entrance
+     states don't flash. See "Landing motion" near the end of the page. -->
 <script>
-(function(){
-  try{
-    var h = location.hostname;
-    if(h === "localhost" || h === "127.0.0.1" || h === "[::1]"){ return; }
-    if(location.pathname !== "/" && location.pathname !== "/index.html"){ return; }
-    if(location.search){ return; }
-    var landingAnchors = ["", "#", "#top", "#features", "#how-it-works", "#pricing", "#faq"];
-    if(landingAnchors.indexOf(location.hash) === -1){ return; }
-    for(var i = 0; i < localStorage.length; i++){
-      var k = localStorage.key(i) || "";
-      if(k.indexOf("sb-") === 0 && k.indexOf("-auth-token") > 0){ return; }
-    }
-    location.replace("https://netrixapp.com/");
-  }catch(e){}
-})();
+try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.documentElement.classList.add("fr-motion"); } }catch(e){}
 </script>
 
 <title>NETRIX · Goalie Analytics</title>
@@ -78,7 +62,7 @@
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.9</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.10</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -153,7 +137,7 @@
         </div>
       </div>
       <div class="fr-hero-device">
-        <img src="assets/landing/phone-hero.webp" alt="The Netrix app home screen with an overall score, skill scores and season stats. Example data." width="800" height="1614" decoding="async">
+        <span class="fr-phone"><img src="assets/landing/phone-hero.webp" alt="The Netrix app home screen with an overall score, skill scores and season stats. Example data." width="800" height="1614" decoding="async"></span>
         <div class="fr-snapshot">
           <small>Season snapshot</small>
           <p><b id="fr-count" data-to="91.2">91.2%</b><em>&#9650; 2.1</em></p>
@@ -36644,19 +36628,160 @@ function initLandingSample(){
 
 initLandingSample();
 
-// Season snapshot in the hero counts up once, unless motion is reduced.
-(function countLandingSnapshot(){
+// Landing motion: the Framer site's animations, rebuilt without Framer.
+// CSS (under html.fr-motion) does the entrances and hovers; this adds what
+// needs JS: in-view triggers, number count-ups, the phone's float, light
+// sweep and tilt, hero parallax and eased scrolling to page sections.
+// Nothing runs when the visitor prefers reduced motion.
+(function landingMotion(){
 
-  const el = document.getElementById("fr-count");
+  const root = document.getElementById("landing-page");
 
-  if(!el || matchMedia("(prefers-reduced-motion:reduce)").matches){ return; }
+  if(!root || !document.documentElement.classList.contains("fr-motion")){ return; }
 
-  const to = Number(el.dataset.to), from = to - 8, t0 = performance.now();
+  // Framer's ease [.16,1,.3,1] as a function of t.
+  const easeOut = (function(x1, y1, x2, y2){
+    const bx = t => 3*x1*t*(1-t)*(1-t) + 3*x2*t*t*(1-t) + t*t*t;
+    const by = t => 3*y1*t*(1-t)*(1-t) + 3*y2*t*t*(1-t) + t*t*t;
+    return function(x){
+      let lo = 0, hi = 1, t = x;
+      for(let i = 0; i < 24; i++){ t = (lo + hi) / 2; if(bx(t) < x){ lo = t; } else { hi = t; } }
+      return by(t);
+    };
+  })(.16, 1, .3, 1);
 
-  requestAnimationFrame(function step(now){
-    const t = Math.min(1, Math.max(0, now - t0) / 1400), e = 1 - Math.pow(1 - t, 3);
-    el.textContent = (from + (to - from) * e).toFixed(1) + "%";
-    if(t < 1){ requestAnimationFrame(step); }
+  // Runs fn once, when el is at least `threshold` visible.
+  function onceInView(el, threshold, fn){
+    if(!el){ return; }
+    if(!("IntersectionObserver" in window)){ fn(); return; }
+    const io = new IntersectionObserver(entries => {
+      if(entries.some(e => e.isIntersecting)){ io.disconnect(); fn(); }
+    }, { threshold });
+    io.observe(el);
+  }
+
+  // Counts the first number in el's text up from 0, keeping its decimals and
+  // the text around it. The width is pinned meanwhile so nothing shifts.
+  function countUp(el, duration, delay){
+    const original = el.textContent;
+    const m = original.match(/(-?\d[\d,]*\.?\d*)/);
+    if(!m){ return; }
+    const raw = m[1].replace(/,/g, ""), end = parseFloat(raw);
+    const decimals = raw.includes(".") ? raw.length - raw.indexOf(".") - 1 : 0;
+    const before = original.slice(0, m.index), after = original.slice(m.index + m[1].length);
+    const pinned = el.style.minWidth, w = el.getBoundingClientRect().width;
+    if(w && el.tagName.toLowerCase() !== "text"){ el.style.minWidth = w + "px"; }
+    el.textContent = before + (0).toFixed(decimals) + after;
+    const t0 = performance.now() + delay * 1000;
+    requestAnimationFrame(function step(now){
+      const t = Math.min(1, Math.max(0, now - t0) / (duration * 1000));
+      el.textContent = before + (end * easeOut(t)).toFixed(decimals) + after;
+      if(t < 1){ requestAnimationFrame(step); }
+      else { el.textContent = original; el.style.minWidth = pinned; }
+    });
+  }
+
+  // Hero season snapshot: 91.2% and the ▲ 2.1 change count up (2.2s).
+  const snap = root.querySelector(".fr-snapshot");
+  onceInView(snap, .2, () => {
+    snap.querySelectorAll("b, em").forEach(el => countUp(el, 2.2, 0));
+  });
+
+  // App panel skill scores count up one after another (1.9s, .13s apart).
+  const skill = root.querySelector(".fr-skill");
+  onceInView(skill, .2, () => {
+    skill.querySelectorAll("svg text, strong, .fr-meter b").forEach((el, i) => countUp(el, 1.9, i * .13));
+  });
+
+  // "How it works" steps and the testimonials reveal when scrolled to. The
+  // steps also show after 3s in case the observer never fires.
+  const steps = root.querySelector(".fr-steps");
+  if(steps){
+    onceInView(steps, .12, () => steps.classList.add("is-in"));
+    setTimeout(() => steps.classList.add("is-in"), 3000);
+  }
+  root.querySelectorAll(".fr-voice").forEach(card => {
+    onceInView(card, .12, () => card.classList.add("is-in"));
+  });
+
+  // Phone: after 1s it floats (8s loop), a light sweep crosses it every 9s,
+  // and on pointer devices it tilts toward the cursor.
+  const phone = root.querySelector(".fr-phone");
+  if(phone && phone.animate){
+    setTimeout(() => {
+      const shine = document.createElement("span");
+      shine.className = "fr-shine";
+      shine.setAttribute("aria-hidden", "true");
+      phone.appendChild(shine);
+      shine.animate([
+        { transform: "translateX(-130%)", opacity: 0, offset: 0 },
+        { transform: "translateX(-110%)", opacity: 1, offset: .04 },
+        { transform: "translateX(110%)",  opacity: 1, offset: .24 },
+        { transform: "translateX(130%)",  opacity: 0, offset: .27 },
+        { transform: "translateX(130%)",  opacity: 0, offset: 1 }
+      ], { duration: 9000, iterations: Infinity, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+      phone.animate([
+        { translate: "0 0" }, { translate: "0 -14px" }, { translate: "0 0" }
+      ], { duration: 8000, iterations: Infinity, easing: "ease-in-out" });
+      if(matchMedia("(hover:hover)").matches){
+        phone.addEventListener("mousemove", e => {
+          const r = phone.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+          phone.style.transition = "transform 320ms cubic-bezier(0.16,1,0.3,1)";
+          phone.style.transform = "perspective(1100px) rotateY(" + (x * 9) + "deg) rotateX(" + (-y * 7) + "deg)";
+        });
+        phone.addEventListener("mouseleave", () => {
+          phone.style.transition = "transform 700ms cubic-bezier(0.16,1,0.3,1)";
+          phone.style.transform = "";
+        });
+      }
+    }, 1000);
+  }
+
+  // Hero photo parallax: it scrolls at 85% of page speed.
+  const hero = root.querySelector(".fr-hero"), photo = root.querySelector(".fr-hero-photo");
+  if(hero && photo){
+    let queued = false;
+    const place = () => {
+      queued = false;
+      const top = hero.getBoundingClientRect().top;
+      if(top > innerHeight || top < -hero.offsetHeight){ return; }
+      photo.style.translate = "0 " + (Math.max(0, -top) * .15).toFixed(1) + "px";
+    };
+    addEventListener("scroll", () => { if(!queued){ queued = true; requestAnimationFrame(place); } }, { passive: true });
+    place();
+  }
+
+  // Section links glide (ease in-out cubic, 520–1500ms by distance) and
+  // stop just under the fixed bar, like the Framer nav.
+  const offsets = { "#features": 80, "#how-it-works": 170, "#pricing": 80, "#questions": 80, "#get-started": 80, "#top": 0 };
+  function glideTo(y){
+    const start = scrollY, dist = y - start;
+    if(Math.abs(dist) < 2){ return; }
+    const dur = Math.min(1500, Math.max(520, Math.abs(dist) * .42));
+    let t0 = null;
+    requestAnimationFrame(function step(now){
+      if(t0 === null){ t0 = now; }
+      const t = Math.min(1, (now - t0) / dur);
+      const e = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+      scrollTo({ top: start + dist * e, behavior: "instant" });
+      if(t < 1){ requestAnimationFrame(step); }
+    });
+  }
+  root.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if(!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey){ return; }
+    const hash = a.getAttribute("href");
+    if(!(hash in offsets)){ return; }
+    const target = hash === "#top" ? document.body : document.querySelector(hash);
+    if(!target || target.offsetParent === null && hash !== "#top"){ return; }
+    e.preventDefault();
+    // Let onclick handlers (e.g. showAuthView) update the page first.
+    requestAnimationFrame(() => {
+      const y = hash === "#top" ? 0 : scrollY + target.getBoundingClientRect().top - offsets[hash];
+      glideTo(Math.max(0, y));
+      history.replaceState(null, "", hash);
+    });
   });
 
 })();
