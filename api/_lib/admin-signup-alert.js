@@ -101,13 +101,13 @@ export default async function handler(req, res) {
       ];
 
       const text =
-        `New signup on GoalieIQ\n\n` +
+        `New signup on NETRIX\n\n` +
         rows.map(([k, v]) => `${k}: ${v}`).join("\n") +
         (isCoach && p.role !== "coach" ? `\n\nThey chose "coach or goalie trainer". Approve it from the goalie list (Make coach).` : "") +
         `\n\nReply to this email to write to them.`;
 
       const html =
-        `<p style="font-size:16px;margin:0 0 12px"><strong>New signup on GoalieIQ</strong></p>` +
+        `<p style="font-size:16px;margin:0 0 12px"><strong>New signup on NETRIX</strong></p>` +
         `<table cellpadding="4" style="border-collapse:collapse;font-size:14px">` +
         rows.map(([k, v]) => `<tr><td style="color:#666;padding-right:14px;vertical-align:top">${email.escapeHtml(k)}</td><td><strong>${email.escapeHtml(v)}</strong></td></tr>`).join("") +
         `</table>` +
@@ -120,7 +120,7 @@ export default async function handler(req, res) {
         from,
         to: from.address,
         replyTo: login && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login) ? login : from.address,
-        subject: `New signup: ${name} (${kind})`,
+        subject: `New signup on NETRIX: ${name} (${kind})`,
         text,
         html,
       });
