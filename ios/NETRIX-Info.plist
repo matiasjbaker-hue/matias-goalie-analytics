@@ -17,6 +17,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Record your games at full quality for analysis, and take a profile photo.</string>
 	<key>NSFaceIDUsageDescription</key>
