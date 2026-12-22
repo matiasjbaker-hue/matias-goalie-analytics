@@ -7266,3 +7266,18 @@ header .theme-toggle:hover,
 }
 .go-film-selbar .btn-secondary, .go-film-selbar .btn-danger{ padding:6px 10px; font-size:13px; }
 .go-film-list li.is-selected{ background:var(--save-wash); outline:1.5px solid var(--pine-bright); outline-offset:-2px; }
+
+/* HOLIDAY NOTICE (temporary): remove with the .holiday-note markup in index.html */
+.holiday-note{
+  display:flex; gap:10px; align-items:baseline;
+  max-width:1500px; margin:0 auto 16px;
+  padding:10px 14px;
+  background:#FFF4D6; color:#3B2F00;
+  border:1px solid #E8B927; border-left-width:4px; border-radius:8px;
+  font-size:14px; line-height:1.45;
+}
+.holiday-note b{ white-space:nowrap; }
+.holiday-note-lp{
+  margin:14px 0 0; max-width:520px;
+  background:rgba(255,244,214,.96);
+}

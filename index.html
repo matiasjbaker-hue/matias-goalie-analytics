@@ -62,7 +62,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.14</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.15</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -131,6 +131,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         <h1 id="fr-hero-title"><span>Know your</span> <span>game.</span></h1>
         <p class="fr-hero-text">Review game film and track your saves, rebounds and reads in the Netrix app.</p>
         <p class="fr-hero-note">First game free for new goalie accounts.</p>
+        <div class="holiday-note holiday-note-lp" role="status"><b>Holiday notice</b> <span>We're handling an overflow of games right now. During the holiday season, game reviews may take up to 72 hours. Thanks for your patience.</span></div>
         <div class="fr-actions">
           <a class="fr-btn" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
           <a class="fr-btn fr-btn-glass" href="#how-it-works">See how it works</a>
@@ -705,6 +706,9 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 
 <main>
+
+<!-- HOLIDAY NOTICE: remove this line and the .holiday-note CSS when turnaround is back to normal -->
+<div class="holiday-note" role="status"><b>Holiday notice</b> <span>We're handling an overflow of games right now. During the holiday season, game reviews may take up to 72 hours. Thanks for your patience.</span></div>
 
 <section id="paywall" class="tab">
   <div class="paywall-card card">
