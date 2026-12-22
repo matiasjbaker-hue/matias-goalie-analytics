@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoalieIQ is now NETRIX</title>
+<meta name="robots" content="noindex,follow">
+<meta name="description" content="GoalieIQ Analytics has rebranded as NETRIX. Your account, games and film have moved to netrixapp.com.">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<style>
+@font-face{font-family:"Sora";src:url("assets/fonts/sora-var-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
+:root{--bg:#0B0E14;--card:#151922;--border:rgba(255,255,255,.10);--text:#FFFFFF;--muted:#A7B0BE;--green:#6FA8FF;--royal:#1E3FA8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Sora,system-ui,Arial,sans-serif;line-height:1.65}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:24px;height:80px;padding:0 clamp(16px,3.75vw,54px);background:rgba(11,14,20,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+header a{color:var(--text);text-decoration:none}
+header .nx-lockup{font-size:24px;font-weight:800}
+header nav{display:flex;align-items:center;gap:clamp(16px,3vw,48px);font-size:14px}
+header nav a:hover{color:var(--green)}
+header nav .signin{padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);white-space:nowrap}
+header nav .app,header nav .app:hover{background:#F6F3EE;color:#0A1633;margin-left:calc(11px - clamp(16px,3vw,48px))}
+@media(max-width:900px){header nav a:not(.signin){display:none}}
+@media(max-width:700px){header{height:64px}header .nx-lockup{font-size:20px}header nav .signin{padding:8px 13px;font-size:12px}}@media(max-width:520px){header nav .app{display:none}}
+.nx-lockup{display:inline-flex;align-items:center;gap:.5em;font-size:20px;letter-spacing:0}
+.nx-lockup::before{content:"";width:2.2em;height:1.06em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 26'%3E%3Cpath d='M34.83 3.56L37.86 0h14.6L38.8 16.06l-1.35-1.55h-5.49l4.09 4.79-4.97 5.85h-9.61l-2.9-2.46 8.98-10.56-2.01-2.36-13.07 15.38H2.94L0 22.64 19.25 0h12.55l3.03 3.56zM36.83 15.88l1.08 1.24 1.23 1.42H54v6.61H42.83l-7.9-9.27h1.9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 26'%3E%3Cpath d='M34.83 3.56L37.86 0h14.6L38.8 16.06l-1.35-1.55h-5.49l4.09 4.79-4.97 5.85h-9.61l-2.9-2.46 8.98-10.56-2.01-2.36-13.07 15.38H2.94L0 22.64 19.25 0h12.55l3.03 3.56zM36.83 15.88l1.08 1.24 1.23 1.42H54v6.61H42.83l-7.9-9.27h1.9z'/%3E%3C/svg%3E") center/contain no-repeat}
+main{max-width:800px;margin:0 auto;padding:72px 24px 96px}
+h1{font-size:clamp(36px,4.4vw,48px);line-height:1.2;font-weight:800;letter-spacing:-.049em;text-transform:uppercase;margin:0 0 10px}
+h2{font-size:24px;line-height:1.25;letter-spacing:-.02em;font-weight:400;margin:40px 0 10px}
+p,li{color:var(--muted);font-size:15px}
+a{color:var(--green)}
+a:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.updated{color:var(--muted);font-size:13px;margin-bottom:24px}
+.box{background:linear-gradient(180deg,rgba(38,42,51,.92),rgba(20,23,29,.92));border:1px solid var(--border);border-radius:24px;padding:20px 24px;margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);color:var(--muted);vertical-align:top}
+th{color:var(--text);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;border-top:1px solid rgba(255,255,255,.12);padding:41px clamp(16px,9.3vw,134px);color:rgba(255,255,255,.4);font-size:14px}
+footer .op{display:block;font-size:12px;opacity:.8}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 14px}
+footer nav a{color:rgba(255,255,255,.55);text-decoration:none}
+footer nav a:hover{color:#fff}
+
+.hero{max-width:640px;margin:0 auto;padding:clamp(48px,12vh,120px) 24px 80px;text-align:center}
+.hero .nx-lockup{font-size:34px;font-weight:800;margin-bottom:28px}
+.hero h1{font-size:clamp(30px,5vw,46px)}
+.hero p{font-size:16px;margin:0 0 14px}
+.btn{display:inline-block;margin:18px 0 10px;padding:14px 28px;border-radius:999px;background:#F6F3EE;color:#0A1633;font-weight:700;text-decoration:none;font-size:15px}
+.btn:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.note{font-size:13px;opacity:.85}
+</style>
+</head>
+<body>
+<main class="hero">
+<div class="nx-lockup" aria-label="NETRIX">NETRIX</div>
+<h1>GoalieIQ is now NETRIX</h1>
+<p>We've rebranded. Everything has moved to our new site: your account, your games and your film are all there, with the same login.</p>
+<a class="btn" id="go" href="https://www.netrixapp.com/">Go to netrixapp.com</a>
+<p class="note" id="timer">Taking you there in <span id="n">10</span> seconds.</p>
+<p class="note">Sign in with the same email and password you used before. Questions? Email <a href="mailto:goalieiqanalytics@gmail.com">goalieiqanalytics@gmail.com</a>.</p>
+</main>
+<script>
+(function(){
+  var NEW = "https://www.netrixapp.com/";
+  var h = location.hash || "", q = location.search || "";
+  // Old invite / password-reset links carry a token: pass it straight through.
+  if (/access_token|refresh_token|type=(invite|recovery|signup|magiclink)/i.test(h + q) || /[?&]code=/.test(q)) {
+    location.replace(NEW + q + h);
+    return;
+  }
+  var n = 10, el = document.getElementById("n");
+  var t = setInterval(function(){
+    n--; if (el) el.textContent = n;
+    if (n <= 0) { clearInterval(t); location.replace(NEW); }
+  }, 1000);
+})();
+</script>
+</body>
+</html>

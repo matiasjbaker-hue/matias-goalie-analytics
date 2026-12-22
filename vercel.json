@@ -77,5 +77,40 @@
       "source": "/login",
       "destination": "/login.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?goalieiqanalytics\\.com"
+        }
+      ],
+      "destination": "/rebrand.html",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?goalieiqanalytics\\.com"
+        }
+      ],
+      "destination": "/rebrand.html",
+      "permanent": false
+    },
+    {
+      "source": "/((?!api/|assets/|rebrand\\.html|favicon|icon-|apple-touch|og-image|google9fb|robots\\.txt|sitemap\\.xml|manifest\\.json).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?goalieiqanalytics\\.com"
+        }
+      ],
+      "destination": "https://www.netrixapp.com/$1",
+      "permanent": false
+    }
   ]
 }
