@@ -208,7 +208,7 @@ struct GameDetailView: View {
         .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 14)
         .frame(maxWidth: .infinity, minHeight: 196, maxHeight: 196, alignment: .topLeading)
         .background(FGCardBackground())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: KPIs (website goKpis)
@@ -224,7 +224,10 @@ struct GameDetailView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(k.label).font(.sora(14, .semibold)).foregroundStyle(.white)
+                            HStack(spacing: 3) {
+                                Text(k.label).font(.sora(14, .semibold)).foregroundStyle(.white)
+                                StatInfoButton(label: k.label)
+                            }
                             Text(sample).font(.sora(12)).foregroundStyle(.white.opacity(0.5))
                         }
                         Spacer()
@@ -464,7 +467,10 @@ struct GameDetailView: View {
                     }
                     ForEach(metricsShown, id: \.key) { k in
                         GridRow {
-                            Text(k.label).font(.sora(12)).foregroundStyle(.white.opacity(0.7))
+                            HStack(spacing: 2) {
+                                Text(k.label).font(.sora(12)).foregroundStyle(.white.opacity(0.7))
+                                StatInfoButton(label: k.label)
+                            }
                             ForEach(Array(w.enumerated()), id: \.offset) { _, r in
                                 Text(r.value(k.key).map(k.fmt) ?? "—").font(.sora(12, r.metrics.game.id.value == sel ? .semibold : .regular))
                                     .foregroundStyle(r.metrics.game.id.value == sel ? .white : .white.opacity(0.75)).monospacedDigit()
@@ -499,7 +505,10 @@ struct TableCard: View {
     var note: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FGCardLabel(text: title)
+            HStack(spacing: 3) {
+                Text(title).font(.fgCardLabel).tracking(12 * 0.06).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
+                StatInfoButton(StatGlossary.terms(in: ([title] + headers).joined(separator: " | ")))
+            }
             MiniTable(headers: headers, rows: rows, svColumn: svColumn, svValues: svValues)
             if let note { Text(note).font(.nxCaption).foregroundStyle(NX.textMuted) }
         }

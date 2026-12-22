@@ -147,10 +147,20 @@ struct FilmPlayerView: View {
     @State private var attempt = 0
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
+        // The close button gets its own bar above the video, so it never sits on the player's controls.
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    CircleIconButton(systemName: "xmark") { player?.pause(); dismiss() }.accessibilityLabel("Close")
+                    Text(cue.title).font(.nxLabel).foregroundStyle(.white).lineLimit(1)
+                    Spacer()
+                }
+                if let note { Text(note).font(.nxCaption).foregroundStyle(.white.opacity(0.7)).padding(.leading, 4) }
+            }
+            .padding(.horizontal, NX.margin).padding(.vertical, 8)
+            ZStack {
             if let player, error == nil {
-                VideoPlayer(player: player).ignoresSafeArea()
+                VideoPlayer(player: player)
             } else if let error {
                 VStack(spacing: NX.S.m) {
                     Image(systemName: "exclamationmark.circle").font(.system(size: 28)).foregroundStyle(NX.error)
@@ -162,15 +172,10 @@ struct FilmPlayerView: View {
             } else {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    CircleIconButton(systemName: "xmark") { player?.pause(); dismiss() }.accessibilityLabel("Close")
-                    Text(cue.title).font(.nxLabel).foregroundStyle(.white)
-                }
-                if let note { Text(note).font(.nxCaption).foregroundStyle(.white.opacity(0.7)).padding(.leading, 4) }
             }
-            .padding(NX.margin)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(Color.black.ignoresSafeArea())
         .task(id: attempt) { await start() }
         .onDisappear { player?.pause(); watcher?.cancel() }
     }

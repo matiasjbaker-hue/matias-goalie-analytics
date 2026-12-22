@@ -51,7 +51,10 @@ extension Font {
 struct FGCardLabel: View {
     let text: String
     var body: some View {
-        Text(text).font(.fgCardLabel).tracking(12 * 0.06).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
+        HStack(spacing: 3) {
+            Text(text).font(.fgCardLabel).tracking(12 * 0.06).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
+            StatInfoButton(label: text)
+        }
     }
 }
 

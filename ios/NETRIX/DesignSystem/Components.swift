@@ -357,7 +357,10 @@ struct StatTile<Footer: View>: View {
     @ViewBuilder var footer: () -> Footer
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.nxOverline).tracking(1.2).foregroundStyle(NX.textMuted)
+            HStack(spacing: 3) {
+                Text(title.uppercased()).font(.nxOverline).tracking(1.2).foregroundStyle(NX.textMuted)
+                StatInfoButton(label: title)
+            }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value).font(.sora(30, .light)).foregroundStyle(.white).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
                 if let unit { Text(unit).font(.nxBodyS).foregroundStyle(NX.textMuted) }
@@ -366,7 +369,7 @@ struct StatTile<Footer: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(radius: 20)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

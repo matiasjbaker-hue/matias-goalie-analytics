@@ -150,7 +150,7 @@ struct SkillTrendsView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(signals, id: \.label) { s in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(s.label).font(.sora(11)).foregroundStyle(.white.opacity(0.6))
+                            StatName(text: s.label, font: .sora(11), color: .white.opacity(0.6))
                             Text("\(s.tone == .up ? "▲ IMPROVING" : s.tone == .down ? "▼ DECLINING" : "– STEADY")").font(.sora(10, .bold))
                                 .foregroundStyle(s.tone == .up ? NX.success : s.tone == .down ? NX.error : .white.opacity(0.6))
                             Text(s.fmt(s.recent)).font(.sora(20, .light)).foregroundStyle(.white).monospacedDigit()
@@ -235,7 +235,7 @@ struct SkillTrendsView: View {
                     ForEach(items, id: \.0.label) { d, s, r in
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(d.label).font(.sora(12)).foregroundStyle(.white.opacity(0.8))
+                                StatName(text: d.label, font: .sora(12), color: .white.opacity(0.8))
                                 Text("Season \(d.fmt(s.0!)) (\(s.1) \(d.noun))").font(.sora(10)).foregroundStyle(.white.opacity(0.45))
                             }
                             Spacer()

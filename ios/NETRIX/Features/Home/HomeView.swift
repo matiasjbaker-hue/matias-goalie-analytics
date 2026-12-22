@@ -48,13 +48,14 @@ struct HomeView: View {
                     .padding(.vertical, 60)
             } else {
                 hero
-                season.padding(.top, 54)
+                // Insight sits right under the score and its numbers, above This season.
+                insight.padding(.top, 34)
+                season.padding(.top, 44)
                 stopping.padding(.top, 34)
                 goalsProfile.padding(.top, 34)
             }
             recentForm.padding(.top, 34)
             opponents.padding(.top, 34)
-            insight.padding(.top, 34)
             recent.padding(.top, 34)
         }
     }
@@ -102,13 +103,17 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     Text(Fmt.pct(s.svPct)).font(.sora(80, .light)).tracking(80 * -0.04).foregroundStyle(.white)
                         .monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
-                    Text("Save % · \(rangeTitle)").font(.sora(12)).foregroundStyle(.white.opacity(0.55))
+                    HStack(spacing: 3) {
+                        Text("Save % · \(rangeTitle)").font(.sora(12)).foregroundStyle(.white.opacity(0.55))
+                        StatInfoButton([StatGlossary.svPct])
+                    }
                 }
                 .offset(y: -6)
                 if let g = s.gsax {
                     FGGlassPill {
                         Text("\(g >= 0 ? "▲" : "▼") \(Fmt.signed(g, digits: 2))").font(.sora(12, .semibold)).foregroundStyle(g >= 0 ? NX.success : NX.error)
                         Text("goals vs expected").font(.sora(12)).foregroundStyle(.white.opacity(0.85))
+                        StatInfoButton([StatGlossary.gsax], tint: .white.opacity(0.6))
                     }
                     // Sits just under the ring's open bottom so it never covers the ticks.
                     .offset(y: 142)
@@ -121,7 +126,7 @@ struct HomeView: View {
             .accessibilityLabel("Save percentage \(Fmt.pct(s.svPct)), \(rangeTitle). Goals saved above expected \(Fmt.signed(s.gsax, digits: 2)).")
 
             HStack(spacing: 0) {
-                heroStat(s.expectedSvPct.map { Fmt.pct($0) + "%" } ?? "—", "Expected SV%")
+                heroStat(s.expectedSvPct.map { Fmt.pct($0) + "%" } ?? "—", "xSV%")
                 Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
                 heroStat(Fmt.num(s.gaa, digits: 2), "GAA")
                 Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
@@ -129,7 +134,7 @@ struct HomeView: View {
             }
             .padding(.top, 22)
             HStack(spacing: 0) {
-                heroStat(s.recordText, "Record (W-L-OT)")
+                heroStat(s.recordText, "W-L-OT")
                 Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
                 heroStat("\(s.shutouts)", s.shutouts == 1 ? "Shutout" : "Shutouts")
                 Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 32)
@@ -142,10 +147,10 @@ struct HomeView: View {
     private func heroStat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value).font(.sora(20, .semibold)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.sora(12)).foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.8)
+            StatName(text: label)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var emptyHero: some View {
@@ -233,7 +238,7 @@ struct HomeView: View {
         .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 14)
         .frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200, alignment: .topLeading)
         .background(FGCardBackground())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func deltaPill(_ recent: Double?, _ base: Double?, higherIsBetter: Bool?, digits: Int, absolute: Bool = false) -> AnyView? {
@@ -394,11 +399,11 @@ struct HomeView: View {
             FGCardLabel(text: title)
             ForEach(rows, id: \.0) { r in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(r.0).font(.sora(12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
+                    StatName(text: r.0, color: .white.opacity(0.6))
                     Spacer(minLength: 4)
                     Text(r.1).font(.sora(14, .semibold)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
             }
         }
         .fgCard(padding: 16)
@@ -658,7 +663,7 @@ struct GoaliePicker: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Text(app.selectedGoalie?.fullName ?? "Pick a goalie").font(.nxLabel).lineLimit(1)
+                Text(app.selectedGoalie?.fullName ?? "Pick a goalie").font(.nxLabel).lineLimit(1).frame(maxWidth: 96)
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
             .foregroundStyle(.white)
