@@ -16,7 +16,7 @@
 
 import {
   stripe, verifyStripeSignature, accessFromSubscription,
-  upsertAccess, serviceSelect, getProfile, serviceRpc,
+  upsertAccess, serviceSelect, getProfile, serviceRpc, productCredits,
 } from "../_lib/billing.js";
 
 // Signature checking needs the exact raw body.
@@ -56,10 +56,27 @@ async function findUserId(sub, hint) {
   return null;
 }
 
-async function syncSubscription(subscriptionId, userIdHint) {
-  const sub = await stripe("GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+async function fetchSubscription(subscriptionId) {
+  return stripe("GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`, {
     expand: ["items.data.price.product"],
   });
+}
+
+// Monthly game plans (Starter / Pro / Elite) hand out a number of games
+// each month. They don't use goalie_access' subscription fields: the
+// balance is topped up by grantPlanCredits when a payment goes through.
+// The Coach plan ("unlimited") is the other kind, and is handled by
+// syncSubscription as an ordinary subscription.
+function planGames(sub) {
+  const item = sub.items && sub.items.data && sub.items.data[0];
+  const product = item && item.price && typeof item.price.product === "object" ? item.price.product : null;
+  const { unlimited, games } = productCredits(product);
+  return unlimited ? 0 : games;
+}
+
+async function syncSubscription(subscriptionId, userIdHint) {
+  const sub = await fetchSubscription(subscriptionId);
+  if (planGames(sub) > 0) return; // game plan: credits come from invoices
 
   const userId = await findUserId(sub, userIdHint);
   if (!userId) {
@@ -129,6 +146,41 @@ async function grantCredits(session) {
   });
 }
 
+// A monthly game plan's invoice was paid (first payment or a renewal):
+// top the goalie's balance up to the plan's monthly games. The invoice id
+// makes it idempotent. A $0 invoice (a credit from a plan change, or a
+// fully discounted one) grants nothing.
+async function grantPlanCredits(invoice) {
+  const subId = invoiceSubscriptionId(invoice);
+  if (!subId) return false;
+  const sub = await fetchSubscription(subId);
+  const games = planGames(sub);
+  if (games <= 0) return false; // not a game plan
+
+  if (!(invoice.amount_paid > 0)) return true;
+
+  const userId = await findUserId(sub);
+  if (!userId) {
+    console.warn("Paid plan invoice with no GoalieIQ user:", invoice.id);
+    return true;
+  }
+  const profile = await getProfile(userId);
+  if (!profile) {
+    console.warn("Paid plan invoice for a deleted profile:", userId);
+    return true;
+  }
+
+  await serviceRpc("grant_subscription_credits", {
+    p_user: userId,
+    p_credits: games,
+    p_invoice: invoice.id,
+    p_amount: invoice.amount_paid,
+    p_currency: invoice.currency,
+    p_customer: typeof sub.customer === "string" ? sub.customer : (sub.customer && sub.customer.id) || null,
+  });
+  return true;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
@@ -179,7 +231,9 @@ export default async function handler(req, res) {
       case "invoice.paid":
       case "invoice.payment_failed": {
         const subId = invoiceSubscriptionId(obj);
-        if (subId) await syncSubscription(subId);
+        if (!subId) break;
+        const wasGamePlan = event.type === "invoice.paid" ? await grantPlanCredits(obj) : false;
+        if (!wasGamePlan) await syncSubscription(subId);
         break;
       }
       default:

@@ -1,13 +1,16 @@
 // ============================================================
-// POST /api/stripe/checkout -- buy game credits (one-time payment)
+// POST /api/stripe/checkout -- start a purchase
 // ============================================================
-// Body: { accessToken, priceId }. The goalie is identified from their
-// own Supabase session, never from anything else in the request.
-// Credits are added later by the webhook, only after Stripe confirms.
+// Body: { accessToken, priceId, origin? }. The buyer is identified from
+// their own Supabase session, never from anything else in the request.
+// A recurring price opens a monthly subscription (Starter / Pro / Elite
+// for goalies, Coach for coaches); a one-time price buys games.
+// Games and access are added later by the webhook, only after Stripe
+// confirms the payment.
 
 import {
   stripe, stripeConfigured, configuredPriceIds, siteUrl,
-  verifyUser, getProfile, getAccessRow, checkoutAllowedFor,
+  verifyUser, getProfile, getAccessRow, checkoutAllowedFor, productCredits,
 } from "../_lib/billing.js";
 
 export default async function handler(req, res) {
@@ -21,7 +24,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, priceId } = req.body || {};
+  const { accessToken, priceId, origin } = req.body || {};
 
   if (!configuredPriceIds().includes(priceId)) {
     res.status(400).json({ error: "Unknown plan." });
@@ -41,31 +44,61 @@ export default async function handler(req, res) {
     }
 
     const profile = await getProfile(user.id);
-    if (!profile || profile.role !== "goalie") {
-      res.status(403).json({ error: "Only goalie accounts can buy games." });
+    if (!profile || (profile.role !== "goalie" && profile.role !== "coach")) {
+      res.status(403).json({ error: "Only goalie and coach accounts can buy a plan." });
+      return;
+    }
+
+    const price = await stripe("GET", `/prices/${encodeURIComponent(priceId)}`, { expand: ["product"] });
+    if (!price.active) {
+      res.status(400).json({ error: "That plan isn't available anymore." });
+      return;
+    }
+    const recurring = !!price.recurring;
+    const { unlimited } = productCredits(price.product);
+
+    // Coach plan: coaches only. Everything else: goalies only (a coach's
+    // games are still added by Matias, as before).
+    if (unlimited !== (profile.role === "coach")) {
+      res.status(403).json({ error: unlimited ? "The Coach plan is for coach accounts." : "Coaches choose the Coach plan." });
       return;
     }
 
     const existing = await getAccessRow(user.id);
 
-    const site = siteUrl();
+    // One monthly plan at a time. Changing plans happens in Billing.
+    if (recurring && existing && existing.stripe_customer_id) {
+      const subs = await stripe("GET", "/subscriptions", { customer: existing.stripe_customer_id, status: "all", limit: 20 });
+      const live = (subs.data || []).some(sub => ["active", "trialing", "past_due"].includes(sub.status));
+      if (live) {
+        res.status(409).json({ error: "You already have a monthly plan. Use Billing to change or cancel it." });
+        return;
+      }
+    }
+
+    const site = siteUrl(origin);
 
     const params = {
-      mode: "payment",
+      mode: recurring ? "subscription" : "payment",
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${site}/?checkout=success`,
       cancel_url: `${site}/?checkout=cancel`,
       client_reference_id: user.id,
       metadata: { user_id: user.id },
-      payment_intent_data: { metadata: { user_id: user.id } },
-      invoice_creation: { enabled: "true" }, // receipt + history in Billing
       allow_promotion_codes: "true",
     };
+
+    if (recurring) {
+      params.subscription_data = { metadata: { user_id: user.id } };
+    } else {
+      params.payment_intent_data = { metadata: { user_id: user.id } };
+      params.invoice_creation = { enabled: "true" }; // receipt + history in Billing
+    }
 
     if (existing && existing.stripe_customer_id) {
       params.customer = existing.stripe_customer_id;
     } else {
-      params.customer_creation = "always";
+      if (!recurring) params.customer_creation = "always"; // subscriptions always make one
       if (user.email) params.customer_email = user.email;
     }
 

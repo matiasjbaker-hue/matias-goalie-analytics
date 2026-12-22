@@ -18,7 +18,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const user = await verifyUser((req.body || {}).accessToken);
+    const { accessToken, origin } = req.body || {};
+    const user = await verifyUser(accessToken);
     if (!user) {
       res.status(401).json({ error: "Invalid or expired session." });
       return;
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
 
     const session = await stripe("POST", "/billing_portal/sessions", {
       customer: row.stripe_customer_id,
-      return_url: siteUrl(),
+      return_url: siteUrl(origin),
     });
 
     res.status(200).json({ url: session.url });

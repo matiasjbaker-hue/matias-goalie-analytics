@@ -26,6 +26,10 @@ export default async function handler(req, res) {
         currency: price.currency,
         interval: price.recurring ? price.recurring.interval : null,
         intervalCount: price.recurring ? price.recurring.interval_count : null,
+        // product metadata: which site plan this is ("starter", "pro",
+        // "elite", "coach", "extra") and how many games it gives
+        key: (price.product && price.product.metadata && price.product.metadata.plan) || "",
+        games: (price.product && price.product.metadata && price.product.metadata.credits) || "",
       });
     }
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");

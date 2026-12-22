@@ -62,7 +62,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.12</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.13</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -246,22 +246,22 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         <article class="fr-plan">
           <h4>Starter</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 3 games</p><p class="fr-plan-unit">per month</p>
-          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Starter <i aria-hidden="true">&rarr;</i></a>
+          <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('starter', event)">Choose Starter <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan fr-plan-pro">
           <h4>Pro</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 6 games</p><p class="fr-plan-unit">per month</p>
-          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Pro <i aria-hidden="true">&rarr;</i></a>
+          <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('pro', event)">Choose Pro <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan">
           <h4>Elite</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 10 games</p><p class="fr-plan-unit">per month</p>
-          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Elite <i aria-hidden="true">&rarr;</i></a>
+          <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('elite', event)">Choose Elite <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan">
           <h4>Coach</h4><p class="fr-plan-for">For coaches</p>
           <p class="fr-plan-games">Unlimited games</p>
-          <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Choose Coach <i aria-hidden="true">&rarr;</i></a>
+          <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('coach', event)">Choose Coach <i aria-hidden="true">&rarr;</i></a>
         </article>
       </div>
 
@@ -16232,6 +16232,9 @@ async function applyRoleAndLoad(){
 
   refreshAvatars();
 
+  // They picked a plan on the website before signing in: go straight to checkout.
+  if(await resumePendingPlan()){ return; }
+
   // Paywall: a goalie without active access sees only the access screen.
   // The database enforces this too (restrictive RLS on all stat tables),
   // so this is the friendly front door, not the lock.
@@ -17443,12 +17446,7 @@ async function requestGoalieAccess(button){
 
 async function openPlansModal(){
 
-  if(currentRole === "coach"){
-    showToast("Need more games? Message Matias and he'll add them to your balance.");
-    return;
-  }
-
-  if(!myAccess || !(myAccess.status === "trial" || myAccess.plan === "pay_per_game")){ return; }
+  if(currentRole !== "coach" && (!myAccess || !(myAccess.status === "trial" || myAccess.plan === "pay_per_game"))){ return; }
 
   const list = document.getElementById("plansModalList");
   list.innerHTML = `<div class="small-note">Loading plans...</div>`;
@@ -17460,6 +17458,14 @@ async function openPlansModal(){
     if(res.ok){ plans = (await res.json()).plans || []; }
   }
   catch(err){ /* handled below */ }
+
+  plans = plansForRole(plans);
+
+  if(currentRole === "coach" && !plans.length){
+    document.getElementById("plansModalOverlay").classList.remove("open");
+    showToast("Need more games? Message Matias and he'll add them to your balance.");
+    return;
+  }
 
   list.innerHTML = plans.length
     ? plans.map(plan => `
@@ -17569,6 +17575,8 @@ async function loadPaywallPlans(){
   }
   catch(err){ /* no plans -> invite-only screen */ }
 
+  plans = plansForRole(plans);
+
   if(activatingCheckout){ return; }
 
   // Never had access on this account -> offer the free trial (not to a
@@ -17629,11 +17637,70 @@ async function loadPaywallPlans(){
   `).join("");
 
   box.insertAdjacentHTML("beforeend",
-    `<div class="small-note plan-terms">Prices in CAD. One-time payment, no subscription. Games never expire. <a href="refund.html" target="_blank" rel="noopener">Refund Policy</a></div>`);
+    `<div class="small-note plan-terms">Prices in CAD. ${plans.some(p => p.interval) ? "Monthly plans renew each month until you cancel in Billing. Single games are a one-time payment and never expire." : "One-time payment, no subscription. Games never expire."} <a href="refund.html" target="_blank" rel="noopener">Refund Policy</a></div>`);
 
   // With paid plans on screen, requesting an invite becomes the secondary path.
   requestBtn.className = "btn-secondary";
   if(!requestBtn.disabled){ requestBtn.textContent = "Have an invite? Request access"; }
+
+}
+
+// Coaches are offered the Coach plan (unlimited games); goalies the rest.
+function plansForRole(plans){
+  const wantUnlimited = currentRole === "coach";
+  return (plans || []).filter(plan => (String(plan.games).toLowerCase() === "unlimited") === wantUnlimited);
+}
+
+// ---- Choosing a plan on the website ----
+// The landing page's plan buttons call choosePlan("starter" | "pro" | "elite"
+// | "coach"). Signed out: remember the choice, open sign up, and after they
+// sign in (applyRoleAndLoad -> resumePendingPlan) go straight to checkout.
+const PENDING_PLAN_KEY = "netrixPendingPlan";
+
+function choosePlan(key, event){
+  if(event && event.preventDefault){ event.preventDefault(); }
+  try{ localStorage.setItem(PENDING_PLAN_KEY, JSON.stringify({ key, at: Date.now() })); }
+  catch(err){ /* private mode: they just pick the plan again after signing in */ }
+  if(currentSession){
+    // Already signed in: no sign up needed, go to checkout now.
+    resumePendingPlan().then(started => {
+      if(!started){ showToast("That plan isn't available for this account.", "error"); }
+    });
+    return false;
+  }
+  location.hash = "#get-started";
+  showAuthView("signup");
+  return false;
+}
+
+async function resumePendingPlan(){
+
+  let pending = null;
+  try{
+    pending = JSON.parse(localStorage.getItem(PENDING_PLAN_KEY) || "null");
+    localStorage.removeItem(PENDING_PLAN_KEY);
+  }
+  catch(err){ return false; }
+
+  // A choice only holds for a day, and only for the plans that exist.
+  if(!pending || !pending.key || Date.now() - (pending.at || 0) > 24 * 60 * 60 * 1000){ return false; }
+  if(!currentSession || (currentRole !== "goalie" && currentRole !== "coach")){ return false; }
+
+  try{
+    const res = await fetch("/api/stripe/plans");
+    const plans = res.ok ? ((await res.json()).plans || []) : [];
+    const plan = plansForRole(plans).find(p => p.key === pending.key);
+    if(!plan){ return false; } // not on sale yet / wrong kind of account: show the normal screen
+
+    showToast("Taking you to checkout...");
+    const stub = { disabled:false, textContent:"" };
+    await startCheckout(plan.priceId, stub);
+    return stub.redirecting === true;
+  }
+  catch(err){
+    console.error(err);
+    return false;
+  }
 
 }
 
@@ -17648,7 +17715,7 @@ async function startCheckout(priceId, button){
     const res = await fetch("/api/stripe/checkout", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ accessToken: currentSession.access_token, priceId })
+      body:JSON.stringify({ accessToken: currentSession.access_token, priceId, origin: location.origin })
     });
 
     const data = await res.json();
@@ -17657,6 +17724,7 @@ async function startCheckout(priceId, button){
       throw new Error(data.error || "Could not start checkout.");
     }
 
+    button.redirecting = true;
     location.href = data.url;
 
   }
@@ -17677,7 +17745,7 @@ function renderBillingButton(row){
   if(!btn){ return; }
 
   btn.style.display =
-    currentRole === "goalie" && row && row.stripe_customer_id ? "" : "none";
+    (currentRole === "goalie" || currentRole === "coach") && row && row.stripe_customer_id ? "" : "none";
 
 }
 
@@ -17690,7 +17758,7 @@ async function openBillingPortal(button){
     const res = await fetch("/api/stripe/portal", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ accessToken: currentSession.access_token })
+      body:JSON.stringify({ accessToken: currentSession.access_token, origin: location.origin })
     });
 
     const data = await res.json();

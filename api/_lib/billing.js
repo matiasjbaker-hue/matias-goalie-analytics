@@ -39,9 +39,28 @@ export function configuredPriceIds() {
 // Where Stripe sends people back to. Never built from request headers:
 // a forged Host / X-Forwarded-Host would otherwise turn checkout and
 // the billing portal into a redirect to someone else's site.
-export function siteUrl() {
+// The browser may say which of OUR domains it is on (so a goalie who
+// signed in on netrixapp.com comes back to netrixapp.com, where their
+// session lives), but only a domain from this fixed list is accepted.
+const OWN_SITES = [
+  "https://netrixapp.com", "https://www.netrixapp.com",
+  "https://goalieiqanalytics.com", "https://www.goalieiqanalytics.com",
+];
+
+export function siteUrl(origin) {
+  const wanted = String(origin || "").trim().replace(/\/+$/, "").toLowerCase();
+  if (OWN_SITES.includes(wanted)) return wanted;
   const fromEnv = String(process.env.SITE_URL || "").trim().replace(/\/+$/, "");
   return /^https:\/\/[\w.-]+$/.test(fromEnv) ? fromEnv : "https://www.goalieiqanalytics.com";
+}
+
+// What a Stripe product is worth. Product metadata "credits" is a number
+// of games (3, 6, 10, or 1 for a single game), or "unlimited" (Coach).
+export function productCredits(product) {
+  const raw = product && product.metadata && product.metadata.credits;
+  if (String(raw || "").toLowerCase() === "unlimited") return { unlimited: true, games: 0 };
+  const games = parseInt(raw || "0", 10) || 0;
+  return { unlimited: false, games };
 }
 
 // Stripe wants application/x-www-form-urlencoded with bracketed keys:
