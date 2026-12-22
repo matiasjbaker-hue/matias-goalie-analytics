@@ -162,7 +162,7 @@ export async function r2CapBlocks(incomingBytes) {
   try {
     const used = await r2BucketBytes();
     if (used + (Number(incomingBytes) || 0) > R2_CAP_BYTES) {
-      return "Video storage is full right now, so new uploads are paused. Please contact GoalieIQ and we'll sort it out.";
+      return "Video storage is full right now, so new uploads are paused. Please contact NETRIX and we'll sort it out.";
     }
   } catch (error) {
     console.error("R2 cap check failed; allowing the upload:", error);

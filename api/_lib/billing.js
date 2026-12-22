@@ -14,7 +14,7 @@
 //   STRIPE_WEBHOOK_SECRET      whsec_... (from the webhook endpoint)
 //   STRIPE_PRICE_IDS           price_...,price_... (plans to offer, in order)
 //   SUPABASE_SERVICE_ROLE_KEY  Supabase -> Project Settings -> API keys
-//   SITE_URL                   https://goalieiqanalytics.com
+//   SITE_URL                   https://www.netrixapp.com
 
 import crypto from "crypto";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, verifyUser } from "./supabase.js";
@@ -51,7 +51,7 @@ export function siteUrl(origin) {
   const wanted = String(origin || "").trim().replace(/\/+$/, "").toLowerCase();
   if (OWN_SITES.includes(wanted)) return wanted;
   const fromEnv = String(process.env.SITE_URL || "").trim().replace(/\/+$/, "");
-  return /^https:\/\/[\w.-]+$/.test(fromEnv) ? fromEnv : "https://www.goalieiqanalytics.com";
+  return /^https:\/\/[\w.-]+$/.test(fromEnv) ? fromEnv : "https://www.netrixapp.com";
 }
 
 // What a Stripe product is worth. Product metadata "credits" is a number

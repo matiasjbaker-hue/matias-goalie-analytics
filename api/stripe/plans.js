@@ -20,7 +20,7 @@ export default async function handler(req, res) {
       if (!price.active) continue;
       plans.push({
         priceId: price.id,
-        name: (price.product && price.product.name) || price.nickname || "GoalieIQ",
+        name: (price.product && price.product.name) || price.nickname || "NETRIX",
         description: (price.product && price.product.description) || "",
         amount: price.unit_amount,
         currency: price.currency,

@@ -7,13 +7,13 @@
 //   RECAP_GMAIL_APP_PASSWORD  16-character Google app password
 //                             (the spaces Google shows are ignored)
 // Optional:
-//   RECAP_FROM_NAME           display name (default "GoalieIQ Analytics")
+//   RECAP_FROM_NAME           display name (default "NETRIX")
 //   RECAP_MAILING_ADDRESS     added to the footer if you want it there
 //   RECAP_DRY_RUN=1           builds the email but sends nothing (testing)
 
 import { SUPABASE_URL } from "./billing.js";
 
-const SITE = "https://www.goalieiqanalytics.com";
+const SITE = "https://www.netrixapp.com";
 
 function serviceHeaders(extra = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -106,8 +106,8 @@ export function escapeHtml(s) {
 // Applied AFTER escaping, so it can only ever add our own <a> tag.
 function autolink(escaped) {
   return escaped.replace(
-    /\b((?:https?:\/\/)?(?:www\.)?goalieiqanalytics\.com)\b/gi,
-    `<a href="${SITE}" style="color:#0a8f5a;font-weight:600">$1</a>`
+    /\b((?:https?:\/\/)?(?:www\.)?(?:netrixapp|goalieiqanalytics)\.com)\b/gi,
+    `<a href="${SITE}" style="color:#2a50cc;font-weight:600">$1</a>`
   );
 }
 
@@ -116,7 +116,7 @@ const HEADING = /^[A-Z][A-Z0-9 &'\/\-]{2,48}$/;
 const BULLET = /^\s*[•\-\*]\s+/;
 
 function headingHtml(text) {
-  return `<p style="margin:26px 0 8px;font-size:12px;font-weight:bold;letter-spacing:1.6px;color:#0a8f5a">${escapeHtml(text)}</p>`;
+  return `<p style="margin:26px 0 8px;font-size:12px;font-weight:bold;letter-spacing:1.6px;color:#2a50cc">${escapeHtml(text)}</p>`;
 }
 
 // Plain text from the admin's textarea -> simple, safe HTML.
@@ -155,7 +155,7 @@ export function textToHtml(body) {
 
 function footerText() {
   const lines = [
-    "You're getting this because you're a GoalieIQ Analytics customer.",
+    "You're getting this because you're a NETRIX customer.",
     'Don\'t want recap emails? Just reply "no recaps" and I\'ll stop them.',
   ];
   if (process.env.RECAP_MAILING_ADDRESS) lines.push(process.env.RECAP_MAILING_ADDRESS);
@@ -173,7 +173,7 @@ export function buildEmail({ subject, body }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f0;padding:24px 0">
 <tr><td align="center">
 <table role="presentation" width="580" cellpadding="0" cellspacing="0" style="width:100%;max-width:580px;background:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">
-<tr><td style="background:#061710;padding:20px 30px;color:#69dda0;font-size:13px;font-weight:bold;letter-spacing:2px">GOALIEIQ ANALYTICS</td></tr>
+<tr><td style="background:#0a1633;padding:20px 30px;color:#ffffff;font-size:13px;font-weight:bold;letter-spacing:2px">NETRIX</td></tr>
 <tr><td style="padding:30px 30px 12px;color:#1b2b24;font-size:16px;line-height:1.6">${textToHtml(body)}</td></tr>
 <tr><td style="padding:16px 30px 26px;border-top:1px solid #e3ebe6;color:#7a8c83;font-size:12px;line-height:1.6">${footer.map(escapeHtml).join("<br>")}</td></tr>
 </table>
@@ -208,6 +208,6 @@ export async function makeTransport() {
 }
 
 export function fromAddress() {
-  const name = process.env.RECAP_FROM_NAME || "GoalieIQ Analytics";
+  const name = process.env.RECAP_FROM_NAME || "NETRIX";
   return { name, address: gmailUser() || "recap@example.invalid" };
 }

@@ -15,7 +15,7 @@ import { verifyUser, getProfile, serviceSelect, SUPABASE_URL } from "./billing.j
 import { UUID_RE } from "./supabase.js";
 import * as email from "./email.js";
 
-const SITE = "https://www.goalieiqanalytics.com";
+const SITE = "https://www.netrixapp.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX = 30;
 
@@ -140,9 +140,9 @@ export default async function handler(req, res) {
         const who = coach.full_name ? `Coach ${coach.full_name}` : "Your coach";
         const body =
           `${first ? `Hi ${first},` : "Hi,"}\n\n` +
-          `${who} has set up your GoalieIQ Analytics account so they can upload and review your game film.\n\n` +
+          `${who} has set up your NETRIX account so they can upload and review your game film.\n\n` +
           "Use the button below to choose a password and finish setting up. It only takes a minute. If the link has expired, tell your coach and they'll send a new one.";
-        const msg = email.buildEmail({ subject: "Your GoalieIQ Analytics account is ready", body });
+        const msg = email.buildEmail({ subject: "Your NETRIX account is ready", body });
         const button = `<tr><td style="padding:0 30px 24px"><a href="${email.escapeHtml(link)}" style="display:inline-block;background:#0a8f5a;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;padding:14px 26px;border-radius:8px">Set up my account</a></td></tr>`;
         const html = msg.html.replace('<tr><td style="padding:16px 30px 26px', button + '<tr><td style="padding:16px 30px 26px');
         const from = email.fromAddress();

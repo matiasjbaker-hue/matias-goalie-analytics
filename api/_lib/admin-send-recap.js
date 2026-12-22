@@ -203,7 +203,7 @@ export default async function handler(req, res) {
         res.status(400).json({ error: "The attachment must be a PDF." });
         return;
       }
-      const name = String(attachment.filename || "GoalieIQ-game-report.pdf")
+      const name = String(attachment.filename || "NETRIX-game-report.pdf")
         .replace(/[^\w.\- ]+/g, "_").slice(0, 120).replace(/(\.pdf)?$/i, ".pdf");
       attachments = [{ filename: name, content: buf, contentType: "application/pdf" }];
     }

@@ -86,7 +86,7 @@ export default async function handler(req, res) {
       return;
     }
     if (!(await callerHasAccess(accessToken))) {
-      res.status(402).json({ error: "Your GoalieIQ access isn't active." });
+      res.status(402).json({ error: "Your NETRIX access isn't active." });
       return;
     }
 
