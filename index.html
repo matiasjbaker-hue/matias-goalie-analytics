@@ -62,7 +62,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.15</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.16</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -4188,6 +4188,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
           <button type="button" class="btn-secondary" id="rv-download-btn" onclick="downloadGameVideo(review.video && review.video.id, this)" title="Download this file (for example to convert it to H.264 in HandBrake)">Download file</button>
           <button type="button" class="btn-secondary" id="rv-replace-btn" onclick="document.getElementById('rv-replace-input').click()" title="Swap in a fixed copy of this film (for example one you re-encoded in HandBrake). The tags, cuts and period marks stay as they are.">Replace film</button>
           <input type="file" id="rv-replace-input" accept="video/*" hidden onchange="replaceReviewFilm(this)">
+          <button type="button" class="btn-secondary" id="rv-flip-btn" onclick="reviewFlipToggle()" aria-pressed="false" title="Film recorded upside down? Turn it 180 degrees so it plays the right way up. Remembered for this film in this browser.">Flip upside down</button>
           <button type="button" class="btn-secondary" id="rv-fs-btn" onclick="toggleReviewFullscreen()" title="Tag shots full screen, with the timeline and shot count in view (F)">Full screen</button>
           <span class="rv-zoom-ctl" role="group" aria-label="Zoom the film">
             <button type="button" class="btn-secondary" onclick="reviewZoomBy(1/1.4)" aria-label="Zoom out" title="Zoom out (-)">−</button>
@@ -30315,6 +30316,7 @@ async function loadReviewVideo(){
     if(!review.video || review.video.id !== v.id){ return; }
 
     video.src = url;
+    reviewZoomApply();
 
     video.onloadedmetadata = () => {
       const d = video.duration;
@@ -30968,6 +30970,19 @@ function fsStep(delta){
   const next = list[Math.max(0, Math.min(list.length - 1, (i < 0 ? (delta > 0 ? 0 : list.length - 1) : i + delta)))];
   selectReviewShot(next.id, true);
 }
+// ---- Flip the film upside down (for film recorded the wrong way up) ----
+// A viewing setting only: it turns the picture 180 degrees on this screen and
+// is remembered per film in this browser. The stored file and any clips made
+// from it are not changed.
+function reviewFlipKey(){ return "giq-rv-flip-" + (review.video ? review.video.id : "none"); }
+function reviewFlipped(){
+  try{ return localStorage.getItem(reviewFlipKey()) === "1"; }catch(e){ return false; }
+}
+function reviewFlipToggle(){
+  const on = !reviewFlipped();
+  try{ if(on){ localStorage.setItem(reviewFlipKey(), "1"); } else{ localStorage.removeItem(reviewFlipKey()); } }catch(e){}
+  reviewZoomApply();
+}
 // ---- Zoom the film in full screen: + / - / 0, scroll wheel, drag to pan ----
 const reviewZoom = { s: 1, x: 0, y: 0 };
 function reviewZoomApply(){
@@ -30978,7 +30993,11 @@ function reviewZoomApply(){
   const maxX = (z.s - 1) * stage.clientWidth / 2, maxY = (z.s - 1) * stage.clientHeight / 2;
   z.x = Math.max(-maxX, Math.min(maxX, z.x));
   z.y = Math.max(-maxY, Math.min(maxY, z.y));
-  const t = z.s === 1 ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+  const rot = reviewFlipped() ? " rotate(180deg)" : "";
+  const t = z.s === 1 ? rot.trim() : `translate(${z.x}px, ${z.y}px) scale(${z.s})${rot}`;
+  stage.classList.toggle("is-upside-down", !!rot);
+  const fb = document.getElementById("rv-flip-btn");
+  if(fb){ fb.setAttribute("aria-pressed", rot ? "true" : "false"); fb.classList.toggle("is-on", !!rot); }
   v.style.transform = t;
   if(c){ c.style.transform = t; }
   // The video's own bar would zoom with it, so it steps aside while zoomed.

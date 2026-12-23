@@ -7281,3 +7281,7 @@ header .theme-toggle:hover,
   margin:14px 0 0; max-width:520px;
   background:rgba(255,244,214,.96);
 }
+
+/* Flip upside down (Review player): keep the video's own control bar the right way up */
+.rv-player.is-upside-down video::-webkit-media-controls-enclosure{ transform:rotate(180deg); }
+#rv-flip-btn.is-on{ background:var(--pine-bright); color:#fff; }
