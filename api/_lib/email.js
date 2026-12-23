@@ -3,7 +3,7 @@
 // ============================================================
 // Sends from the company Gmail account over SMTP using a Google
 // APP PASSWORD (not the real account password). Required env vars:
-//   RECAP_GMAIL_USER          e.g. goalieiqanalytics@gmail.com
+//   RECAP_GMAIL_USER          the Gmail account the mail is sent from
 //   RECAP_GMAIL_APP_PASSWORD  16-character Google app password
 //                             (the spaces Google shows are ignored)
 // Optional:
@@ -193,7 +193,7 @@ export async function makeTransport() {
     return nodemailer.createTransport({ jsonTransport: true });
   }
 
-  return nodemailer.createTransport({
+  const transport = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
@@ -205,6 +205,16 @@ export async function makeTransport() {
     greetingTimeout: 8000,
     socketTimeout: 9000,
   });
+  // Mail is sent from the Gmail account, but replies and internal alerts go to
+  // the NETRIX contact address.
+  const send = transport.sendMail.bind(transport);
+  transport.sendMail = (message, ...rest) => send({ replyTo: contactAddress(), ...message }, ...rest);
+  return transport;
+}
+
+// Where replies, signup alerts and film links are sent.
+export function contactAddress() {
+  return String(process.env.CONTACT_EMAIL || "").trim() || "matias@netrixapp.com";
 }
 
 export function fromAddress() {

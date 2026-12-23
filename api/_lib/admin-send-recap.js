@@ -259,7 +259,7 @@ export default async function handler(req, res) {
       await transport.sendMail({
         from,
         to: recipient,
-        replyTo: from.address,
+        replyTo: email.contactAddress(),
         subject: message.subject,
         text: message.text,
         html: message.html,
