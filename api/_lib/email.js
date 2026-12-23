@@ -22,14 +22,18 @@ function serviceHeaders(extra = {}) {
 
 // ---- settings (read at call time so a redeploy with new values just works) ----
 
+// Mail goes out through whichever mailbox SMTP_USER names (the NETRIX
+// Microsoft 365 mailbox). RECAP_GMAIL_USER / RECAP_GMAIL_APP_PASSWORD are the
+// older names and are only used while SMTP_USER is not set.
 export function gmailUser() {
-  return String(process.env.RECAP_GMAIL_USER || "").trim();
+  return String(process.env.SMTP_USER || process.env.RECAP_GMAIL_USER || "").trim();
 }
 
 // Google displays app passwords as "abcd efgh ijkl mnop"; pasting with the
 // spaces is the most common slip, so strip all whitespace.
 export function gmailPassword() {
-  return String(process.env.RECAP_GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  const raw = process.env.SMTP_USER ? process.env.SMTP_PASSWORD : process.env.RECAP_GMAIL_APP_PASSWORD;
+  return String(raw || "").replace(/\s+/g, "");
 }
 
 export function dryRun() {
@@ -193,10 +197,16 @@ export async function makeTransport() {
     return nodemailer.createTransport({ jsonTransport: true });
   }
 
+  // SMTP_USER set = the NETRIX Microsoft 365 mailbox (smtp.office365.com,
+  // port 587 with STARTTLS). SMTP_HOST / SMTP_PORT override that for another host.
+  const useSmtp = !!process.env.SMTP_USER;
+  const host = process.env.SMTP_HOST || (useSmtp ? "smtp.office365.com" : "smtp.gmail.com");
+  const port = Number(process.env.SMTP_PORT) || (useSmtp ? 587 : 465);
   const transport = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
+    host,
+    port,
+    secure: port === 465,
+    requireTLS: port !== 465,
     auth: { user: gmailUser(), pass: gmailPassword() },
     // nodemailer's defaults wait up to 2 minutes. Keep every step under
     // ~10 seconds so a problem comes back as a clear error, not a hang

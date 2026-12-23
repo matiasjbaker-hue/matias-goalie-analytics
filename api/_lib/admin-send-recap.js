@@ -232,7 +232,7 @@ export default async function handler(req, res) {
 
     if (!email.emailConfigured()) {
       res.status(503).json({
-        error: "Email sending isn't set up yet. Add RECAP_GMAIL_USER and RECAP_GMAIL_APP_PASSWORD in Vercel, then redeploy. (Press Check setup to see what's missing.)",
+        error: "Email sending isn't set up yet. Add SMTP_USER and SMTP_PASSWORD in Vercel, then redeploy. (Press Check setup to see what's missing.)",
       });
       return;
     }
