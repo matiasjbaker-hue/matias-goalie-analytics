@@ -7312,3 +7312,4 @@ header .theme-toggle:hover,
 .sp-feats p{ margin:0; font-size:14.5px; line-height:1.55; color:var(--nx-text-2); }
 .sp-related{ margin:36px 0 0; font-size:15px; line-height:1.7; color:var(--nx-text-2); }
 .sp-related a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.fr-learn-grid p a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
