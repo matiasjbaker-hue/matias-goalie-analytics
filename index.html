@@ -14,14 +14,14 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 <title>NETRIX · Goalie Analytics</title>
 
 <meta name="description" content="NETRIX is a hockey goalie stats and analytics platform. Track every shot, rebound and situation, see GSAx and expected save percentage, and get AI coaching and post-game reports for goaltenders and goalie coaches.">
-<link rel="canonical" href="https://www.goalieiqanalytics.com/">
+<link rel="canonical" href="https://www.netrixapp.com/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NETRIX">
 <meta property="og:title" content="NETRIX — Hockey Goalie Stats & AI Coaching">
 <meta property="og:description" content="Shot-by-shot goalie analytics, GSAx, rebound control and AI post-game reports for goaltenders and coaches.">
-<meta property="og:url" content="https://www.goalieiqanalytics.com/">
-<meta property="og:image" content="https://www.goalieiqanalytics.com/og-image.png?v=4">
+<meta property="og:url" content="https://www.netrixapp.com/">
+<meta property="og:image" content="https://www.netrixapp.com/og-image.png?v=4">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" href="favicon.ico?v=3" sizes="any">
@@ -41,7 +41,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
   "@type": "SoftwareApplication",
   "name": "NETRIX",
   "alternateName": ["GoalieIQ", "GoalieIQ Analytics", "Goalie IQ Analytics"],
-  "url": "https://www.goalieiqanalytics.com/",
+  "url": "https://www.netrixapp.com/",
   "applicationCategory": "SportsApplication",
   "operatingSystem": "Web",
   "description": "Hockey goalie analytics platform with shot tracking, GSAx, rebound control, and AI coaching."
@@ -62,7 +62,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.18</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.19</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -16581,7 +16581,7 @@ function renderCoachSelfBox(){
   const on = coachTracksSelf();
   box.innerHTML = on
     ? `<span class="small-note">You're tracking your own games as a goalie (they use your games balance).</span> <button type="button" class="btn-secondary" onclick="coachToggleSelf(false, this)">Stop tracking my games</button>`
-    : `<button type="button" class="btn-secondary" onclick="coachToggleSelf(true, this)">Track my own games</button> <span class="small-note">Use GoalieIQ as a goalie too: upload and review your own games.</span>`;
+    : `<button type="button" class="btn-secondary" onclick="coachToggleSelf(true, this)">Track my own games</button> <span class="small-note">Use NETRIX as a goalie too: upload and review your own games.</span>`;
 }
 
 async function coachToggleSelf(on, button){
@@ -19312,7 +19312,7 @@ function buildGameRecap({ game, shots, rebound, goalieName, creditsLeft, others 
       : "";
 
   const closing =
-    `${credits}Your full report, shot map and shot log are in your account at goalieiqanalytics.com anytime.\n\n` +
+    `${credits}Your full report, shot map and shot log are in your account at netrixapp.com anytime.\n\n` +
     `If anything looks off, or there's something you'd like me to focus on, just reply to this email.\n\n` +
     `Thanks again,\n${RECAP_SIGNOFF}`;
 

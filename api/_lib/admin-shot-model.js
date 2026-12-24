@@ -126,7 +126,7 @@ export default async function handler(req, res) {
     return;
   }
   if (!configured()) {
-    res.status(503).json({ error: "The GoalieIQ model isn't connected yet: add SHOT_MODEL_URL and SHOT_MODEL_SECRET in Vercel, then redeploy." });
+    res.status(503).json({ error: "The NETRIX model isn't connected yet: add SHOT_MODEL_URL and SHOT_MODEL_SECRET in Vercel, then redeploy." });
     return;
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
