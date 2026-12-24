@@ -110,6 +110,19 @@ export default async function handler(req, res) {
       console.error("Manual purchases lookup failed", e);
     }
 
+    // Monthly game plans (Starter / Pro / Elite) aren't saved on
+    // goalie_access as a subscription id (credits come from invoices),
+    // so ask Stripe whether this customer has a live subscription.
+    let liveSubscription = false;
+    if (access && access.stripe_customer_id && !access.stripe_subscription_id && stripeConfigured()) {
+      try {
+        const subs = await stripe("GET", "/subscriptions", { customer: access.stripe_customer_id, status: "all", limit: 20 });
+        liveSubscription = (subs.data || []).some(sub => ["active", "trialing", "past_due"].includes(sub.status));
+      } catch (e) {
+        console.error("Subscription lookup failed", e);
+      }
+    }
+
     const payments = [...stripeList, ...manualList].sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
 
     // Totals per currency, net of refunds, successful charges only.
@@ -128,7 +141,7 @@ export default async function handler(req, res) {
             game_credits: access.game_credits ?? null,
             access_until: access.access_until || null,
             has_stripe: !!access.stripe_customer_id,
-            has_subscription: !!access.stripe_subscription_id,
+            has_subscription: !!access.stripe_subscription_id || liveSubscription,
           }
         : null,
       games: games.length,
