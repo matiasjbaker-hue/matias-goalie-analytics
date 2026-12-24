@@ -87,8 +87,8 @@
           "value": "(www\\.)?goalieiqanalytics\\.com"
         }
       ],
-      "destination": "/rebrand.html",
-      "permanent": false
+      "destination": "https://www.netrixapp.com/",
+      "permanent": true
     },
     {
       "source": "/index.html",
@@ -98,8 +98,8 @@
           "value": "(www\\.)?goalieiqanalytics\\.com"
         }
       ],
-      "destination": "/rebrand.html",
-      "permanent": false
+      "destination": "https://www.netrixapp.com/",
+      "permanent": true
     },
     {
       "source": "/((?!api/|assets/|rebrand\\.html|favicon|icon-|apple-touch|og-image|google9fb|robots\\.txt|sitemap\\.xml|manifest\\.json).+)",
@@ -110,7 +110,7 @@
         }
       ],
       "destination": "https://www.netrixapp.com/$1",
-      "permanent": false
+      "permanent": true
     }
   ]
 }
