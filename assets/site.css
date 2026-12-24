@@ -7341,3 +7341,5 @@ header .theme-toggle:hover,
 .sp-feats article h3 a{ color:var(--ink); text-decoration:none; }
 .sp-feats article h3 a:hover{ text-decoration:underline; text-underline-offset:3px; }
 @media (max-width:560px){ .art-table{ font-size:13px; } .art-table th, .art-table td{ padding:8px 7px; } .art-fig#per svg{ max-width:420px; } }
+.fr-learn-links{ margin:28px 0 0; font-size:15px; line-height:1.8; color:inherit; opacity:.9; }
+.fr-learn-links a{ color:inherit; text-decoration:underline; text-underline-offset:3px; }
