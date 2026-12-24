@@ -102,23 +102,27 @@ export default async function handler(req, res) {
       const lib = await email.nodemailerAvailable();
       add("Email library installed", lib.ok, lib.ok ? "" : lib.error);
 
+      const viaResend = email.resendConfigured();
       const user = email.gmailUser();
-      add("RECAP_GMAIL_USER is set", !!user, user || "Add it in Vercel: your company Gmail address.");
-
       const rawPw = String(process.env.RECAP_GMAIL_APP_PASSWORD || "");
       const pw = email.gmailPassword();
-      add(
-        "RECAP_GMAIL_APP_PASSWORD is set",
-        pw.length === 16,
-        !pw
-          ? "Add it in Vercel: the 16-character Google app password."
-          : pw.length === 16
-            ? "16 characters" + (/\s/.test(rawPw) ? " (the spaces are ignored)" : "")
-            : `${pw.length} characters, but Google app passwords are 16. Create a new one and paste it again.`
-      );
+      if (viaResend) {
+        add("Sending through Resend as " + user, true, "RESEND_API_KEY is set");
+      } else {
+        add("RECAP_GMAIL_USER is set", !!user, user || "Add it in Vercel: your company Gmail address.");
+        add(
+          "RECAP_GMAIL_APP_PASSWORD is set",
+          pw.length === 16,
+          !pw
+            ? "Add it in Vercel: the 16-character Google app password."
+            : pw.length === 16
+              ? "16 characters" + (/\s/.test(rawPw) ? " (the spaces are ignored)" : "")
+              : `${pw.length} characters, but Google app passwords are 16. Create a new one and paste it again.`
+        );
+      }
 
       // the Gmail login is the slow check, so it runs alongside the quick ones
-      const canTryLogin = lib.ok && !!user && pw.length > 0 && !email.dryRun();
+      const canTryLogin = !viaResend && lib.ok && !!user && pw.length > 0 && !email.dryRun();
 
       const loginCheck = canTryLogin
         ? (async () => {
@@ -131,8 +135,8 @@ export default async function handler(req, res) {
             }
           })()
         : Promise.resolve({
-            ok: email.dryRun(),
-            detail: email.dryRun() ? "skipped (dry-run)" : "Skipped until the items above are fixed.",
+            ok: email.dryRun() || viaResend,
+            detail: email.dryRun() ? "skipped (dry-run)" : viaResend ? "Resend checks the key when it sends." : "Skipped until the items above are fixed.",
           });
 
       try {

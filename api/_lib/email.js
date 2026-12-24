@@ -44,7 +44,22 @@ export function graphConfigured() {
   );
 }
 
+// Sending through Resend (HTTPS API, no Microsoft admin approval needed).
+// Needs RESEND_API_KEY and the domain verified in Resend. Mail goes out as
+// RESEND_FROM, else SMTP_USER, else the contact address (matias@netrixapp.com).
+// Preferred over Graph and SMTP when set.
+export function resendConfigured() {
+  return !!String(process.env.RESEND_API_KEY || "").trim();
+}
+
 export function gmailUser() {
+  if (resendConfigured()) {
+    return (
+      String(process.env.RESEND_FROM || "").trim() ||
+      String(process.env.SMTP_USER || "").trim() ||
+      contactAddress()
+    );
+  }
   const netrix = graphConfigured() || useNetrixMailbox();
   return String((netrix ? process.env.SMTP_USER : process.env.RECAP_GMAIL_USER) || "").trim();
 }
@@ -61,7 +76,7 @@ export function dryRun() {
 }
 
 export function emailConfigured() {
-  return dryRun() || graphConfigured() || !!(gmailUser() && gmailPassword());
+  return dryRun() || resendConfigured() || graphConfigured() || !!(gmailUser() && gmailPassword());
 }
 
 // ---- nodemailer is loaded lazily so a missing package gives a clear
@@ -282,7 +297,60 @@ function makeGraphTransport() {
   };
 }
 
+function resendAddresses(v) {
+  const list = Array.isArray(v) ? v : v ? String(v).split(",") : [];
+  return list.map((x) => String(typeof x === "string" ? x : (x && x.address) || "").trim()).filter(Boolean);
+}
+
+// Same sendMail({from,to,replyTo,subject,text,html,attachments}) shape as nodemailer.
+function makeResendTransport() {
+  return {
+    async sendMail(m) {
+      const f = m.from;
+      const from = f && typeof f === "object" ? `${f.name || "NETRIX"} <${f.address}>` : String(f || gmailUser());
+      const payload = {
+        from,
+        to: resendAddresses(m.to),
+        subject: m.subject,
+        ...(m.html ? { html: m.html } : {}),
+        ...(m.text ? { text: m.text } : {}),
+        ...(resendAddresses(m.replyTo).length ? { reply_to: resendAddresses(m.replyTo) } : {}),
+        ...(m.attachments && m.attachments.length
+          ? {
+              attachments: m.attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.content).toString("base64"),
+              })),
+            }
+          : {}),
+      };
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${String(process.env.RESEND_API_KEY).trim()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) {
+        const text = await r.text().catch(() => "");
+        const err = new Error(`Resend ${r.status}: ${text.slice(0, 300)}`);
+        if (r.status === 401 || r.status === 403) err.code = "EAUTH";
+        throw err;
+      }
+      return { accepted: payload.to };
+    },
+  };
+}
+
 export async function makeTransport() {
+  if (!dryRun() && resendConfigured()) {
+    const t = makeResendTransport();
+    const sendResend = t.sendMail.bind(t);
+    t.sendMail = (message) => sendResend({ replyTo: contactAddress(), ...message });
+    return t;
+  }
+
   const nodemailer = await loadNodemailer();
 
   if (dryRun()) {
