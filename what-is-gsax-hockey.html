@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Is GSAx in Hockey? Goals Saved Above Expected · NETRIX</title>
+<meta name="description" content="GSAx (goals saved above expected) explained with real numbers from a full U18 AAA goalie season: the formula, a worked example and where it falls short.">
+<link rel="canonical" href="https://www.netrixapp.com/what-is-gsax-hockey.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="NETRIX">
+<meta property="og:title" content="What Is GSAx in Hockey? Goals Saved Above Expected · NETRIX">
+<meta property="og:description" content="GSAx (goals saved above expected) explained with real numbers from a full U18 AAA goalie season: the formula, a worked example and where it falls short.">
+<meta property="og:url" content="https://www.netrixapp.com/what-is-gsax-hockey.html">
+<meta property="og:image" content="https://www.netrixapp.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0E14">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "What is GSAx in hockey?",
+  "description": "GSAx (goals saved above expected) explained with real numbers from a full U18 AAA goalie season: the formula, a worked example and where it falls short.",
+  "url": "https://www.netrixapp.com/what-is-gsax-hockey.html",
+  "mainEntityOfPage": "https://www.netrixapp.com/what-is-gsax-hockey.html",
+  "datePublished": "2026-12-24",
+  "dateModified": "2026-12-24",
+  "image": "https://www.netrixapp.com/og-image.png",
+  "author": {
+    "@type": "Person",
+    "name": "Matias Baker",
+    "jobTitle": "Founder of NETRIX; junior goalie",
+    "url": "https://www.netrixapp.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "NETRIX",
+    "url": "https://www.netrixapp.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.netrixapp.com/icon-512.png"
+    }
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NETRIX",
+      "item": "https://www.netrixapp.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Goalie guides",
+      "item": "https://www.netrixapp.com/goalie-guides.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "What is GSAx in hockey?",
+      "item": "https://www.netrixapp.com/what-is-gsax-hockey.html"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a good GSAx?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Anything above zero means the goalie allowed fewer goals than expected. There is no universal benchmark below the pro level because every model is a little different, so the most useful comparison is your own earlier games. Across my 12 games it was +7.6, about +0.6 per game."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is GSAx the same as xG?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. xG, or expected goals, is the chance that one shot becomes a goal. GSAx adds up the xG of every shot a goalie faced and subtracts the goals they actually allowed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can GSAx be negative?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. A negative GSAx means the goalie allowed more goals than the shots were expected to produce. In my 12 games, 4 were negative and 8 were positive."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does GSAx work for youth and junior hockey?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It can, if every shot is tagged from film and the model is built on the right inputs. The numbers are only as good as the tags and the model behind them, and youth samples are small, so look at trends over many games."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does GSAx measure rebound control?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not directly. GSAx judges the shots a goalie faced and whether they went in. Rebound control is tracked separately, because a loose rebound creates the next shot."
+      }
+    }
+  ]
+}
+</script>
+<script>try{var t=localStorage.getItem("netrix-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script src="assets/theme.js" defer></script>
+<link rel="stylesheet" href="assets/site.css">
+<link rel="preload" href="assets/fonts/sora-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+
+<header class="lp-bar is-page fr-bar">
+  <a class="lp-wordmark" href="index.html" aria-label="NETRIX, home">NETRIX</a>
+  <nav class="lp-bar-links" aria-label="Main">
+    <a href="index.html#features">Features</a>
+    <a href="index.html#how-it-works">How it works</a>
+    <a href="sample-game.html">Sample game</a>
+    <a href="goalie-guides.html">Guides</a>
+    <a href="index.html#pricing">Pricing</a>
+    <a href="index.html#questions">FAQ</a>
+    <span class="fr-bar-actions">
+      <button type="button" class="theme-toggle" data-theme-toggle onclick="toggleTheme()" aria-label="Switch to dark mode"></button>
+      <a href="/login" class="lp-signin">Log in</a>
+      <a href="https://apps.apple.com/app/id6839830530" class="fr-bar-cta">Download the app</a>
+    </span>
+  </nav>
+</header>
+
+<main>
+
+<section class="sp-hero" aria-labelledby="pg-title">
+  <div class="lp-inner">
+    <p class="art-crumb"><a href="goalie-guides.html">Goalie guides</a></p>
+    <h1 id="pg-title">What is GSAx in hockey?</h1>
+    <p class="art-meta">By Matias Baker, goalie and founder of NETRIX &middot; <time datetime="2026-12-24">December 24, 2026</time></p>
+  </div>
+</section>
+
+<section class="sp-section"><div class="lp-inner sp-prose"><p class="art-answer"><strong>GSAx stands for goals saved above expected.</strong> It is the number of goals a goalie was expected to allow on the shots they faced, minus the goals they actually allowed. Above zero means they saved more than expected. Below zero means they saved fewer.</p></div></section>
+
+<section class="sp-section"><div class="lp-inner sp-prose">
+<p>Save percentage tells you how many shots a goalie stopped. It doesn't tell you how hard those shots were. GSAx fixes that by grading every shot first. Here is how it works, using my own games from the 2025-26 season.</p>
+<h2 class="lp-h2">The formula</h2>
+<p class="art-formula">GSAx = expected goals against − actual goals against</p>
+<p>Expected goals against is the sum of the chance each shot had of going in. In my games the average shot from the point was worth about 0.06 goals, the average low-slot shot about 0.28 and the average rebound shot about 0.29. Add up every shot a goalie faced and you get the number of goals an average goalie would be expected to give up on those same shots.</p>
+<p>Over my 12 tagged games I faced 339 shots. Those shots were worth 35.6 expected goals. I allowed 28. That makes my GSAx +7.6, or about +0.6 per game.</p>
+<h2 class="lp-h2">What goes into the expected goals number</h2>
+<p>Each shot is tagged from the game film, then graded on the things that change how likely it is to score:</p>
+<ul><li><strong>Where it was released.</strong> A shot from the low slot is far more dangerous than one from the point.</li><li><strong>The shot type.</strong> Snap shots, backhands and deflections don't score at the same rate.</li><li><strong>How the chance was created.</strong> Rebounds, breakaways, cross-ice passes and low-to-high passes all raise the odds.</li><li><strong>Traffic.</strong> Whether the goalie was screened.</li></ul>
+<p>This is the part that makes GSAx different from <a href="save-percentage-vs-gsax.html">save percentage vs GSAx</a>: two goalies can face the same number of shots and face completely different games.</p>
+<h2 class="lp-h2">A worked example: breakaways</h2>
+<p>I faced 10 breakaways this season. Three went in, a save percentage of .700 on those shots. The model graded those 10 chances at 3.2 expected goals, so I was right on the expected line: 3 allowed against 3.2 expected, a GSAx of +0.2. A .700 save percentage looks bad, but a breakaway is one of the best chances in hockey, and in the model it goes in about a third of the time.</p>
+<h2 class="lp-h2">Game by game, GSAx says something different than the scoreboard</h2>
+<p>My team won 4 of these 12 games and lost 6, with one tie and one game with no result recorded. My GSAx was positive in 8 of the 12.</p>
+<figure class="art-fig"><svg viewBox="0 0 640 380" role="img" aria-label="Bar chart of goals saved above expected in each of 12 games. Eight games are above zero and four are below." style="color:var(--ink)" xmlns="http://www.w3.org/2000/svg" font-family="Sora,system-ui,sans-serif"><text x="330" y="16" text-anchor="middle" font-size="12" fill="currentColor" opacity=".65">0 = exactly as many goals as expected</text><text x="8" y="45" font-size="13" fill="currentColor">Oct 9</text><text x="70" y="45" font-size="12" fill="currentColor" opacity=".6">T</text><rect x="330.0" y="33" width="159.3" height="18" rx="3" fill="#3F6FE0"/><text x="495.3" y="46" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+2.57</text><text x="8" y="73" font-size="13" fill="currentColor">Oct 31</text><text x="70" y="73" font-size="12" fill="currentColor" opacity=".6">W</text><rect x="330.0" y="61" width="31.6" height="18" rx="3" fill="#3F6FE0"/><text x="367.6" y="74" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+0.51</text><text x="8" y="101" font-size="13" fill="currentColor">Nov 5</text><text x="70" y="101" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="263.0" y="89" width="67.0" height="18" rx="3" fill="#E0405A"/><text x="257.0" y="102" font-size="12.5" font-weight="600" text-anchor="end" fill="currentColor">−1.08</text><text x="8" y="129" font-size="13" fill="currentColor">Nov 14</text><text x="70" y="129" font-size="12" fill="currentColor" opacity=".6">W</text><rect x="330.0" y="117" width="151.3" height="18" rx="3" fill="#3F6FE0"/><text x="487.3" y="130" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+2.44</text><text x="8" y="157" font-size="13" fill="currentColor">Nov 15</text><text x="70" y="157" font-size="12" fill="currentColor" opacity=".6">n/a</text><rect x="330.0" y="145" width="16.1" height="18" rx="3" fill="#3F6FE0"/><text x="352.1" y="158" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+0.26</text><text x="8" y="185" font-size="13" fill="currentColor">Nov 21</text><text x="70" y="185" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="330.0" y="173" width="140.1" height="18" rx="3" fill="#3F6FE0"/><text x="476.1" y="186" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+2.26</text><text x="8" y="213" font-size="13" fill="currentColor">Dec 11</text><text x="70" y="213" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="207.9" y="201" width="122.1" height="18" rx="3" fill="#E0405A"/><text x="201.9" y="214" font-size="12.5" font-weight="600" text-anchor="end" fill="currentColor">−1.97</text><text x="8" y="241" font-size="13" fill="currentColor">Dec 13</text><text x="70" y="241" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="330.0" y="229" width="32.2" height="18" rx="3" fill="#3F6FE0"/><text x="368.2" y="242" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+0.52</text><text x="8" y="269" font-size="13" fill="currentColor">Jan 10</text><text x="70" y="269" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="307.7" y="257" width="22.3" height="18" rx="3" fill="#E0405A"/><text x="301.7" y="270" font-size="12.5" font-weight="600" text-anchor="end" fill="currentColor">−0.36</text><text x="8" y="297" font-size="13" fill="currentColor">Jan 11</text><text x="70" y="297" font-size="12" fill="currentColor" opacity=".6">L</text><rect x="251.3" y="285" width="78.7" height="18" rx="3" fill="#E0405A"/><text x="245.3" y="298" font-size="12.5" font-weight="600" text-anchor="end" fill="currentColor">−1.27</text><text x="8" y="325" font-size="13" fill="currentColor">Jan 15</text><text x="70" y="325" font-size="12" fill="currentColor" opacity=".6">W</text><rect x="330.0" y="313" width="141.4" height="18" rx="3" fill="#3F6FE0"/><text x="477.4" y="326" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+2.28</text><text x="8" y="353" font-size="13" fill="currentColor">Feb 24</text><text x="70" y="353" font-size="12" fill="currentColor" opacity=".6">W</text><rect x="330.0" y="341" width="88.7" height="18" rx="3" fill="#3F6FE0"/><text x="424.7" y="354" font-size="12.5" font-weight="600" text-anchor="start" fill="currentColor">+1.43</text><line x1="330" y1="24" x2="330" y2="372" stroke="currentColor" opacity=".4"/></svg><figcaption>GSAx for each of my 12 tagged games in the 2025-26 season. Blue bars are better than expected, red bars are worse. The result column is the team result.</figcaption></figure>
+<p>That is the point of the stat. A goalie can have a strong game and lose, or a weak game and win, and GSAx separates what the goalie controlled from what the scoreboard says. The full report for any game, including the shot map, is on the <a href="sample-game.html">sample game report</a>.</p>
+<h2 class="lp-h2">What GSAx can't tell you</h2>
+<ul><li><strong>It depends on the model.</strong> Different models grade the same shot differently, so only compare GSAx numbers that come from the same model.</li><li><strong>It depends on the tags.</strong> If a shot is tagged from the wrong spot or without a screen, the grade is wrong.</li><li><strong>It needs a sample.</strong> One game is noisy. A few weeks of games starts to show a trend.</li><li><strong>It leaves things out.</strong> It doesn't see positioning, tracking or rebound control directly, so use it with the clips.</li></ul>
+<aside class="art-note"><strong>About the numbers.</strong> The stats in this guide are from my own 2025-26 season as a U18 AAA goalie in Ontario: 12 games, 339 shots, every shot tagged from game film. Expected-goals values come from NETRIX's own model, which is still being refined, so treat them as a useful guide and not an official number. The model was calibrated on shots tagged in NETRIX, including mine, so read my totals as an illustration of how the stat works and not as proof of how well I played. It is one goalie and a small sample, so look at the patterns and not at any single figure.</aside>
+<h2 class="lp-h2">How to use GSAx</h2>
+<p>Use it as a starting point for the film. A negative game means go find the goals that were stoppable. A positive game that ended in a loss is worth knowing about too, and it is a good number to show a parent or a coach. The guide on <a href="how-to-review-goalie-game-film.html">how to review goalie game film</a> walks through how, and <a href="goalie-rebound-control.html">goalie rebound control</a> covers the part GSAx can't see.</p>
+<p>NETRIX works out GSAx for every game you upload as part of its <a href="goalie-analytics.html">goalie analytics</a>, alongside shot maps and a report you can read in a couple of minutes. Parents can follow the same numbers in <a href="goalie-stats-for-parents.html">goalie stats for parents</a>.</p>
+</div></section>
+
+<section class="sp-section" aria-labelledby="faq-title">
+  <div class="lp-inner">
+    <h2 class="lp-h2" id="faq-title">Questions</h2>
+    <div class="lp-faq-list">
+      <details>
+        <summary>What is a good GSAx?</summary>
+        <p>Anything above zero means the goalie allowed fewer goals than expected. There is no universal benchmark below the pro level because every model is a little different, so the most useful comparison is your own earlier games. Across my 12 games it was +7.6, about +0.6 per game.</p>
+      </details>
+      <details>
+        <summary>Is GSAx the same as xG?</summary>
+        <p>No. xG, or expected goals, is the chance that one shot becomes a goal. GSAx adds up the xG of every shot a goalie faced and subtracts the goals they actually allowed.</p>
+      </details>
+      <details>
+        <summary>Can GSAx be negative?</summary>
+        <p>Yes. A negative GSAx means the goalie allowed more goals than the shots were expected to produce. In my 12 games, 4 were negative and 8 were positive.</p>
+      </details>
+      <details>
+        <summary>Does GSAx work for youth and junior hockey?</summary>
+        <p>It can, if every shot is tagged from film and the model is built on the right inputs. The numbers are only as good as the tags and the model behind them, and youth samples are small, so look at trends over many games.</p>
+      </details>
+      <details>
+        <summary>Does GSAx measure rebound control?</summary>
+        <p>Not directly. GSAx judges the shots a goalie faced and whether they went in. Rebound control is tracked separately, because a loose rebound creates the next shot.</p>
+      </details>
+    </div>
+    <p class="sp-related">Keep reading: <a href="save-percentage-vs-gsax.html">Save percentage vs GSAx</a> · <a href="how-to-review-goalie-game-film.html">How to review goalie game film</a> · <a href="goalie-rebound-control.html">Goalie rebound control</a></p>
+    <p class="sp-related">NETRIX: <a href="goalie-analytics.html">Goalie analytics</a> · <a href="goalie-video-analysis.html">Goalie video analysis</a> · <a href="goalie-coaching-software.html">Goalie coaching software</a> · <a href="goalie-stats-for-parents.html">Goalie stats for parents</a> · <a href="goalie-guides.html">All guides</a></p>
+  </div>
+</section>
+
+</main>
+
+<section class="sp-cta nx-sheet nx-sheet-round" aria-labelledby="sp-cta-title">
+  <div class="lp-inner">
+    <div>
+      <h2 class="lp-h2" id="sp-cta-title">Get this for your own games</h2>
+      <p>Create an account and upload a game. New goalie accounts start with a free game.</p>
+    </div>
+    <div class="sp-cta-links">
+      <a class="fr-btn" href="index.html?start=signup#get-started">Create account</a>
+      <a class="fr-btn fr-btn-glass" href="sample-game.html">See a sample game</a>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer nx-footer" role="contentinfo">
+  <div>&copy; 2026 NETRIX. All rights reserved.<span class="nx-footer-op">Operated by Matias Baker, Ontario, Canada.</span></div>
+  <div role="navigation" aria-label="Site" class="site-footer-links">
+    <a href="sample-game.html">Sample game</a>
+    <a href="goalie-analytics.html">Goalie analytics</a>
+    <a href="goalie-video-analysis.html">Goalie video analysis</a>
+    <a href="goalie-coaching-software.html">Goalie coaching software</a>
+    <a href="ai-hockey-video-analysis.html">AI hockey video analysis</a>
+    <a href="goalie-stats-for-parents.html">Goalie stats for parents</a>
+    <a href="goalie-guides.html">Goalie guides</a>
+    <a href="goalies-coaches.html">Goalies &amp; coaches</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="refund.html">Refunds</a>
+    <a href="cookies.html">Cookies</a>
+    <a href="mailto:matias@netrixapp.com">Contact</a>
+    <a href="https://www.instagram.com/netrixanalytics/" target="_blank" rel="noopener">Instagram</a>
+  </div>
+</footer>
+
+</body>
+</html>

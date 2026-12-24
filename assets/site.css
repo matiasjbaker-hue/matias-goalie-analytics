@@ -7313,3 +7313,31 @@ header .theme-toggle:hover,
 .sp-related{ margin:36px 0 0; font-size:15px; line-height:1.7; color:var(--nx-text-2); }
 .sp-related a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
 .fr-learn-grid p a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+
+/* ---- guides / articles ---- */
+.fr-learn-lede a{ color:inherit; text-decoration:underline; text-underline-offset:3px; }
+.art-crumb{ margin:0 0 14px; font-size:14px; }
+.art-crumb a{ color:var(--muted-ink); text-decoration:underline; text-underline-offset:3px; }
+.art-meta{ margin:16px 0 0; font-size:14px; color:var(--muted-ink); }
+.sp-prose .art-answer{ padding:18px 22px; border-radius:16px; border:1px solid var(--nx-edge-solid); font-size:17px; line-height:1.6; color:var(--ink); }
+.sp-prose h2.lp-h2{ max-width:740px; margin:44px 0 14px; }
+.sp-prose h2.lp-h2:first-child{ margin-top:0; }
+.sp-prose ul, .sp-prose ol{ max-width:740px; margin:0 0 18px; padding-left:22px; font-size:16px; line-height:1.65; color:var(--nx-text-2); }
+.sp-prose li{ margin:0 0 8px; }
+.sp-prose li strong, .sp-prose p strong{ color:var(--ink); }
+.sp-prose li a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.art-formula{ max-width:740px; padding:18px 22px; border-radius:14px; background:var(--nx-card-fill); border:1px solid var(--nx-edge-solid); font-size:18px !important; font-weight:600; color:var(--ink) !important; text-align:center; }
+.art-fig{ margin:28px 0; max-width:760px; }
+.art-fig svg{ width:100%; height:auto; display:block; }
+.art-fig figcaption{ margin-top:10px; font-size:13.5px; line-height:1.5; color:var(--muted-ink); }
+.art-tablewrap{ max-width:760px; margin:18px 0 22px; overflow-x:auto; }
+.art-table{ width:100%; border-collapse:collapse; font-size:14.5px; }
+.art-table th, .art-table td{ padding:10px 12px; text-align:left; border-bottom:1px solid var(--nx-edge-solid); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.art-table th{ font-weight:600; color:var(--ink); }
+.art-table td{ color:var(--nx-text-2); }
+.art-table td:first-child{ color:var(--ink); }
+.art-note{ max-width:740px; margin:30px 0; padding:16px 20px; border-radius:14px; border:1px dashed var(--nx-edge-solid); font-size:14.5px; line-height:1.6; color:var(--nx-text-2); }
+.art-note strong{ color:var(--ink); }
+.sp-feats article h3 a{ color:var(--ink); text-decoration:none; }
+.sp-feats article h3 a:hover{ text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:560px){ .art-table{ font-size:13px; } .art-table th, .art-table td{ padding:8px 7px; } .art-fig#per svg{ max-width:420px; } }
