@@ -7285,3 +7285,18 @@ header .theme-toggle:hover,
 /* Flip upside down (Review player): keep the video's own control bar the right way up */
 .rv-player.is-upside-down video::-webkit-media-controls-enclosure{ transform:rotate(180deg); }
 #rv-flip-btn.is-on{ background:var(--pine-bright); color:#fff; }
+
+/* ---------- Landing: prices on plans + goalie-stats explainer ---------- */
+
+.fr-plan-price{ margin-top:14px !important; margin-bottom:18px !important; font-size:24px; font-weight:600; line-height:1.2; letter-spacing:-.03em; }
+.fr-plan-price small{ font-size:13px; font-weight:400; letter-spacing:0; opacity:.8; }
+
+.fr-learn{ padding:96px 0 104px; background:var(--nx-bg); color:var(--ink); }
+.fr-learn-title{ margin:14px 0 0; max-width:760px; font-size:clamp(34px,3.6vw,52px); font-weight:600; line-height:1.1; letter-spacing:-.045em; }
+.fr-learn-lede{ margin:18px 0 0; max-width:640px; font-size:16px; line-height:1.5; color:var(--nx-text-2); }
+.fr-learn-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:44px; }
+.fr-learn-grid article{ padding:24px; border-radius:18px; border:1px solid var(--nx-edge-solid); background:transparent; }
+.fr-learn-grid h3{ margin:0 0 10px; font-size:19px; font-weight:600; line-height:1.25; letter-spacing:-.02em; }
+.fr-learn-grid p{ margin:0; font-size:14.5px; line-height:1.55; color:var(--nx-text-2); }
+@media (max-width:1000px){ .fr-learn-grid{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:560px){ .fr-learn{ padding:72px 0 76px; } .fr-learn-grid{ grid-template-columns:1fr; } }

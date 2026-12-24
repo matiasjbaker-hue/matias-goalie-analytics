@@ -11,7 +11,7 @@
 try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.documentElement.classList.add("fr-motion"); } }catch(e){}
 </script>
 
-<title>NETRIX · Goalie Analytics</title>
+<title>NETRIX: Hockey Goalie Stats &amp; Analytics App (formerly GoalieIQ)</title>
 
 <meta name="description" content="NETRIX is a hockey goalie stats and analytics platform. Track every shot, rebound and situation, see GSAx and expected save percentage, and get AI coaching and post-game reports for goaltenders and goalie coaches.">
 <link rel="canonical" href="https://www.netrixapp.com/">
@@ -40,17 +40,151 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "NETRIX",
-  "alternateName": ["GoalieIQ", "GoalieIQ Analytics", "Goalie IQ Analytics"],
+  "alternateName": [
+    "GoalieIQ",
+    "GoalieIQ Analytics",
+    "Goalie IQ Analytics"
+  ],
   "url": "https://www.netrixapp.com/",
   "applicationCategory": "SportsApplication",
-  "operatingSystem": "Web",
-  "description": "Hockey goalie analytics platform with shot tracking, GSAx, rebound control, and AI coaching."
+  "operatingSystem": "Web, iOS",
+  "installUrl": "https://apps.apple.com/app/id6839830530",
+  "image": "https://www.netrixapp.com/og-image.png",
+  "description": "Hockey goalie analytics platform with shot tracking, GSAx, rebound control, and AI coaching.",
+  "sameAs": [
+    "https://www.instagram.com/netrixanalytics",
+    "https://apps.apple.com/app/id6839830530"
+  ],
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Starter",
+      "price": "39",
+      "priceCurrency": "CAD"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro",
+      "price": "69",
+      "priceCurrency": "CAD"
+    },
+    {
+      "@type": "Offer",
+      "name": "Elite",
+      "price": "99",
+      "priceCurrency": "CAD"
+    },
+    {
+      "@type": "Offer",
+      "name": "Coach",
+      "price": "199",
+      "priceCurrency": "CAD"
+    }
+  ]
 }
 </script>
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is GSAx?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "GSAx stands for goals saved above expected. NETRIX looks at the shots a goalie faced, including where they came from and what kind of shot they were, and compares the goals allowed with what an average goalie would be expected to allow. A positive GSAx means the goalie saved more than expected."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I track my goalie's stats from game film?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Upload the game video in the NETRIX app or on the web. Every shot is tagged from the film (location, situation, shot type, release and rebound), and you get a game report with save percentage, GSAx, rebound control and a shot map."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does NETRIX cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The first game is free for new goalie accounts. After that there are monthly plans in Canadian dollars: Starter $39 (up to 3 games a month), Pro $69 (up to 6), Elite $99 (up to 10), and Coach $199 (unlimited games, for coaches). Extra games are $15 each."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is NETRIX for parents too?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. NETRIX is built for goalies, and parents can use it the same way to follow a young goalie's games, trends and shot maps, and to bring clear numbers to the conversation with the coach."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is NETRIX the same as GoalieIQ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. GoalieIQ Analytics is now NETRIX. It's the same team and the same accounts: sign in with the email and password you used before."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a bring-a-goalie offer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. When another goalie signs up and puts your name under \"How did you hear about us?\", you get one free game once they pay for their first games. They get their first game free too. There's no limit on how many goalies you can bring."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What film do I need?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The game video you already have, filmed on a phone or a camera. Full games are fine: uploads go up in parts and pick up where they left off if your connection drops, up to 20 GB per video."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who tags the shots?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every shot is tagged from your film by the NETRIX team, with AI doing a first pass on shot clips. Location, situation, shot type, release and rebound are all recorded, and any tag can be corrected."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can my coach see my stats?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, once your coach's account is connected to yours. A connected coach sees your games, stats and clips and can leave notes. Coaches never see goalies they aren't connected to."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Who can see my video?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only you, a coach connected to you, and the NETRIX team. Videos are stored privately and played through links that expire."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I delete my data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Deleting your account from the About tab permanently removes your profile, games, stats, notes and uploaded video, and cancels any subscription."
+      }
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js" integrity="sha384-WgXwGL6fUsYJWNaKJgVbrJKGRQwc1vieh2oy4kw9nXqpNDz3tdSsqEYUgeHD/NuF" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
 
 <script>try{var t=localStorage.getItem("netrix-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <script src="assets/theme.js" defer></script>
@@ -62,7 +196,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
 <!-- Build version: bumped on every push, so it's easy to tell whether the
      page you're looking at is the latest deploy. -->
-<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.22</div>
+<div id="app-version" aria-hidden="true" style="position:fixed; top:calc(env(safe-area-inset-top, 0px) + 6px); right:8px; z-index:9999; pointer-events:none; font:600 11px/1.4 Sora, system-ui, sans-serif; letter-spacing:.04em; color:#FFFFFF; background:rgba(11,14,20,.6); padding:1px 7px; border-radius:4px;">v1.2.23</div>
 
 <!-- Toast notifications -- replaces alert() popups for a less jarring,
      on-brand way to show success/error feedback. See showToast() in
@@ -129,7 +263,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       <div class="fr-hero-copy">
         <p class="fr-kicker fr-kicker-line">Built by goalies, for goalies</p>
         <h1 id="fr-hero-title"><span>Know your</span> <span>game.</span></h1>
-        <p class="fr-hero-text">Review game film and track your saves, rebounds and reads in the Netrix app.</p>
+        <p class="fr-hero-text">Hockey goalie stats and analytics from your game film. Track saves, GSAx, rebound control and more in the Netrix app.</p>
         <p class="fr-hero-note">First game free for new goalie accounts.</p>
         <div class="holiday-note holiday-note-lp" role="status"><b>Holiday notice</b> <span>We're handling an overflow of games right now. During the holiday season, game reviews may take up to 72 hours. Thanks for your patience.</span></div>
         <div class="fr-actions">
@@ -218,6 +352,32 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
     </div>
   </section>
 
+  <section class="fr-learn" id="goalie-stats" aria-labelledby="fr-learn-title">
+    <div class="fr-inner">
+      <p class="fr-kicker">Hockey goalie stats</p>
+      <h2 class="fr-learn-title" id="fr-learn-title">Goalie analytics that explain every save</h2>
+      <p class="fr-learn-lede">NETRIX turns game film into shot-by-shot goalie stats, so you can see how a goalie really played, not just the final score.</p>
+      <div class="fr-learn-grid">
+        <article>
+          <h3>GSAx: goals saved above expected</h3>
+          <p>GSAx compares the goals a goalie allowed with the goals an average goalie would be expected to allow on the same shots. Above zero means more saves than expected, whatever the scoreboard says.</p>
+        </article>
+        <article>
+          <h3>Rebound control</h3>
+          <p>The rebound from every shot is recorded, so you can see how often saves are controlled and how often they leave a second chance.</p>
+        </article>
+        <article>
+          <h3>Shot maps and situations</h3>
+          <p>See where shots came from and what kind they were: location, situation, shot type and release. Spot where goals come from and bring it to practice.</p>
+        </article>
+        <article>
+          <h3>For goalie parents</h3>
+          <p>From the stands it's hard to see what's really happening. Parents can follow a young goalie's games, trends and shot maps, and bring clear numbers to the conversation with the coach.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="fr-mission" aria-labelledby="fr-mission-title">
     <img class="fr-mission-photo" src="assets/landing/mission-goalie.webp" alt="A goalie in an Oakville Rangers jersey standing in the crease." width="1500" height="1085" loading="lazy" decoding="async">
     <div class="fr-inner">
@@ -247,21 +407,25 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         <article class="fr-plan">
           <h4>Starter</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 3 games</p><p class="fr-plan-unit">per month</p>
+          <p class="fr-plan-price">$39<small> CAD / month</small></p>
           <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('starter', event)">Choose Starter <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan fr-plan-pro">
           <h4>Pro</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 6 games</p><p class="fr-plan-unit">per month</p>
+          <p class="fr-plan-price">$69<small> CAD / month</small></p>
           <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('pro', event)">Choose Pro <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan">
           <h4>Elite</h4><p class="fr-plan-for">For goalies</p>
           <p class="fr-plan-games">Up to 10 games</p><p class="fr-plan-unit">per month</p>
+          <p class="fr-plan-price">$99<small> CAD / month</small></p>
           <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('elite', event)">Choose Elite <i aria-hidden="true">&rarr;</i></a>
         </article>
         <article class="fr-plan">
           <h4>Coach</h4><p class="fr-plan-for">For coaches</p>
           <p class="fr-plan-games">Unlimited games</p>
+          <p class="fr-plan-price">$199<small> CAD / month</small></p>
           <a class="fr-plan-btn" href="#get-started" onclick="return choosePlan('coach', event)">Choose Coach <i aria-hidden="true">&rarr;</i></a>
         </article>
       </div>
@@ -269,7 +433,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       <div class="fr-ppg">
         <div>
           <h3>Pay per Game</h3>
-          <p>One report with six skill scores to share with your coach. No subscription required.</p>
+          <p>One report with six skill scores to share with your coach. Extra games are $15 CAD each, no subscription required.</p>
         </div>
         <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Start with one game <i aria-hidden="true">&rarr;</i></a>
       </div>
@@ -316,6 +480,31 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       </div>
 
       <div class="lp-faq-list">
+
+        <details>
+          <summary>What is GSAx?</summary>
+          <p>GSAx stands for goals saved above expected. NETRIX looks at the shots a goalie faced, including where they came from and what kind of shot they were, and compares the goals allowed with what an average goalie would be expected to allow. A positive GSAx means the goalie saved more than expected.</p>
+        </details>
+
+        <details>
+          <summary>How do I track my goalie's stats from game film?</summary>
+          <p>Upload the game video in the NETRIX app or on the web. Every shot is tagged from the film (location, situation, shot type, release and rebound), and you get a game report with save percentage, GSAx, rebound control and a shot map.</p>
+        </details>
+
+        <details>
+          <summary>How much does NETRIX cost?</summary>
+          <p>The first game is free for new goalie accounts. After that there are monthly plans in Canadian dollars: Starter $39 (up to 3 games a month), Pro $69 (up to 6), Elite $99 (up to 10), and Coach $199 (unlimited games, for coaches). Extra games are $15 each.</p>
+        </details>
+
+        <details>
+          <summary>Is NETRIX for parents too?</summary>
+          <p>Yes. NETRIX is built for goalies, and parents can use it the same way to follow a young goalie's games, trends and shot maps, and to bring clear numbers to the conversation with the coach.</p>
+        </details>
+
+        <details>
+          <summary>Is NETRIX the same as GoalieIQ?</summary>
+          <p>Yes. GoalieIQ Analytics is now NETRIX. It's the same team and the same accounts: sign in with the email and password you used before.</p>
+        </details>
 
         <details>
           <summary>Is there a bring-a-goalie offer?</summary>
@@ -20870,10 +21059,29 @@ function pdfBulletList(doc, y, bullets){
 }
 
 
+// jsPDF is only needed when a report PDF is made, so it loads then instead of
+// blocking every page view.
+let _jsPdfPromise = null;
+function loadJsPdf(){
+  if(window.jspdf) return Promise.resolve();
+  if(_jsPdfPromise) return _jsPdfPromise;
+  _jsPdfPromise = new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    el.integrity = "sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk";
+    el.crossOrigin = "anonymous";
+    el.onload = () => resolve();
+    el.onerror = () => { _jsPdfPromise = null; reject(new Error("jsPDF failed to load")); };
+    document.head.appendChild(el);
+  });
+  return _jsPdfPromise;
+}
+
 // options.returnBlob: hand back { blob, fileName } instead of
 // downloading (used to attach the report to the published-stats email).
 async function generateGameReportPDF(gameId, buttonEl, options = {}){
 
+  if(!window.jspdf){ try{ await loadJsPdf(); }catch(e){} }
   if(!window.jspdf){
     showToast("PDF library did not load. Check your connection and try again.", "error");
     return;
