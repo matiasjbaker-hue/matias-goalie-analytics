@@ -23,10 +23,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function friendlyMailError(err) {
   const msg = String((err && err.message) || err || "");
   if (err && (err.code === "EAUTH" || /Invalid login|Username and Password not accepted|535/i.test(msg))) {
-    return "Gmail rejected the login. Check RECAP_GMAIL_USER and the app password (it must be a Google app password, not the account password).";
+    return "The mail server rejected the login. Check SMTP_USER and the Microsoft app settings (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) in Vercel.";
   }
   if (err && (err.code === "ECONNECTION" || err.code === "ETIMEDOUT" || err.code === "ESOCKET" || err.code === "EDNS")) {
-    return "Couldn't reach Gmail's mail server. Try again in a minute.";
+    return "Couldn't reach the mail server. Try again in a minute.";
   }
   return msg || "The email could not be sent.";
 }

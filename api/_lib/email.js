@@ -31,8 +31,22 @@ function useNetrixMailbox() {
   return !!(String(process.env.SMTP_USER || "").trim() && String(process.env.SMTP_PASSWORD || "").trim());
 }
 
+// Microsoft 365 sending through Microsoft Graph (no mailbox password needed).
+// Needs an Entra app with the Mail.Send application permission:
+//   MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, and SMTP_USER = the mailbox.
+// Preferred over SMTP when all four are set.
+export function graphConfigured() {
+  return !!(
+    String(process.env.SMTP_USER || "").trim() &&
+    String(process.env.MS_TENANT_ID || "").trim() &&
+    String(process.env.MS_CLIENT_ID || "").trim() &&
+    String(process.env.MS_CLIENT_SECRET || "").trim()
+  );
+}
+
 export function gmailUser() {
-  return String((useNetrixMailbox() ? process.env.SMTP_USER : process.env.RECAP_GMAIL_USER) || "").trim();
+  const netrix = graphConfigured() || useNetrixMailbox();
+  return String((netrix ? process.env.SMTP_USER : process.env.RECAP_GMAIL_USER) || "").trim();
 }
 
 // Google displays app passwords as "abcd efgh ijkl mnop"; pasting with the
@@ -47,7 +61,7 @@ export function dryRun() {
 }
 
 export function emailConfigured() {
-  return dryRun() || !!(gmailUser() && gmailPassword());
+  return dryRun() || graphConfigured() || !!(gmailUser() && gmailPassword());
 }
 
 // ---- nodemailer is loaded lazily so a missing package gives a clear
@@ -196,11 +210,90 @@ export function buildEmail({ subject, body }) {
 
 // ---- sending ----
 
+let graphToken = { value: "", expires: 0 };
+
+async function getGraphToken() {
+  if (graphToken.value && Date.now() < graphToken.expires - 60000) return graphToken.value;
+  const tenant = encodeURIComponent(String(process.env.MS_TENANT_ID).trim());
+  const body = new URLSearchParams({
+    client_id: String(process.env.MS_CLIENT_ID).trim(),
+    client_secret: String(process.env.MS_CLIENT_SECRET).trim(),
+    scope: "https://graph.microsoft.com/.default",
+    grant_type: "client_credentials",
+  });
+  const r = await fetch(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) {
+    const err = new Error(`Microsoft sign-in failed: ${j.error_description || j.error || r.status}`);
+    err.code = "EAUTH";
+    throw err;
+  }
+  graphToken = { value: j.access_token, expires: Date.now() + (Number(j.expires_in) || 3000) * 1000 };
+  return graphToken.value;
+}
+
+function graphAddresses(v) {
+  const list = Array.isArray(v) ? v : v ? String(v).split(",") : [];
+  return list
+    .map((x) => String(typeof x === "string" ? x : x && x.address || "").trim())
+    .filter(Boolean)
+    .map((address) => ({ emailAddress: { address } }));
+}
+
+// Same sendMail({from,to,replyTo,subject,text,html,attachments}) shape as nodemailer.
+function makeGraphTransport() {
+  return {
+    async sendMail(m) {
+      const token = await getGraphToken();
+      const mailbox = encodeURIComponent(String(process.env.SMTP_USER).trim());
+      const message = {
+        subject: m.subject,
+        body: m.html ? { contentType: "HTML", content: m.html } : { contentType: "Text", content: m.text || "" },
+        toRecipients: graphAddresses(m.to),
+        replyTo: graphAddresses(m.replyTo),
+        ...(m.attachments && m.attachments.length
+          ? {
+              attachments: m.attachments.map((a) => ({
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: a.filename,
+                contentType: a.contentType || "application/octet-stream",
+                contentBytes: Buffer.from(a.content).toString("base64"),
+              })),
+            }
+          : {}),
+      };
+      const r = await fetch(`https://graph.microsoft.com/v1.0/users/${mailbox}/sendMail`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message, saveToSentItems: true }),
+      });
+      if (!r.ok) {
+        const text = await r.text().catch(() => "");
+        const err = new Error(`Microsoft Graph ${r.status}: ${text.slice(0, 300)}`);
+        if (r.status === 401 || r.status === 403) err.code = "EAUTH";
+        throw err;
+      }
+      return { accepted: graphAddresses(m.to).map((x) => x.emailAddress.address) };
+    },
+  };
+}
+
 export async function makeTransport() {
   const nodemailer = await loadNodemailer();
 
   if (dryRun()) {
     return nodemailer.createTransport({ jsonTransport: true });
+  }
+
+  if (graphConfigured()) {
+    const g = makeGraphTransport();
+    const sendGraph = g.sendMail.bind(g);
+    g.sendMail = (message) => sendGraph({ replyTo: contactAddress(), ...message });
+    return g;
   }
 
   // SMTP_USER set = the NETRIX Microsoft 365 mailbox (smtp.office365.com,
