@@ -25,14 +25,20 @@ function serviceHeaders(extra = {}) {
 // Mail goes out through whichever mailbox SMTP_USER names (the NETRIX
 // Microsoft 365 mailbox). RECAP_GMAIL_USER / RECAP_GMAIL_APP_PASSWORD are the
 // older names and are only used while SMTP_USER is not set.
+// The new mailbox is used only when BOTH SMTP_USER and SMTP_PASSWORD are set,
+// so adding one of them first can't break sending.
+function useNetrixMailbox() {
+  return !!(String(process.env.SMTP_USER || "").trim() && String(process.env.SMTP_PASSWORD || "").trim());
+}
+
 export function gmailUser() {
-  return String(process.env.SMTP_USER || process.env.RECAP_GMAIL_USER || "").trim();
+  return String((useNetrixMailbox() ? process.env.SMTP_USER : process.env.RECAP_GMAIL_USER) || "").trim();
 }
 
 // Google displays app passwords as "abcd efgh ijkl mnop"; pasting with the
 // spaces is the most common slip, so strip all whitespace.
 export function gmailPassword() {
-  const raw = process.env.SMTP_USER ? process.env.SMTP_PASSWORD : process.env.RECAP_GMAIL_APP_PASSWORD;
+  const raw = useNetrixMailbox() ? process.env.SMTP_PASSWORD : process.env.RECAP_GMAIL_APP_PASSWORD;
   return String(raw || "").replace(/\s+/g, "");
 }
 
@@ -199,7 +205,7 @@ export async function makeTransport() {
 
   // SMTP_USER set = the NETRIX Microsoft 365 mailbox (smtp.office365.com,
   // port 587 with STARTTLS). SMTP_HOST / SMTP_PORT override that for another host.
-  const useSmtp = !!process.env.SMTP_USER;
+  const useSmtp = useNetrixMailbox();
   const host = process.env.SMTP_HOST || (useSmtp ? "smtp.office365.com" : "smtp.gmail.com");
   const port = Number(process.env.SMTP_PORT) || (useSmtp ? 587 : 465);
   const transport = nodemailer.createTransport({
