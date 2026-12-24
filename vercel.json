@@ -80,6 +80,17 @@
   ],
   "redirects": [
     {
+      "source": "/((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "^netrixapp\\.com$"
+        }
+      ],
+      "destination": "https://www.netrixapp.com/$1",
+      "permanent": true
+    },
+    {
       "source": "/",
       "has": [
         {
