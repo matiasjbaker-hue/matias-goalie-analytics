@@ -45,21 +45,21 @@ export function graphConfigured() {
 }
 
 // Sending through Resend (HTTPS API, no Microsoft admin approval needed).
-// Needs RESEND_API_KEY and the domain verified in Resend. Mail goes out as
-// RESEND_FROM, else SMTP_USER, else the contact address (matias@netrixapp.com).
-// Preferred over Graph and SMTP when set.
+// RESEND_API_KEY alone: internal mail to the contact address (signup alerts,
+// film links) goes out from Resend's test sender, which Resend only allows to
+// the Resend account's own email (matias@netrixapp.com). Mail to anyone else
+// (goalie recaps, invites) keeps using the mailbox transport below.
+// Add RESEND_DOMAIN_VERIFIED=1 once netrixapp.com is verified in Resend and
+// everything goes through Resend as matias@netrixapp.com.
 export function resendConfigured() {
   return !!String(process.env.RESEND_API_KEY || "").trim();
 }
 
+export function resendReady() {
+  return resendConfigured() && String(process.env.RESEND_DOMAIN_VERIFIED || "").trim() === "1";
+}
+
 export function gmailUser() {
-  if (resendConfigured()) {
-    return (
-      String(process.env.RESEND_FROM || "").trim() ||
-      String(process.env.SMTP_USER || "").trim() ||
-      contactAddress()
-    );
-  }
   const netrix = graphConfigured() || useNetrixMailbox();
   return String((netrix ? process.env.SMTP_USER : process.env.RECAP_GMAIL_USER) || "").trim();
 }
@@ -344,13 +344,29 @@ function makeResendTransport() {
 }
 
 export async function makeTransport() {
-  if (!dryRun() && resendConfigured()) {
-    const t = makeResendTransport();
-    const sendResend = t.sendMail.bind(t);
-    t.sendMail = (message) => sendResend({ replyTo: contactAddress(), ...message });
-    return t;
-  }
+  if (dryRun() || !resendConfigured()) return makeBaseTransport();
 
+  const resend = makeResendTransport();
+  let base = null;
+  const contact = contactAddress().toLowerCase();
+  return {
+    async sendMail(message) {
+      const to = resendAddresses(message.to).map((x) => x.toLowerCase());
+      const internalOnly = to.length > 0 && to.every((x) => x === contact);
+      if (resendReady()) {
+        const addr = String(process.env.RESEND_FROM || "").trim() || contactAddress();
+        return resend.sendMail({ replyTo: contactAddress(), ...message, from: { name: "NETRIX", address: addr } });
+      }
+      if (internalOnly) {
+        return resend.sendMail({ replyTo: contactAddress(), ...message, from: { name: "NETRIX", address: "onboarding@resend.dev" } });
+      }
+      base = base || (await makeBaseTransport());
+      return base.sendMail(message);
+    },
+  };
+}
+
+async function makeBaseTransport() {
   const nodemailer = await loadNodemailer();
 
   if (dryRun()) {

@@ -102,12 +102,12 @@ export default async function handler(req, res) {
       const lib = await email.nodemailerAvailable();
       add("Email library installed", lib.ok, lib.ok ? "" : lib.error);
 
-      const viaResend = email.resendConfigured();
+      const viaResend = email.resendReady();
       const user = email.gmailUser();
       const rawPw = String(process.env.RECAP_GMAIL_APP_PASSWORD || "");
       const pw = email.gmailPassword();
       if (viaResend) {
-        add("Sending through Resend as " + user, true, "RESEND_API_KEY is set");
+        add("Sending through Resend as " + email.contactAddress(), true, "RESEND_API_KEY is set and the domain is marked verified");
       } else {
         add("RECAP_GMAIL_USER is set", !!user, user || "Add it in Vercel: your company Gmail address.");
         add(
