@@ -7300,3 +7300,15 @@ header .theme-toggle:hover,
 .fr-learn-grid p{ margin:0; font-size:14.5px; line-height:1.55; color:var(--nx-text-2); }
 @media (max-width:1000px){ .fr-learn-grid{ grid-template-columns:repeat(2,1fr); } }
 @media (max-width:560px){ .fr-learn{ padding:72px 0 76px; } .fr-learn-grid{ grid-template-columns:1fr; } }
+
+/* ---------- SEO landing pages (goalie analytics, video analysis, coaching, AI) ---------- */
+
+.sp-hero .sp-hero-actions{ display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+.sp-prose p{ max-width:740px; margin:0 0 16px; font-size:16px; line-height:1.65; color:var(--nx-text-2); }
+.sp-prose p a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.sp-feats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin-top:32px; }
+.sp-feats article{ padding:24px; border-radius:18px; border:1px solid var(--nx-edge-solid); }
+.sp-feats h3{ margin:0 0 10px; font-size:19px; font-weight:600; line-height:1.25; letter-spacing:-.02em; }
+.sp-feats p{ margin:0; font-size:14.5px; line-height:1.55; color:var(--nx-text-2); }
+.sp-related{ margin:36px 0 0; font-size:15px; line-height:1.7; color:var(--nx-text-2); }
+.sp-related a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
