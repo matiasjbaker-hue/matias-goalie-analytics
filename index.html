@@ -273,7 +273,6 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         </div>
       </div>
       <div class="fr-hero-device">
-        <span class="fr-phone"><img src="assets/landing/phone-hero.webp" alt="The Netrix app home screen with an overall score, skill scores and season stats. Example data." width="800" height="1614" decoding="async"></span>
         <div class="fr-snapshot">
           <small>Season snapshot</small>
           <p><b id="fr-count" data-to="91.2">91.2%</b><em>&#9650; 2.1</em></p>
@@ -324,31 +323,10 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         <p class="fr-app-lede">Review games and track your season in the Netrix app. You can also view your reports and stats in the web dashboard.</p>
         <ol class="fr-steps" id="how-it-works">
           <li><b aria-hidden="true">01</b><div><h3>Upload your game film</h3><p>Start with footage you already have. Netrix breaks it down into a game report.</p></div></li>
-          <li><b aria-hidden="true">02</b><div><h3>Review your performance</h3><p>See six skill scores and game stats, from saves and shot locations to rebound control.</p></div></li>
+          <li><b aria-hidden="true">02</b><div><h3>Review your performance</h3><p>See your game stats, from saves and shot locations to rebound control.</p></div></li>
           <li><b aria-hidden="true">03</b><div><h3>Bring it to practice</h3><p>Compare games and bring the trends to your coach. Use them to guide what you work on together.</p></div></li>
         </ol>
         <a class="fr-btn" href="#get-started" data-app-link onclick="showAuthView('signup')">Download the app <i aria-hidden="true">&rarr;</i></a>
-      </div>
-
-      <div class="fr-panel">
-        <div class="fr-panel-top"><span>Netrix / Mobile app</span><span>Illustrative app data</span></div>
-        <div class="fr-panel-body">
-          <img class="fr-panel-phone" src="assets/landing/phone-app.webp" alt="The Netrix app season overview. Example data." width="700" height="1412" loading="lazy" decoding="async">
-          <div class="fr-panel-side">
-            <h3 class="fr-panel-label">Skill breakdown</h3>
-            <div class="fr-skill">
-              <div class="fr-skill-top">
-                <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" pathLength="100" class="trk"/><circle cx="36" cy="36" r="32" pathLength="100" class="val"/><text x="36" y="46" text-anchor="middle">87</text></svg>
-                <p><small>Overall score</small><strong>Top 12%</strong><em>in U18 AAA</em></p>
-              </div>
-              <div class="fr-meter"><span>Positioning</span><b>94</b><i style="--v:94%"></i></div>
-              <div class="fr-meter"><span>Rebound control</span><b>88</b><i style="--v:88%"></i></div>
-              <div class="fr-meter"><span>Puck tracking</span><b>91</b><i style="--v:91%"></i></div>
-            </div>
-            <h3 class="fr-panel-label">Shot map</h3>
-            <div class="fr-heat" id="lp-sample-map" role="img" aria-label="Example heat map: most shots come from the slot and the faceoff circles."></div>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -435,7 +413,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       <div class="fr-ppg">
         <div>
           <h3>Pay per Game</h3>
-          <p>One report with six skill scores to share with your coach. Extra games are $15 CAD each, no subscription required.</p>
+          <p>One report with your game stats and shot map to share with your coach. Extra games are $15 CAD each, no subscription required.</p>
         </div>
         <a class="fr-plan-btn" href="#get-started" onclick="showAuthView('signup')">Start with one game <i aria-hidden="true">&rarr;</i></a>
       </div>
@@ -37093,12 +37071,6 @@ initLandingSample();
   const snap = root.querySelector(".fr-snapshot");
   onceInView(snap, .2, () => {
     snap.querySelectorAll("b, em").forEach(el => countUp(el, 2.2, 0));
-  });
-
-  // App panel skill scores count up one after another (1.9s, .13s apart).
-  const skill = root.querySelector(".fr-skill");
-  onceInView(skill, .2, () => {
-    skill.querySelectorAll("svg text, strong, .fr-meter b").forEach((el, i) => countUp(el, 1.9, i * .13));
   });
 
   // "How it works" steps and the testimonials reveal when scrolled to. The
