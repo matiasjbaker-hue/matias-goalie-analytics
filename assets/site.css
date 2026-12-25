@@ -6786,8 +6786,14 @@ header .theme-toggle:hover,
 .fr-panel-top{ display:flex; justify-content:space-between; gap:16px; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.2); font-size:11px; font-weight:600; line-height:1.3; letter-spacing:.13em; text-transform:uppercase; }
 .fr-panel-top span:last-child{ font-size:10px; }
 .fr-panel-body{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding:28px 28px 26px; }
-.fr-real-map-fig{ background:#fff; border-radius:12px; padding:14px 16px; }
-.fr-real-map-cap{ margin:0; font-size:14px; line-height:1.5; color:rgba(255,255,255,.78); }
+.fr-real-map-fig{ border-radius:12px; overflow:hidden; width:min(100%,330px); margin:0 auto; }
+.fr-real-map-key{ display:flex; gap:16px; justify-content:flex-start; width:min(100%,330px); margin:0 auto; font-size:13px; color:rgba(255,255,255,.78); }
+.fr-real-map-key span{ display:inline-flex; align-items:center; gap:7px; }
+.fr-real-map-key i{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+.fr-real-map-key .k-save{ background:#3A55B8; }
+.fr-real-map-key .k-goal{ background:#FF6B7A; }
+.fr-real-map{ min-height:0; padding-bottom:22px; }
+.fr-real-map-cap{ margin:0 auto; max-width:330px; text-align:left; font-size:14px; line-height:1.5; color:rgba(255,255,255,.78); }
 .fr-real-map-cap b{ color:#fff; font-weight:600; }
 .fr-real-map-cap a{ color:#fff; text-decoration:underline; text-underline-offset:3px; }
 .fr-panel-phone{ width:100%; height:auto; display:block; }
