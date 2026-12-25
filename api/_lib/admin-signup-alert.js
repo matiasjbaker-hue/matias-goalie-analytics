@@ -53,8 +53,14 @@ export default async function handler(req, res) {
   let claimed = [];
   try {
     const since = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+    // Wait until the goalie has filled in their team and birth year (the app
+    // asks on first login, after the account exists), so the email shows
+    // them. Coaches only need a team. Anyone still incomplete after 30
+    // minutes is announced anyway, with "Not given".
+    const patience = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const ready = `or=(and(team.not.is.null,birth_year.not.is.null),and(team.not.is.null,role.eq.coach),and(team.not.is.null,coach_requested.is.true),created_at.lt.${encodeURIComponent(patience)})`;
     const claim = await fetch(
-      `${SUPABASE_URL}/rest/v1/profiles?signup_alerted_at=is.null&created_at=gt.${encodeURIComponent(since)}&select=id,full_name,role,coach_requested,heard_from,heard_from_other,team,birth_year,created_at`,
+      `${SUPABASE_URL}/rest/v1/profiles?signup_alerted_at=is.null&created_at=gt.${encodeURIComponent(since)}&${ready}&select=id,full_name,role,coach_requested,heard_from,heard_from_other,team,birth_year,created_at`,
       {
         method: "PATCH",
         headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
