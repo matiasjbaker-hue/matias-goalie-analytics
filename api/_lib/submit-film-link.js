@@ -121,9 +121,8 @@ export default async function handler(req, res) {
     const from = email.fromAddress();
     const transport = await email.makeTransport();
 
-    await transport.sendMail({
+    await email.sendInternal(transport, {
       from,
-      to: email.contactAddress(),
       replyTo: user.email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(user.email) ? user.email : email.contactAddress(),
       subject: forGoalie ? `Film link from Coach ${name} for ${forGoalie}` : `Film link from ${name}`,
       text,

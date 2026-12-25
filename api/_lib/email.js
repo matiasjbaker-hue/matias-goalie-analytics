@@ -410,6 +410,29 @@ export function contactAddress() {
   return String(process.env.CONTACT_EMAIL || "").trim() || "matias@netrixapp.com";
 }
 
+// Extra people who get a copy of internal alerts (signup alerts, film links).
+// Override with INTERNAL_COPY_TO (comma separated); set it to "none" to turn off.
+export function internalCopyAddresses() {
+  const raw = process.env.INTERNAL_COPY_TO == null ? "nik@usedine.com" : String(process.env.INTERNAL_COPY_TO);
+  if (raw.trim().toLowerCase() === "none") return [];
+  const me = contactAddress().toLowerCase();
+  return raw.split(",").map((x) => x.trim()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x) && x.toLowerCase() !== me);
+}
+
+// Sends an internal alert to the contact address, then a separate copy to each
+// extra address. A failed copy never blocks or fails the main alert.
+export async function sendInternal(transport, message) {
+  const result = await transport.sendMail({ ...message, to: contactAddress() });
+  for (const addr of internalCopyAddresses()) {
+    try {
+      await transport.sendMail({ ...message, to: addr });
+    } catch (err) {
+      console.error("internal copy failed", addr, err);
+    }
+  }
+  return result;
+}
+
 export function fromAddress() {
   const name = process.env.RECAP_FROM_NAME || "NETRIX";
   return { name, address: gmailUser() || "recap@example.invalid" };

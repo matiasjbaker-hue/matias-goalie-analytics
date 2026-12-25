@@ -122,9 +122,8 @@ export default async function handler(req, res) {
 
       const from = email.fromAddress();
       const transport = await email.makeTransport();
-      await transport.sendMail({
+      await email.sendInternal(transport, {
         from,
-        to: email.contactAddress(),
         replyTo: login && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login) ? login : email.contactAddress(),
         subject: `New signup on NETRIX: ${name} (${kind})`,
         text,
