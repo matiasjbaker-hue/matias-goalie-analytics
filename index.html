@@ -5326,6 +5326,15 @@ let SELECTED_SEASON = null;
 // Dropdown value meaning "every season together".
 const ALL_SEASONS = "__all__";
 
+// Why getUserMedia failed, in plain words (name is the DOMException name).
+function mediaErrorText(error, what){
+  const n = error && error.name;
+  if(n === "NotFoundError" || n === "OverconstrainedError"){ return `No ${what} was found on this device. Plug one in or check your system sound settings, then try again.`; }
+  if(n === "NotReadableError" || n === "AbortError"){ return `Your ${what} is being used by another app or tab. Close it, then try again.`; }
+  if(n === "SecurityError"){ return `This page isn't allowed to use the ${what}. Refresh the page and try again.`; }
+  return `Couldn't use the ${what}. Click the lock icon in the address bar, set ${what === "camera" ? "Camera and Microphone" : "Microphone"} to Allow for this site, then refresh and try again.`;
+}
+
 function isAllSeasons(value){
   return value === ALL_SEASONS;
 }
@@ -10824,7 +10833,8 @@ async function watchVoiceToggle(){
   let stream;
   try{ stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch(error){
-    showToast("Couldn't use the microphone. Allow microphone access for this site in your browser, then try again.", "error");
+    console.error("mic error", error);
+    showToast(mediaErrorText(error, "microphone"), "error");
     return;
   }
 
@@ -11061,7 +11071,8 @@ async function watchCamToggle(){
     });
   }
   catch(error){
-    showToast("Couldn't use the camera. Allow camera and microphone access for this site in your browser, then try again.", "error");
+    console.error("camera error", error);
+    showToast(mediaErrorText(error, "camera"), "error");
     return;
   }
   if(watchMark){ watchMark.removeVideo = false; }
