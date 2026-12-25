@@ -1538,7 +1538,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       <div class="field-grid">
         <div class="field"><label for="gd-date">Date</label><input type="date" id="gd-date"></div>
         <div class="field"><label for="gd-season">Season</label><input type="text" id="gd-season" list="gd-season-options"><datalist id="gd-season-options"></datalist></div>
-        <div class="field"><label for="gd-team">Team</label><input type="text" id="gd-team"></div>
+        <div class="field"><label for="gd-team">Team for this game</label><input type="text" id="gd-team" placeholder="Blank = their team from About"><span class="small-note" id="gd-team-note" style="display:block;margin-top:4px"></span></div>
         <div class="field"><label for="gd-opponent">Opponent</label><input type="text" id="gd-opponent"></div>
         <div class="field"><label for="gd-home-away">Home / Away</label>
           <select id="gd-home-away"><option value="">—</option><option>Home</option><option>Away</option></select></div>
@@ -18050,6 +18050,12 @@ function openGameDetailsModal(gameId){
 
   const set = (id, v) => { document.getElementById(id).value = v ?? ""; };
   set("gd-date", g.date); set("gd-season", g.season); set("gd-team", g.team);
+  {
+    const owner = (adminProfiles || []).find(x => x.id === g.user_id) || (coachGoalieProfiles || []).find(x => x.id === g.user_id);
+    const aboutTeam = owner && owner.team ? owner.team : "";
+    document.getElementById("gd-team").placeholder = aboutTeam ? `Blank = ${aboutTeam} (from About)` : "Blank = their team from About";
+    document.getElementById("gd-team-note").textContent = "Leave blank to use the team in their About. Type a different team to keep it for this game only.";
+  }
   set("gd-opponent", g.opponent); set("gd-home-away", g.home_away); set("gd-result", g.result);
   set("gd-team-goals", g.team_goals); set("gd-opponent-goals", g["opponent goals"]);
   set("gd-shots-against", g.shots_against); set("gd-goals-against", g.goals_against); set("gd-minutes", g.minutes_played);
@@ -21136,8 +21142,9 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
   if(data.game && data.game.season && goalieInfo.season &&
      String(data.game.season).trim().toLowerCase() !== String(goalieInfo.season).trim().toLowerCase()){
     goalieInfo.season = data.game.season;
-    if(data.game.team) goalieInfo.team = data.game.team;
   }
+  // A team set on this game wins; blank uses the goalie's team from About.
+  if(data.game && data.game.team && String(data.game.team).trim()){ goalieInfo.team = data.game.team; }
 
   if(buttonEl){
     buttonEl.disabled = false;
@@ -23977,7 +23984,7 @@ function renderGameOverviewHero(game, m){
   const _gi = getReportGoalieDisplayInfo();
   const _sameSeason = !game.season || !_gi.season ||
     String(game.season).trim().toLowerCase() === String(_gi.season).trim().toLowerCase();
-  const teamName = escapeHtml((_sameSeason ? (_gi.team || game.team) : (game.team || _gi.team)) || "Team");
+  const teamName = escapeHtml((game.team && String(game.team).trim() ? game.team : (_sameSeason ? _gi.team : "")) || _gi.team || "Team");
   const oppName = escapeHtml(gameOpponent(game));
 
   const scoreBlock = hasScore
@@ -28726,8 +28733,9 @@ document.getElementById("addgame-form")
         user_id: userId,
         date: textOrNull(document.getElementById("ag-date").value),
         season: textOrNull(document.getElementById("ag-season").value),
-        // The team always comes from the goalie's profile (the Team box is hidden).
-        team: textOrNull(getReportGoalieDisplayInfo().team) || textOrNull(document.getElementById("ag-team").value),
+        // Blank means "their team from About". Only a team typed for this game
+        // (admin edit) is stored, and an edit keeps what the game already had.
+        team: textOrNull(document.getElementById("ag-team").value),
         opponent: opponent,
         home_away: textOrNull(document.getElementById("ag-home-away").value),
         result: textOrNull(document.getElementById("ag-result").value),
