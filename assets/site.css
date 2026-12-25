@@ -6721,7 +6721,7 @@ header .theme-toggle:hover,
 /* ---------- Hero ---------- */
 
 .fr-hero{ position:relative; min-height:685px; overflow:hidden; isolation:isolate; background:#0B0E14; color:#fff; }
-.fr-hero-photo{ position:absolute; inset:-80px 0 0; width:100%; height:calc(100% + 80px); object-fit:cover; object-position:62% 100%; z-index:-3; }
+.fr-hero-photo{ position:absolute; inset:-80px 0 0; width:100%; height:calc(100% + 80px); object-fit:cover; object-position:62% 100%; transform:translateY(-30px); z-index:-3; }
 .fr-hero::before{ content:""; position:absolute; inset:-80px 0 0; z-index:-2; background:url("landing/hero-shade.webp") center / 100% 100% no-repeat; }
 .fr-hero::after{ content:""; position:absolute; inset:auto 0 0; height:102px; pointer-events:none; background:linear-gradient(rgba(11,14,20,0),#0B0E14); }
 .fr-hero-grid{ position:relative; display:grid; grid-template-columns:minmax(0,1fr) 514px; }
