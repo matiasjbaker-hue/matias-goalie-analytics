@@ -16460,6 +16460,25 @@ async function applyRoleAndLoad(){
       return;
     }
 
+    // A brand-new goalie (no access row yet) gets their free first game
+    // automatically instead of having to find the "Start free" button. The
+    // database refuses it for coached goalies and anyone who already used it,
+    // so on any refusal they just fall through to the normal paywall.
+    if(!myAccess && !checkoutState){
+      try{
+        const { data: blocked } = await supabaseClient.rpc("my_free_game_blocked");
+        const covered = blocked === true ? true : !!(await loadCoachCover());
+        if(!covered){
+          const { error: trialErr } = await supabaseClient.rpc("start_free_trial");
+          if(!trialErr){
+            myAccess = await fetchMyAccess();
+            showToast("Your first game is free. Upload it under Add Game.");
+          }
+        }
+      }
+      catch(err){ console.error("auto free game skipped", err); }
+    }
+
     if(!accessIsActive(myAccess)){
       // A goalie their coach covers doesn't hit the paywall.
       const cover = await loadCoachCover();
