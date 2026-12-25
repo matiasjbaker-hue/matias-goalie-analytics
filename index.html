@@ -29282,6 +29282,68 @@ async function loadVideoPipelineData(){
 }
 
 
+// Film links the signed-in person sent (RLS: their own). New-game links can
+// have the opponent and date fixed until the game is added.
+async function renderFilmLinkCards(){
+
+  let links = [];
+  try{
+    links = await qFilteredAll("film_links", `user_id=eq.${currentSession.user.id}&order=created_at.desc,id.desc`);
+  }
+  catch(e){ return ""; }
+
+  return (links || []).map(l => {
+    const sent = l.created_at ? new Date(l.created_at).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+    const editable = !!l.opponent;
+    const label = editable ? `${l.game_date || "No date"} vs ${l.opponent}` : (l.game_text || "Film link");
+    return `
+      <div class="card mygame-item" data-film-link="${escapeHtml(String(l.id))}">
+        <div class="mygame-item-info">
+          <span class="mygame-title">${escapeHtml(label)}</span>
+          <span class="mygame-sub"><span class="result-pill result-neutral">Link received</span> We'll add your film from the link you sent${sent ? ` · sent ${escapeHtml(sent)}` : ""}</span>
+          ${editable ? `
+          <span class="mygame-sub" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <input type="text" id="fl-opp-${escapeHtml(String(l.id))}" value="${escapeHtml(l.opponent)}" aria-label="Opponent" style="min-width:140px">
+            <input type="date" id="fl-date-${escapeHtml(String(l.id))}" value="${escapeHtml(l.game_date || "")}" aria-label="Game date">
+            <button type="button" class="btn-secondary" onclick="saveFilmLinkDetails(${Number(l.id)}, this)">Save changes</button>
+          </span>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+
+}
+
+async function saveFilmLinkDetails(id, button){
+
+  const opponent = (document.getElementById("fl-opp-" + id).value || "").trim();
+  const date = document.getElementById("fl-date-" + id).value;
+
+  if(!opponent || !date){
+    showToast("Enter the opponent and the game date.", "error");
+    return;
+  }
+
+  button.disabled = true;
+
+  try{
+    const res = await fetch("/api/admin/film-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: currentSession.access_token, updateId: id, opponent, date })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ throw new Error(data.error || "Couldn't save the change."); }
+    showToast("Saved. We'll use the new date.", "success");
+    renderCustomerVideoList();
+  }
+  catch(err){
+    showToast(err.message || "Couldn't save the change.", "error");
+    button.disabled = false;
+  }
+
+}
+
+
 async function renderCustomerVideoList(){
 
   const container =
@@ -29304,8 +29366,10 @@ async function renderCustomerVideoList(){
     return;
   }
 
+  const linkCards = await renderFilmLinkCards();
+
   if(!videos.length){
-    container.innerHTML = `<div class="empty-state">No videos uploaded yet.</div>`;
+    container.innerHTML = linkCards || `<div class="empty-state">No videos uploaded yet.</div>`;
     return;
   }
 
@@ -29314,11 +29378,11 @@ async function renderCustomerVideoList(){
   const requests = videos.filter(v => v.status !== "clip" && !v.parent_video_id);
 
   if(!requests.length){
-    container.innerHTML = `<div class="empty-state">No videos uploaded yet.</div>`;
+    container.innerHTML = linkCards || `<div class="empty-state">No videos uploaded yet.</div>`;
     return;
   }
 
-  container.innerHTML =
+  container.innerHTML = linkCards +
     requests
       .map(v => {
 
@@ -29538,6 +29602,8 @@ async function sendFilmLink(){
 
   let game = "";
   let goalieName = "";
+  let linkOpponent = null;
+  let linkDate = null;
   const linkNewGame = document.getElementById("video-new-game-toggle").checked;
 
   // A coach says which of their goalies the film is for.
@@ -29566,7 +29632,13 @@ async function sendFilmLink(){
       showToast("Enter an opponent for the new game.", "error");
       return;
     }
-    game = "New game vs " + opponent + (date ? " on " + date : "") + (homeAway ? " (" + homeAway + ")" : "");
+    if(!date){
+      showToast("Enter the date the game was played.", "error");
+      return;
+    }
+    linkOpponent = opponent;
+    linkDate = date;
+    game = "New game vs " + opponent + " on " + date + (homeAway ? " (" + homeAway + ")" : "");
   }
   else{
     const sel = document.getElementById("video-game-select");
@@ -29590,7 +29662,9 @@ async function sendFilmLink(){
         url: url,
         game: game,
         jerseyColor: jerseyColor,
-        goalie: goalieName
+        goalie: goalieName,
+        opponent: linkOpponent,
+        date: linkDate
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -29599,6 +29673,7 @@ async function sendFilmLink(){
     }
     input.value = "";
     showToast("Link sent! We'll add your film and email you when your recap is ready.", "success");
+    renderCustomerVideoList();
   }
   catch(err){
     showToast(err.message || "Couldn't send your link.", "error");

@@ -12,7 +12,12 @@
 // every field is validated and length-limited here. Nothing is stored;
 // the email is the record.
 
-import { verifyUser, getProfile } from "./billing.js";
+import { verifyUser, getProfile, SUPABASE_URL } from "./billing.js";
+
+function serviceHeaders(extra = {}) {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
+}
 
 const MAX_URL = 600;
 
@@ -41,10 +46,16 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { accessToken, url, note, game, jerseyColor, goalie } = req.body || {};
+  const { accessToken, url, note, game, jerseyColor, goalie, opponent, date, updateId } = req.body || {};
 
   if (!accessToken) {
     res.status(400).json({ error: "Missing accessToken." });
+    return;
+  }
+
+  // Fixing the game details of a link already sent (own rows only).
+  if (updateId != null) {
+    await updateLink(req, res, { accessToken, updateId, opponent, date });
     return;
   }
 
@@ -88,6 +99,25 @@ export default async function handler(req, res) {
     const noteText = String(note == null ? "" : note).replace(/\r/g, "").trim().slice(0, 1000);
 
     const forGoalie = oneLine(goalie, 80);
+
+    // Keep a record so it shows under "Your uploads" and the date can be fixed.
+    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) ? String(date) : null;
+    let linkId = null;
+    try {
+      const ins = await fetch(`${SUPABASE_URL}/rest/v1/film_links`, {
+        method: "POST",
+        headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
+        body: JSON.stringify({
+          user_id: user.id, url: link, game_text: gameText, opponent: oneLine(opponent, 120) || null,
+          game_date: dateOk, jersey: jersey === "Not specified" ? null : jersey, goalie_name: forGoalie || null,
+        }),
+      });
+      const rows = ins.ok ? await ins.json() : null;
+      linkId = rows && rows[0] ? rows[0].id : null;
+    } catch (e) {
+      console.error("film link not saved", e);
+    }
+
     const who = forGoalie ? `Coach ${name} sent a link to ${forGoalie}'s game film.` : `${name} sent a link to their game film.`;
     const lines = [
       who,
@@ -129,9 +159,62 @@ export default async function handler(req, res) {
       html,
     });
 
-    res.status(200).json({ sent: true });
+    res.status(200).json({ sent: true, id: linkId });
   } catch (error) {
     console.error(error);
     res.status(502).json({ error: "Couldn't send your link. Please email it to matias@netrixapp.com instead." });
+  }
+}
+
+
+// A goalie fixes the opponent/date of a link they sent. Only their own row;
+// the company inbox gets an email so the game is created with the right date.
+async function updateLink(req, res, { accessToken, updateId, opponent, date }) {
+  try {
+    const user = await verifyUser(accessToken);
+    if (!user) {
+      res.status(401).json({ error: "Invalid or expired session. Refresh the page and sign in again." });
+      return;
+    }
+    const id = Number(updateId);
+    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) ? String(date) : null;
+    const opp = oneLine(opponent, 120);
+    if (!Number.isInteger(id) || !dateOk || !opp) {
+      res.status(400).json({ error: "Enter the opponent and the game date." });
+      return;
+    }
+    const patch = await fetch(`${SUPABASE_URL}/rest/v1/film_links?id=eq.${id}&user_id=eq.${encodeURIComponent(user.id)}`, {
+      method: "PATCH",
+      headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
+      body: JSON.stringify({ opponent: opp, game_date: dateOk, game_text: `New game vs ${opp} on ${dateOk}`, updated_at: new Date().toISOString() }),
+    });
+    const rows = patch.ok ? await patch.json() : [];
+    if (!rows.length) {
+      res.status(404).json({ error: "Couldn't find that link." });
+      return;
+    }
+    const row = rows[0];
+    try {
+      const email = await import("./email.js");
+      if (email.emailConfigured()) {
+        let profile = null;
+        try { profile = await getProfile(user.id); } catch (e) { /* name is optional */ }
+        const name = oneLine((profile && profile.full_name) || user.email || "A goalie", 80);
+        const text = `${name} changed the game details on a film link they sent.\n\nNew details: ${row.game_text}\nLink: ${row.url}\nAccount email: ${user.email || "unknown"}\n\nUse these details when you add the game.`;
+        const html = `<p><strong>${email.escapeHtml(name)}</strong> changed the game details on a film link they sent.</p><p>New details: <strong>${email.escapeHtml(row.game_text)}</strong><br>Link: <a href="${email.escapeHtml(row.url)}">${email.escapeHtml(row.url)}</a><br>Account email: ${email.escapeHtml(user.email || "unknown")}</p><p>Use these details when you add the game.</p>`;
+        await email.sendInternal(await email.makeTransport(), {
+          from: email.fromAddress(),
+          replyTo: user.email || email.contactAddress(),
+          subject: `Updated film link details from ${name}`,
+          text, html,
+        });
+      }
+    } catch (e) {
+      console.error("film link update email failed", e);
+    }
+    res.status(200).json({ updated: true });
+  } catch (error) {
+    console.error(error);
+    res.status(502).json({ error: "Couldn't save the change. Please try again." });
   }
 }
