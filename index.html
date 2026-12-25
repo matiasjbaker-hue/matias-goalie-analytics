@@ -4316,6 +4316,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
         <div class="field rv-gd-game-field"><label for="rv-gd-game">Game</label><select id="rv-gd-game" onchange="onReviewGameLinkChange()"></select></div>
         <div class="field"><label for="rv-gd-date">Date</label><input type="date" id="rv-gd-date"></div>
         <div class="field"><label for="rv-gd-opponent">Opponent</label><input type="text" id="rv-gd-opponent" autocomplete="off"></div>
+        <div class="field"><label for="rv-gd-team">Team for this game</label><input type="text" id="rv-gd-team" autocomplete="off" placeholder="Blank = their team from About"></div>
         <div class="field"><label for="rv-gd-season">Season</label><input type="text" id="rv-gd-season" placeholder="2026-27 Season" autocomplete="off"></div>
         <div class="field"><label for="rv-gd-homeaway">Home / Away</label><select id="rv-gd-homeaway"><option value="">—</option><option>Home</option><option>Away</option></select></div>
         <div class="field"><label for="rv-gd-result">Result</label><select id="rv-gd-result"><option value="">—</option><option value="W">Win</option><option value="L">Loss</option><option value="OTL">OT loss</option><option value="SOW">Shootout win</option><option value="SOL">Shootout loss</option><option value="ND">No decision</option><option value="T">Tie</option></select></div>
@@ -35028,6 +35029,12 @@ function fillReviewGameDetails(){
   const val = (a, b) => (a !== null && a !== undefined && a !== "") ? a : (b ?? "");
   document.getElementById("rv-gd-date").value = val(g && g.date, rg.date);
   document.getElementById("rv-gd-opponent").value = val(g && g.opponent, rg.opponent);
+  {
+    const ownerProf = (adminProfiles || []).find(x => String(x.id) === String(v.user_id));
+    const teamInput = document.getElementById("rv-gd-team");
+    teamInput.value = val(g && g.team, rg.team);
+    teamInput.placeholder = ownerProf && ownerProf.team ? `Blank = ${ownerProf.team} (from About)` : "Blank = their team from About";
+  }
   document.getElementById("rv-gd-season").value = val(g && g.season, reviewDefaultSeason(v));
   document.getElementById("rv-gd-homeaway").value = val(g && g.home_away, rg.home_away);
   document.getElementById("rv-gd-result").value = val(g && g.result, rg.result);
@@ -35053,6 +35060,8 @@ function readReviewGameDetails(){
   return {
     date: textOrNull(document.getElementById("rv-gd-date").value),
     opponent: textOrNull(document.getElementById("rv-gd-opponent").value) || "Unknown",
+    // Blank = the goalie's team from About; a team typed here is kept for this game.
+    team: textOrNull(document.getElementById("rv-gd-team").value),
     season: textOrNull(document.getElementById("rv-gd-season").value) || (isAllSeasons(CURRENT_SEASON) ? computeCurrentSeason(allGames.filter(g => g.user_id === activeGoalieId), true) : CURRENT_SEASON),
     home_away: textOrNull(document.getElementById("rv-gd-homeaway").value),
     result: textOrNull(document.getElementById("rv-gd-result").value),
@@ -35080,6 +35089,7 @@ function onReviewGameLinkChange(){
   if(!g){ return; }
   document.getElementById("rv-gd-date").value = g.date || "";
   document.getElementById("rv-gd-opponent").value = g.opponent || "";
+  document.getElementById("rv-gd-team").value = g.team || "";
   document.getElementById("rv-gd-season").value = g.season || reviewDefaultSeason(v);
   document.getElementById("rv-gd-homeaway").value = g.home_away || "";
   document.getElementById("rv-gd-result").value = g.result || "";
@@ -35110,7 +35120,7 @@ async function saveReviewSubmission(){
   const details = readReviewGameDetails();
   const requested = {
     ...(v.requested_game || {}),
-    date: details.date, opponent: details.opponent, home_away: details.home_away, season: details.season,
+    date: details.date, opponent: details.opponent, team: details.team, home_away: details.home_away, season: details.season,
     result: details.result, team_goals: details.team_goals, opponent_goals: details["opponent goals"], minutes: details.minutes_played,
     shootout_shots: details.shootout_shots, shootout_saves: details.shootout_saves
   };
