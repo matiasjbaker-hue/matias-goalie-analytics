@@ -12666,10 +12666,19 @@ function renderStrengthBreakdown(){
 
     if(!byCategory[cat].length){ return; }
 
-    rows.push(row(STRENGTH_CATEGORY_LABELS[cat], strengthRowStats(byCategory[cat]), true, false));
+    // Category rows are headings only; the numbers live on the exact-skater rows.
+    rows.push(`
+    <tr style="font-weight:700">
+      <td>${STRENGTH_CATEGORY_LABELS[cat]}</td>
+      <td></td><td></td><td></td><td></td><td></td>
+    </tr>`);
 
-    STRENGTH_ORDER
-      .filter(st => strengthCategory(st) === cat && byStrength[st])
+    Object.keys(byStrength)
+      .filter(st => strengthCategory(st) === cat)
+      .sort((a, b) => {
+        const ia = STRENGTH_ORDER.indexOf(a), ib = STRENGTH_ORDER.indexOf(b);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+      })
       .forEach(st => {
         rows.push(row(st, strengthRowStats(byStrength[st]), false, true));
       });
