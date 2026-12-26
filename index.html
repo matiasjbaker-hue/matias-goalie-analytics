@@ -2305,6 +2305,24 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
     <p class="chart-caption">Every pinned shot this season, as seen from your net. Red = goal against.</p>
 
+    <div class="shotmap-filters">
+      <select id="smf-type" aria-label="Shot type" onchange="renderShotMapDisplay()">
+        <option value="">All shot types</option>
+        <option value="wrist">Wrist</option><option value="slap">Slap</option><option value="snap">Snap</option>
+        <option value="flick">Flick</option><option value="backhand">Backhand</option><option value="deke">Deke</option>
+        <option value="wraparound">Wraparound</option>
+      </select>
+      <select id="smf-sit" aria-label="Situation" onchange="renderShotMapDisplay()">
+        <option value="">All situations</option>
+        <option value="rush">Rush</option><option value="rebound">Rebound</option><option value="screened">Screened</option>
+        <option value="breakaway">Breakaway</option><option value="onetimer">One-timer</option><option value="royal">Royal road</option>
+        <option value="double">Double royal road</option><option value="lowhigh">Low-to-high</option><option value="deflection">Deflection</option>
+        <option value="extended">Extended possession</option><option value="quick">Quick release</option>
+        <option value="turnover">Off a turnover</option><option value="draw">Off a draw</option>
+      </select>
+      <button type="button" class="shotmap-reset" id="smf-reset" onclick="resetShotMapFilters()" style="display:none">Reset</button>
+    </div>
+
     <div id="situ-shotmap" class="shotmap-wrap"></div>
 
     <div class="shotmap-legend">
@@ -26681,13 +26699,49 @@ function renderLiveTagMapDots(){
 
 /* ---------- Goalie-facing: every pinned shot ---------- */
 
+const SHOTMAP_SITUATIONS = {
+  rush: isRushShot,
+  rebound: s => shotIsRebound(s),
+  screened: isScreened,
+  breakaway: isBreakaway,
+  onetimer: isOneTimer,
+  royal: s => shotBoolean(s.cross_ice) || shotBoolean(s.double_royal_road) || shotBoolean(s.triple_royal_road),
+  double: s => shotBoolean(s.double_royal_road),
+  lowhigh: s => shotBoolean(s.pass_low_to_high),
+  deflection: s => shotBoolean(s.deflection),
+  extended: isExtendedPossession,
+  quick: isQuickRelease,
+  turnover: s => shotBoolean(s.turnover_shot),
+  draw: s => shotBoolean(s.draw_shot)
+};
+
+function resetShotMapFilters(){
+  const a = document.getElementById("smf-type"), b = document.getElementById("smf-sit");
+  if(a){ a.value = ""; }
+  if(b){ b.value = ""; }
+  renderShotMapDisplay();
+}
+
 function renderShotMapDisplay(){
 
   const host = document.getElementById("situ-shotmap");
 
   if(!host){ return; }
 
-  const list = seasonShots;
+  const typeVal = (document.getElementById("smf-type") || {}).value || "";
+  const sitVal = (document.getElementById("smf-sit") || {}).value || "";
+  const resetBtn = document.getElementById("smf-reset");
+  if(resetBtn){ resetBtn.style.display = (typeVal || sitVal) ? "" : "none"; }
+
+  const filtered = !!(typeVal || sitVal);
+  const list = seasonShots.filter(s => {
+    if(typeVal){
+      const t = shotType(s);
+      if(t !== typeVal && t !== typeVal + " shot"){ return false; }
+    }
+    if(sitVal && !SHOTMAP_SITUATIONS[sitVal](s)){ return false; }
+    return true;
+  });
   const pinnedCount = list.filter(shotMapHasPin).length;
 
   host.innerHTML =
@@ -26698,8 +26752,13 @@ function renderShotMapDisplay(){
 
   if(note){
 
+    const fGoals = list.filter(isGoal).length;
     note.textContent =
-      pinnedCount === 0
+      filtered
+        ? (list.length
+            ? `${list.length} shot${list.length === 1 ? "" : "s"} match, ${fGoals} goal${fGoals === 1 ? "" : "s"} against, SV% ${((list.length - fGoals) / list.length * 100).toFixed(1)}. ${pinnedCount} ${pinnedCount === 1 ? "has" : "have"} a pinned location and ${pinnedCount === 1 ? "is" : "are"} plotted.`
+            : "No shots match those filters.")
+      : pinnedCount === 0
         ? "No pinned shots yet — shots tagged on the rink map will appear here. Older shots were tagged by zone only, so they can't be plotted."
         : `${pinnedCount} of ${list.length} shots have a pinned location` +
           (pinnedCount < list.length

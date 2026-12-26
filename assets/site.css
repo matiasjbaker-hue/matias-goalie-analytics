@@ -7370,3 +7370,10 @@ header .theme-toggle:hover,
 .scout-btn:active{ transform:translateY(1px); }
 .scout-btn:disabled{ opacity:.6; cursor:default; }
 @media (max-width:700px){ .scout-controls{ width:100%; } .scout-controls select, .scout-controls input, .scout-btn{ flex:1 1 100%; width:100%; } }
+
+/* Shot map filters */
+.shotmap-filters{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 12px; }
+.shotmap-filters select{ height:38px; width:auto; min-width:0; margin:0; }
+.shotmap-reset{ height:38px; padding:0 14px; background:transparent; border:1px solid var(--seam-strong); color:var(--ink-2); border-radius:8px; font:inherit; font-size:.85rem; cursor:pointer; }
+.shotmap-reset:hover{ background:var(--channel); }
+@media (max-width:700px){ .shotmap-filters select{ flex:1 1 100%; } }
