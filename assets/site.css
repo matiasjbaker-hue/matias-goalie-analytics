@@ -7390,3 +7390,11 @@ header .theme-toggle:hover,
 .shotmap-reset{ height:38px; padding:0 14px; background:transparent; border:1px solid var(--seam-strong); color:var(--ink-2); border-radius:8px; font:inherit; font-size:.85rem; cursor:pointer; }
 .shotmap-reset:hover{ background:var(--channel); }
 @media (max-width:700px){ .shotmap-filters select{ flex:1 1 100%; } }
+
+/* Trend vs Season Baseline: colored Change / Read cells keep the table's normal text size */
+td.bl-up, td.bl-down{ font-weight:700; }
+td.bl-up{ color:var(--save); }
+td.bl-down{ color:var(--goal); }
+.inc-trend span.bl-up, .inc-trend span.bl-down{ font-weight:700; }
+.inc-trend span.bl-up{ color:var(--save); }
+.inc-trend span.bl-down{ color:var(--goal); }

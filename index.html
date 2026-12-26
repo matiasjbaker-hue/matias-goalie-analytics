@@ -14289,7 +14289,7 @@ function renderInlineTrends(){
       const t = inlineTrendFor(def, season, w, sorted);
       const span = document.createElement("span");
       span.textContent = t.text;
-      if(t.cls){ span.className = "signal-values " + t.cls; }
+      if(t.cls){ span.className = t.cls === "up" ? "bl-up" : "bl-down"; }
       holder.appendChild(span);
     });
 
@@ -14426,7 +14426,7 @@ async function renderPeerComparison(){
     else if(dir === "down"){ read = `Below peers: ${mag}${unit} ${def.lowerIsBetter ? "higher" : "lower"}`; worse.push(label); }
     else{ read = "In line with peers"; }
 
-    const cls = dir === "up" ? "signal-values up" : dir === "down" ? "signal-values down" : "";
+    const cls = dir === "up" ? "bl-up" : dir === "down" ? "bl-down" : "";
     const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "–";
 
     html += `<tr>
@@ -14525,7 +14525,7 @@ function renderBaselineTrend(){
 
     if(recent.n < def.minN * 2 && dir !== "flat"){ read += " (small sample)"; }
 
-    const cls = dir === "up" ? "signal-values up" : dir === "down" ? "signal-values down" : "";
+    const cls = dir === "up" ? "bl-up" : dir === "down" ? "bl-down" : "";
     const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "–";
 
     html += `<tr>
