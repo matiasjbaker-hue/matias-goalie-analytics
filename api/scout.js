@@ -39,7 +39,7 @@ function slugify(name) {
 // A game counts as verified when NETRIX reviewed it from uploaded film
 // (an approved, uploaded game_videos row). Typed-in games don't count.
 async function verifiedGames(userId) {
-  const games = await svc(`Games?select=id,season,date,opponent,result,shots_against,goals_against,minutes_played,shutout&user_id=eq.${userId}&order=date.desc.nullslast&limit=1000`);
+  const games = await svc(`Games?select=id,season,date,opponent,result,shots_against,goals_against,minutes_played,game_length,shutout&user_id=eq.${userId}&order=date.desc.nullslast&limit=1000`);
   if (!games.length) return [];
   const ids = games.map(g => g.id).filter(Number.isFinite);
   const vids = await svc(`game_videos?select=game_id&game_id=in.(${ids.join(",")})&status=eq.uploaded&review_status=eq.approved&limit=5000`);
@@ -53,7 +53,12 @@ export function computeStats(games, shots) {
   const gp = games.length;
   const sa = games.reduce((a, g) => a + n(g.shots_against), 0);
   const ga = games.reduce((a, g) => a + n(g.goals_against), 0);
-  const mins = games.reduce((a, g) => a + (g.minutes_played != null ? n(g.minutes_played) : 60), 0);
+  // Same rule as the app: minutes are scaled to a 60-minute game so short-game leagues aren't penalised.
+  const mins = games.reduce((a, g) => {
+    const m = g.minutes_played != null && n(g.minutes_played) > 0 ? n(g.minutes_played) : 60;
+    const len = n(g.game_length) > 0 ? n(g.game_length) : 60;
+    return a + (m * 60) / len;
+  }, 0);
   const w = games.filter(g => g.result === "W").length;
   const l = games.filter(g => g.result === "L").length;
   const t = games.filter(g => g.result === "T" || g.result === "OT" || g.result === "OTL" || g.result === "SOL").length;
