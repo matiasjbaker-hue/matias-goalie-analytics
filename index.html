@@ -1703,6 +1703,20 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
     <p>Your season at a glance: strengths, weaknesses and areas for improvement.</p>
   </div>
 
+  <div class="card section-space" id="scoutCard" style="display:none">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+      <div style="min-width:220px;flex:1">
+        <h3 style="margin:0 0 4px">Scout PDF</h3>
+        <p class="small-note" id="scoutNote" style="margin:0"></p>
+      </div>
+      <div id="scoutControls" style="display:none;gap:10px;flex-wrap:wrap;align-items:center">
+        <select id="scout-season" aria-label="Season"></select>
+        <input type="email" id="scout-email" placeholder="Contact email (optional)" style="min-width:210px">
+        <button type="button" class="btn-primary" onclick="downloadScoutPdf(this)">Download PDF</button>
+      </div>
+    </div>
+  </div>
+
 
   <div class="grid grid-4">
 
@@ -4771,27 +4785,6 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
     <p>About the player and analytics platform.</p>
   </div>
 
-  <div class="card section-space" id="scoutCard" style="display:none">
-    <h3>Scout profile</h3>
-    <p class="small-note" id="scoutIntro" style="margin:6px 0 12px">A link you can send to scouts and coaches with your verified numbers and shot map.</p>
-    <div id="scoutLocked" style="display:none"></div>
-    <div id="scoutForm" style="display:none">
-      <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" id="scout-enabled"> <span><strong>Turn on my public profile</strong><br><span class="small-note">Anyone with the link can see it. It stays out of search engines.</span></span></label>
-      <div id="scoutLinkRow" style="display:none;margin:0 0 14px">
-        <input type="text" id="scout-link" readonly onclick="this.select()" style="width:100%;margin-bottom:8px">
-        <button type="button" class="btn-secondary" onclick="copyScoutLink()">Copy link</button>
-        <a class="btn-secondary" id="scout-open" href="#" target="_blank" rel="noopener" style="margin-left:6px;text-decoration:none">View</a>
-      </div>
-      <p class="small-note" style="margin:0 0 6px"><strong>Show on my profile</strong></p>
-      <label style="display:block;margin-bottom:4px"><input type="checkbox" id="scout-show-birth"> Birth year</label>
-      <label style="display:block;margin-bottom:4px"><input type="checkbox" id="scout-show-physical" checked> Height, weight and catching hand</label>
-      <label style="display:block;margin-bottom:12px"><input type="checkbox" id="scout-show-games" checked> Game log</label>
-      <div class="field"><label for="scout-bio">About me (optional, 400 characters)</label><textarea id="scout-bio" maxlength="400" rows="3"></textarea></div>
-      <div class="field"><label for="scout-email">Contact email for scouts (optional)</label><input type="email" id="scout-email" placeholder="you@example.com"></div>
-      <button type="button" class="btn-primary" onclick="saveScoutProfile(this)">Save</button>
-    </div>
-  </div>
-
   <div class="card section-space self-delete-card" id="selfDeleteCard" style="display:none">
     <h3>Your account &amp; data</h3>
     <p class="small-note" style="margin:6px 0 12px">Read our <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. To see or correct your data, email <a href="mailto:matias@netrixapp.com">matias@netrixapp.com</a>. Deleting your account permanently removes your profile, games, stats and notes, and cancels any subscription.</p>
@@ -7037,7 +7030,6 @@ function showTab(id,button){
     renderAboutCard();
     const sd = document.getElementById("selfDeleteCard");
     if(sd){ sd.style.display = currentRole === "admin" ? "none" : ""; }
-    loadScoutCard();
   }
 
   // Coach/admin opening an analytics tab with no goalie picked yet.
@@ -7244,6 +7236,8 @@ function filterSeasonData(){
 ============================================================ */
 
 function renderOverview(){
+
+  loadScoutCard();
 
   const totalShots =
     seasonGames.reduce(
@@ -25455,7 +25449,9 @@ function renderAboutCard(){
 
 
 
-// ---------- Scout profile ----------
+// ---------- Scout PDF ----------
+let scoutLoadedAt = 0;
+
 async function scoutApi(body){
   const res = await fetch("/api/scout", {
     method:"POST",
@@ -25467,44 +25463,38 @@ async function scoutApi(body){
   return data;
 }
 
-function fillScoutCard(data){
-  const st = data.settings || {};
-  const locked = document.getElementById("scoutLocked");
-  const form = document.getElementById("scoutForm");
-  if(!data.eligible){
-    form.style.display = "none";
-    locked.style.display = "block";
-    locked.innerHTML = data.games < data.minGames
-      ? "<p><strong>Unlocks at " + data.minGames + " reviewed games.</strong> You have " + data.games + ". Upload " + (data.minGames - data.games) + " more game" + (data.minGames - data.games === 1 ? "" : "s") + " and your profile is ready to share.</p>"
-      : "<p><strong>An active membership is required</strong> to share a scout profile.</p>";
-    return;
-  }
-  locked.style.display = "none";
-  form.style.display = "block";
-  document.getElementById("scout-enabled").checked = !!st.enabled;
-  document.getElementById("scout-show-birth").checked = !!st.show_birth_year;
-  document.getElementById("scout-show-physical").checked = st.show_physical !== false;
-  document.getElementById("scout-show-games").checked = st.show_games !== false;
-  document.getElementById("scout-bio").value = st.bio || "";
-  document.getElementById("scout-email").value = st.contact_email || "";
-  const row = document.getElementById("scoutLinkRow");
-  if(st.slug && st.enabled){
-    const url = location.origin + "/p/" + st.slug;
-    document.getElementById("scout-link").value = url;
-    document.getElementById("scout-open").href = url;
-    row.style.display = "block";
-  } else {
-    row.style.display = "none";
-  }
-}
-
 async function loadScoutCard(){
   const card = document.getElementById("scoutCard");
-  if(!card || !currentSession || currentRole !== "goalie"){ if(card){ card.style.display = "none"; } return; }
+  if(!card){ return; }
+  if(!currentSession || currentRole !== "goalie"){ card.style.display = "none"; return; }
+  if(Date.now() - scoutLoadedAt < 60000){ return; }
   try{
     const data = await scoutApi({ action:"get" });
+    scoutLoadedAt = Date.now();
     card.style.display = "";
-    fillScoutCard(data);
+    const note = document.getElementById("scoutNote");
+    const controls = document.getElementById("scoutControls");
+    if(!data.eligible){
+      controls.style.display = "none";
+      const left = data.minGames - data.games;
+      note.textContent = data.games < data.minGames
+        ? "Unlocks at " + data.minGames + " reviewed games. You have " + data.games + ". Upload " + left + " more and you can download it."
+        : "An active membership is required to download your scout PDF.";
+      return;
+    }
+    note.textContent = "A one-page PDF of your verified numbers and shot map. Attach it to any email to a scout or coach.";
+    const sel = document.getElementById("scout-season");
+    sel.innerHTML = "";
+    const all = document.createElement("option");
+    all.value = ""; all.textContent = "All reviewed games";
+    sel.appendChild(all);
+    (data.seasons || []).forEach(s => {
+      const o = document.createElement("option");
+      o.value = s.key; o.textContent = s.label;
+      sel.appendChild(o);
+    });
+    try{ document.getElementById("scout-email").value = localStorage.getItem("netrix-scout-email") || ""; }catch(e){}
+    controls.style.display = "flex";
   }
   catch(error){
     console.error(error);
@@ -25512,36 +25502,151 @@ async function loadScoutCard(){
   }
 }
 
-async function saveScoutProfile(button){
-  button.disabled = true;
-  button.textContent = "Saving...";
-  try{
-    const data = await scoutApi({
-      action:"save",
-      enabled: document.getElementById("scout-enabled").checked,
-      show_birth_year: document.getElementById("scout-show-birth").checked,
-      show_physical: document.getElementById("scout-show-physical").checked,
-      show_games: document.getElementById("scout-show-games").checked,
-      bio: document.getElementById("scout-bio").value,
-      contact_email: document.getElementById("scout-email").value
+function scoutMapCanvas(shots){
+  const S = 12;
+  const canvas = document.createElement("canvas");
+  canvas.width = 85 * S; canvas.height = 77 * S;
+  const c = canvas.getContext("2d");
+  c.scale(S, S);
+  c.translate(42.5, 1.5);
+  const outline = new Path2D("M -42.5 -1 L 42.5 -1 L 42.5 47 A 28 28 0 0 1 14.5 75 L -14.5 75 A 28 28 0 0 1 -42.5 47 Z");
+  c.fillStyle = "#FCFDFC"; c.fill(outline);
+  c.save(); c.clip(outline);
+  c.fillStyle = "#1F5FBF"; c.fillRect(-42.5, -0.5, 85, 1);
+  c.strokeStyle = "#C8102E"; c.fillStyle = "#C8102E";
+  c.lineWidth = .5; c.beginPath(); c.moveTo(-42.5, 64); c.lineTo(42.5, 64); c.stroke();
+  [-22, 22].forEach(cx => {
+    c.lineWidth = .4; c.beginPath(); c.arc(cx, 44, 15, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(cx, 44, 1, 0, Math.PI * 2); c.fill();
+    const dir = cx < 0 ? -1 : 1;
+    c.lineWidth = .35;
+    [[7, 5], [37, 39]].forEach(p => {
+      [41, 47].forEach(y => { c.beginPath(); c.moveTo(dir * p[0], y); c.lineTo(dir * p[1], y); c.stroke(); });
     });
-    fillScoutCard(data);
-    showToast("Saved.");
+  });
+  c.fillStyle = "rgba(70,140,220,.32)"; c.lineWidth = .4;
+  const crease = new Path2D("M -6 64 A 6 6 0 0 1 6 64 Z"); c.fill(crease); c.stroke(crease);
+  c.fillStyle = "rgba(18,20,18,.05)"; c.fillRect(-3, 64, 6, 3.3); c.strokeRect(-3, 64, 6, 3.3);
+  c.restore();
+  c.strokeStyle = "#0A1633"; c.lineWidth = .8; c.stroke(outline);
+  shots.filter(p => !p[2]).forEach(p => {
+    c.beginPath(); c.arc(p[0], 64 - p[1], 1, 0, Math.PI * 2);
+    c.fillStyle = "rgba(30,63,168,.55)"; c.fill();
+    c.strokeStyle = "#FFFFFF"; c.lineWidth = .25; c.stroke();
+  });
+  shots.filter(p => p[2]).forEach(p => {
+    c.beginPath(); c.arc(p[0], 64 - p[1], 1.8, 0, Math.PI * 2);
+    c.fillStyle = "#FF6B7A"; c.fill();
+    c.setLineDash([1.2, .7]); c.strokeStyle = "#0A1633"; c.lineWidth = .6; c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(p[0], 64 - p[1], .7, 0, Math.PI * 2);
+    c.fillStyle = "#0A1633"; c.fill();
+  });
+  return canvas;
+}
+
+async function downloadScoutPdf(button){
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing...";
+  try{
+    const email = document.getElementById("scout-email").value.trim();
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ throw new Error("That email address doesn't look right."); }
+    try{ localStorage.setItem("netrix-scout-email", email); }catch(e){}
+    await loadJsPdf();
+    const d = await scoutApi({ action:"stats", season: document.getElementById("scout-season").value });
+    const st = d.stats, p = d.profile || {};
+    const pct = v => v == null ? "-" : v.toFixed(3).replace(/^0/, "");
+    const f2 = v => v == null ? "-" : v.toFixed(2);
+    const sgn = v => v == null ? "-" : (v >= 0 ? "+" : "") + v.toFixed(2);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:"pt", format:"a4" });
+    const navy = [10,22,51];
+
+    doc.setFillColor(...navy); doc.rect(0, 0, 595.28, 64, "F");
+    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(17);
+    doc.text("NETRIX", 40, 39);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    doc.text("VERIFIED GOALIE PROFILE", 555, 38, { align:"right" });
+
+    doc.setTextColor(...navy); doc.setFont("helvetica","bold"); doc.setFontSize(30);
+    doc.text(p.full_name || "Goalie", 40, 112);
+    const meta = [p.team, [p.level, p.league].filter(Boolean).join(" / "), p.birth_year ? "Born " + p.birth_year : "",
+      p.catches ? "Catches " + p.catches : "", p.height_in ? Math.floor(p.height_in/12) + "'" + (p.height_in % 12) + '"' : "",
+      p.weight_lbs ? p.weight_lbs + " lbs" : ""].filter(Boolean).join("   |   ");
+    doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(80,86,100);
+    doc.text(meta, 40, 132, { maxWidth: 515 });
+    doc.text((d.label || "") + "   |   " + st.gp + " games", 40, 148);
+
+    doc.setFillColor(232,248,242); doc.setDrawColor(61,214,160);
+    doc.roundedRect(40, 162, 515, 30, 6, 6, "FD");
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(20,120,90);
+    doc.text("VERIFIED", 52, 181);
+    doc.setFont("helvetica","normal"); doc.setTextColor(50,60,70);
+    doc.text("Only games NETRIX reviewed from uploaded film are included. Every shot was tagged from that film.", 104, 181);
+
+    const tiles = [
+      [pct(st.svPct), "SAVE %"], [f2(st.gaa), "GAA"], [sgn(st.gsax), "GSAx"],
+      [pct(st.xsv), "xSV%"], [st.hdSv == null ? "-" : pct(st.hdSv), "HIGH-DANGER SV%"], [st.w + "-" + st.l + "-" + st.t, "RECORD"],
+      [String(st.so), "SHUTOUTS"], [String(st.gp), "GAMES"], [String(st.sa), "SHOTS FACED"]
+    ];
+    tiles.forEach((t, i) => {
+      const x = 40 + (i % 3) * 176, y = 208 + Math.floor(i / 3) * 62;
+      doc.setFillColor(242,244,249); doc.roundedRect(x, y, 163, 52, 6, 6, "F");
+      doc.setFont("helvetica","bold"); doc.setFontSize(21); doc.setTextColor(...navy);
+      doc.text(t[0], x + 12, y + 28);
+      doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(100,106,120);
+      doc.text(t[1], x + 12, y + 42);
+    });
+
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(100,106,120);
+    doc.text("SHOT MAP", 40, 412);
+    const mapW = 250, mapH = mapW * 77 / 85;
+    doc.addImage(scoutMapCanvas(d.shots).toDataURL("image/png"), "PNG", 40, 420, mapW, mapH);
+    const ly = 420 + mapH + 16;
+    doc.setFillColor(58,85,184); doc.circle(46, ly - 3, 3.5, "F");
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(60,66,80);
+    doc.text("Save", 54, ly);
+    doc.setFillColor(255,107,122); doc.circle(96, ly - 3, 3.5, "F");
+    doc.text("Goal", 104, ly);
+    doc.setFontSize(8); doc.setTextColor(120,126,140);
+    doc.text(d.shots.length + " shots, each tagged from game film.", 40, ly + 16);
+
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(100,106,120);
+    doc.text("RECENT GAMES", 320, 412);
+    doc.setFontSize(7.5);
+    const cols = { date:320, opp:372, res:476, sa:508, ga:530, sv:555 };
+    doc.text("DATE", cols.date, 430); doc.text("OPPONENT", cols.opp, 430); doc.text("RES", cols.res, 430);
+    doc.text("SA", cols.sa, 430, { align:"right" }); doc.text("GA", cols.ga, 430, { align:"right" }); doc.text("SV%", cols.sv, 430, { align:"right" });
+    doc.setDrawColor(210,214,224); doc.setLineWidth(.6); doc.line(320, 436, 555, 436);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(40,46,60);
+    d.games.forEach((g, i) => {
+      const y = 451 + i * 17;
+      doc.text(g.date || "", cols.date, y);
+      doc.text(String(g.opp).slice(0, 22), cols.opp, y);
+      doc.text(g.res || "", cols.res, y);
+      doc.text(String(g.sa), cols.sa, y, { align:"right" });
+      doc.text(String(g.ga), cols.ga, y, { align:"right" });
+      doc.text(g.sa ? pct((g.sa - g.ga) / g.sa) : "-", cols.sv, y, { align:"right" });
+    });
+
+    if(email){
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(...navy);
+      doc.text("Contact: " + email, 40, 770);
+    }
+    doc.setDrawColor(210,214,224); doc.line(40, 782, 555, 782);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(120,126,140);
+    doc.text(doc.splitTextToSize("Verified by NETRIX (netrixapp.com). xSV% and GSAx use NETRIX's expected-goals model. High-danger = shots with at least a 15% chance of scoring.", 515), 40, 796);
+
+    doc.save(((p.full_name || "goalie").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "goalie") + "-scout-profile.pdf");
   }
   catch(error){
-    showToast(error.message, "error");
+    console.error(error);
+    showToast(error.message || "Could not make the PDF.", "error");
   }
   finally{
     button.disabled = false;
-    button.textContent = "Save";
+    button.textContent = original;
   }
-}
-
-function copyScoutLink(){
-  const input = document.getElementById("scout-link");
-  input.select();
-  try{ navigator.clipboard.writeText(input.value); }catch(e){ document.execCommand("copy"); }
-  showToast("Link copied.");
 }
 
 function toggleAboutEdit(show){

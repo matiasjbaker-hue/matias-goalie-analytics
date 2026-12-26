@@ -76,10 +76,6 @@
     {
       "source": "/login",
       "destination": "/login.html"
-    },
-    {
-      "source": "/p/:slug",
-      "destination": "/api/scout?slug=:slug"
     }
   ],
   "redirects": [
