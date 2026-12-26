@@ -14241,24 +14241,29 @@ const INLINE_TREND_MAP = [
 
 function inlineTrendFor(def, season, windowSize, sorted){
 
-  if(sorted.length <= windowSize){ return { text: `Last ${windowSize}: need more games`, cls: "" }; }
+  const out = { win: windowSize, value: "", word: "", dir: "", note: "" };
+
+  if(sorted.length <= windowSize){ out.note = "Need more games"; return out; }
 
   const recent = def.calc(baselineContext(sorted.slice(-windowSize)));
 
-  if(recent.value === null || recent.n < def.minN){ return { text: `Last ${windowSize}: too few ${def.noun} yet`, cls: "" }; }
+  if(recent.value === null || recent.n < def.minN){ out.note = `Too few ${def.noun}`; return out; }
 
   const delta = recent.value - season.value;
   const dir = classifySignal(delta, def.thr, !!def.lowerIsBetter);
-  const shown = def.fmt(recent.value);
+  out.value = def.fmt(recent.value);
 
   if(def.neutral){
-    const word = dir === "up" ? "higher than season" : dir === "down" ? "lower than season" : "in line with season";
-    return { text: `Last ${windowSize}: ${shown} · ${word}`, cls: "" };
+    out.word = dir === "up" ? "Higher" : dir === "down" ? "Lower" : "In line";
+    out.arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "–";
+    return out;
   }
 
-  const word = dir === "up" ? "▲ Improving" : dir === "down" ? "▼ Declining" : "– Steady";
+  out.dir = dir === "up" ? "up" : dir === "down" ? "down" : "";
+  out.word = dir === "up" ? "Improving" : dir === "down" ? "Declining" : "Steady";
+  out.arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "–";
 
-  return { text: `Last ${windowSize}: ${shown} · ${word}`, cls: dir === "up" ? "up" : dir === "down" ? "down" : "" };
+  return out;
 
 }
 
@@ -14282,22 +14287,40 @@ function renderInlineTrends(){
     if(season.value === null){ return; }
 
     const holder = document.createElement("div");
-    holder.className = "inc-trend small-note";
-    holder.style.cssText = "display:flex;gap:14px;flex-wrap:wrap;margin:-2px 0 8px";
+    holder.className = "inc-trend";
 
     [3, 5].forEach(w => {
       const t = inlineTrendFor(def, season, w, sorted);
-      const span = document.createElement("span");
-      span.textContent = t.text;
-      if(t.cls){ span.className = t.cls === "up" ? "bl-up" : "bl-down"; }
-      holder.appendChild(span);
+      const chip = document.createElement("div");
+      chip.className = "inc-chip" + (t.dir ? " " + t.dir : "") + (t.value ? "" : " empty");
+      const win = document.createElement("span");
+      win.className = "inc-win";
+      win.textContent = "Last " + w;
+      chip.appendChild(win);
+      if(t.value){
+        const val = document.createElement("span");
+        val.className = "inc-val";
+        val.textContent = t.value;
+        const word = document.createElement("span");
+        word.className = "inc-word";
+        word.textContent = `${t.arrow} ${t.word}`;
+        chip.appendChild(val);
+        chip.appendChild(word);
+      }
+      else{
+        const note = document.createElement("span");
+        note.className = "inc-note";
+        note.textContent = t.note;
+        chip.appendChild(note);
+      }
+      holder.appendChild(chip);
     });
 
     const row = valueEl.closest(".stat-row");
     const card = valueEl.closest(".metric-card");
 
     if(row){ row.insertAdjacentElement("afterend", holder); }
-    else if(card){ holder.style.justifyContent = "center"; holder.style.margin = "6px 0 0"; card.appendChild(holder); }
+    else if(card){ holder.style.margin = "10px 0 0"; card.appendChild(holder); }
 
   });
 
