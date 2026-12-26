@@ -25598,18 +25598,19 @@ async function downloadScoutPdf(button){
 
     doc.setFillColor(...CREAM); doc.rect(0, 0, 595.28, 841.89, "F");
 
-    // Header band
-    doc.setFillColor(...NAVY); doc.rect(0, 0, 595.28, 88, "F");
-    doc.setFillColor(...BLUE); doc.rect(0, 88, 595.28, 4, "F");
-    doc.addImage(logo, "PNG", 40, 22, 44, 44);
-    doc.setTextColor(255,255,255); doc.setFont("Sora","bold"); doc.setFontSize(20);
-    doc.setCharSpace(1.5); doc.text("NETRIX", 96, 42); doc.setCharSpace(0);
-    doc.setFont("Sora","normal"); doc.setFontSize(9); doc.setTextColor(...SKY);
-    doc.text("Goalie analytics from game film", 96, 58);
-    doc.setFont("Sora","bold"); doc.setFontSize(9); doc.setTextColor(255,255,255);
-    doc.text("VERIFIED GOALIE PROFILE", 555, 40, { align:"right" });
-    doc.setFont("Sora","normal"); doc.setFontSize(10); doc.setTextColor(...SKY);
-    doc.textWithLink("netrixapp.com", 555 - doc.getTextWidth("netrixapp.com"), 58, { url: SITE });
+    // Header: light, sits on the page like the site's nav
+    doc.addImage(logo, "PNG", 40, 32, 44, 44);
+    doc.setTextColor(...NAVY); doc.setFont("Sora","bold"); doc.setFontSize(19);
+    doc.setCharSpace(1.5); doc.text("NETRIX", 96, 52); doc.setCharSpace(0);
+    doc.setFont("Sora","normal"); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
+    doc.text("Goalie analytics from game film", 96, 67);
+    doc.setFont("Sora","bold"); doc.setFontSize(7.5); doc.setCharSpace(.8);
+    const vt = "VERIFIED GOALIE PROFILE", vw = doc.getTextWidth(vt) + 28;
+    doc.setFillColor(...NAVY); doc.roundedRect(555 - vw, 33, vw, 22, 11, 11, "F");
+    doc.setTextColor(255,255,255); doc.text(vt, 555 - vw + 14, 47); doc.setCharSpace(0);
+    doc.setFont("Sora","normal"); doc.setFontSize(9.5); doc.setTextColor(...BLUE);
+    doc.textWithLink("netrixapp.com", 555 - doc.getTextWidth("netrixapp.com"), 72, { url: SITE });
+    doc.setDrawColor(215,210,200); doc.setLineWidth(.8); doc.line(40, 94, 555, 94);
 
     // Name block
     doc.setTextColor(...NAVY); doc.setFont("Sora","bold"); doc.setFontSize(32);
@@ -25727,7 +25728,7 @@ async function downloadScoutPdf(button){
     doc.setFontSize(6.8); doc.setTextColor(170,184,214);
     doc.text(doc.splitTextToSize("Only games NETRIX reviewed from uploaded film are included. Every shot is tagged from that film. Expected goals (xG) come from NETRIX's shot-quality model. High-danger = shots with 15%+ chance of scoring.", 270), 285, 800);
 
-    doc.link(0, 0, 595, 92, { url: SITE });
+    doc.link(40, 32, 160, 46, { url: SITE });
     doc.save(((p.full_name || "goalie").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "goalie") + "-scout-profile.pdf");
   }
   catch(error){
