@@ -25544,6 +25544,20 @@ function scoutMapCanvas(shots){
   return canvas;
 }
 
+function scoutLogoPng(){
+  const c = document.createElement("canvas");
+  c.width = 336; c.height = 336;
+  const x = c.getContext("2d");
+  x.scale(2, 2);
+  x.beginPath();
+  if(x.roundRect){ x.roundRect(0, 0, 168, 168, 40); } else { x.rect(0, 0, 168, 168); }
+  x.fillStyle = "#1E3FA8"; x.fill();
+  x.translate(31, 59); x.scale(1.963, 1.963);
+  x.fillStyle = "#FFFFFF";
+  x.fill(new Path2D("M34.83 3.56445L37.8593 0H52.4569L38.8036 16.0625L37.454 14.5078H31.9667L36.0507 19.3008L31.0829 25.1465H21.4745L18.5771 22.6846L27.5507 12.1279L25.5419 9.76758L12.4706 25.1465H2.94327L-9.15527e-05 22.6445L19.248 0H31.7958L34.83 3.56445ZM36.829 15.8779L37.9052 17.1182H37.9042L39.1357 18.5371H53.996V25.1465H42.8329L34.9345 15.8779H36.829Z"));
+  return c.toDataURL("image/png");
+}
+
 async function downloadScoutPdf(button){
   const original = button.textContent;
   button.disabled = true;
@@ -25556,87 +25570,149 @@ async function downloadScoutPdf(button){
     const d = await scoutApi({ action:"stats", season: document.getElementById("scout-season").value });
     const st = d.stats, p = d.profile || {};
     const pct = v => v == null ? "-" : v.toFixed(3).replace(/^0/, "");
-    const f2 = v => v == null ? "-" : v.toFixed(2);
-    const sgn = v => v == null ? "-" : (v >= 0 ? "+" : "") + v.toFixed(2);
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit:"pt", format:"a4" });
-    const navy = [10,22,51];
+    const NAVY = [10,22,51], BLUE = [30,63,168], SKY = [111,168,255], CREAM = [246,243,238], INK2 = [52,64,94], MUTED = [91,100,120], GREEN = [18,133,92];
+    const SITE = "https://netrixapp.com";
+    const card = (x, y, w, h, fill) => {
+      doc.setFillColor(...(fill || [255,255,255])); doc.setDrawColor(224,220,212); doc.setLineWidth(.7);
+      doc.roundedRect(x, y, w, h, 8, 8, "FD");
+    };
+    const label = (t, x, y, col) => { doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...(col || MUTED)); doc.setCharSpace(1); doc.text(t, x, y); doc.setCharSpace(0); };
+    const logo = scoutLogoPng();
 
-    doc.setFillColor(...navy); doc.rect(0, 0, 595.28, 64, "F");
-    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(17);
-    doc.text("NETRIX", 40, 39);
-    doc.setFont("helvetica","normal"); doc.setFontSize(9);
-    doc.text("VERIFIED GOALIE PROFILE", 555, 38, { align:"right" });
+    doc.setFillColor(...CREAM); doc.rect(0, 0, 595.28, 841.89, "F");
 
-    doc.setTextColor(...navy); doc.setFont("helvetica","bold"); doc.setFontSize(30);
-    doc.text(p.full_name || "Goalie", 40, 112);
+    // Header band
+    doc.setFillColor(...NAVY); doc.rect(0, 0, 595.28, 88, "F");
+    doc.setFillColor(...BLUE); doc.rect(0, 88, 595.28, 4, "F");
+    doc.addImage(logo, "PNG", 40, 22, 44, 44);
+    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(20);
+    doc.setCharSpace(1.5); doc.text("NETRIX", 96, 42); doc.setCharSpace(0);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...SKY);
+    doc.text("Goalie analytics from game film", 96, 58);
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(255,255,255);
+    doc.text("VERIFIED GOALIE PROFILE", 555, 40, { align:"right" });
+    doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(...SKY);
+    doc.textWithLink("netrixapp.com", 555 - doc.getTextWidth("netrixapp.com"), 58, { url: SITE });
+
+    // Name block
+    doc.setTextColor(...NAVY); doc.setFont("helvetica","bold"); doc.setFontSize(32);
+    doc.text(p.full_name || "Goalie", 40, 138);
     const meta = [p.team, [p.level, p.league].filter(Boolean).join(" / "), p.birth_year ? "Born " + p.birth_year : "",
       p.catches ? "Catches " + p.catches : "", p.height_in ? Math.floor(p.height_in/12) + "'" + (p.height_in % 12) + '"' : "",
       p.weight_lbs ? p.weight_lbs + " lbs" : ""].filter(Boolean).join("   |   ");
-    doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(80,86,100);
-    doc.text(meta, 40, 132, { maxWidth: 515 });
-    doc.text((d.label || "") + "   |   " + st.gp + " games", 40, 148);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(...INK2);
+    doc.text(meta, 40, 158, { maxWidth: 515 });
 
-    doc.setFillColor(232,248,242); doc.setDrawColor(61,214,160);
-    doc.roundedRect(40, 162, 515, 30, 6, 6, "FD");
-    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(20,120,90);
-    doc.text("VERIFIED", 52, 181);
-    doc.setFont("helvetica","normal"); doc.setTextColor(50,60,70);
-    doc.text("Only games NETRIX reviewed from uploaded film are included. Every shot was tagged from that film.", 104, 181);
+    // pills
+    const pill = (t, x, fill, txt) => {
+      doc.setFont("helvetica","bold"); doc.setFontSize(8.5);
+      const w = doc.getTextWidth(t) + 20;
+      doc.setFillColor(...fill); doc.roundedRect(x, 170, w, 20, 10, 10, "F");
+      doc.setTextColor(...txt); doc.text(t, x + 10, 183.5);
+      return x + w + 8;
+    };
+    let px = pill((d.label || "").toUpperCase(), 40, BLUE, [255,255,255]);
+    px = pill(st.gp + " GAMES  |  " + st.sa + " SHOTS FACED", px, [227,236,252], BLUE);
+    pill("FILM-VERIFIED", px, [227,244,236], [11,90,62]);
 
-    const tiles = [
-      [pct(st.svPct), "SAVE %"], [f2(st.gaa), "GAA"], [sgn(st.gsax), "GSAx"],
-      [pct(st.xsv), "xSV%"], [st.hdSv == null ? "-" : pct(st.hdSv), "HIGH-DANGER SV%"], [st.w + "-" + st.l + "-" + st.t, "RECORD"],
-      [String(st.so), "SHUTOUTS"], [String(st.gp), "GAMES"], [String(st.sa), "SHOTS FACED"]
-    ];
+    // Headline tiles: strengths only, in priority order
+    const sgn = v => (v >= 0 ? "+" : "") + v.toFixed(2);
+    const cand = [];
+    cand.push([pct(st.svPct), "SAVE %", "overall"]);
+    cand.push([st.gaa == null ? "-" : st.gaa.toFixed(2), "GAA", "60-minute scaled"]);
+    if(st.gsax != null && st.gsax > 0) cand.push([sgn(st.gsax), "GOALS SAVED ABOVE EXPECTED", "vs. NETRIX xG model"]);
+    if(st.xsv != null && st.svPct != null && st.svPct > st.xsv) cand.push([pct(st.xsv), "EXPECTED SV%", "he beats it by " + Math.round((st.svPct - st.xsv) * 1000) / 10 + " pts"]);
+    if(st.hdSv != null && st.hdSv >= 0.7) cand.push([pct(st.hdSv), "HIGH-DANGER SV%", st.hdN + " grade-A chances"]);
+    if(st.gp >= 5 && st.qs / st.gp >= 0.5) cand.push([Math.round(st.qs / st.gp * 100) + "%", "QUALITY STARTS", st.qs + " of " + st.gp + " games"]);
+    if(st.so > 0) cand.push([String(st.so), st.so === 1 ? "SHUTOUT" : "SHUTOUTS", "zero goals against"]);
+    if(st.w > 0) cand.push([st.w + "-" + st.l + "-" + st.t, "RECORD", "W-L-T"]);
+    const tiles = cand.slice(0, 6);
     tiles.forEach((t, i) => {
-      const x = 40 + (i % 3) * 176, y = 208 + Math.floor(i / 3) * 62;
-      doc.setFillColor(242,244,249); doc.roundedRect(x, y, 163, 52, 6, 6, "F");
-      doc.setFont("helvetica","bold"); doc.setFontSize(21); doc.setTextColor(...navy);
-      doc.text(t[0], x + 12, y + 28);
-      doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(100,106,120);
-      doc.text(t[1], x + 12, y + 42);
+      const x = 40 + (i % 3) * 176, y = 232 + Math.floor(i / 3) * 80;
+      const hero = i === 0;
+      card(x, y, 163, 70, hero ? NAVY : null);
+      doc.setFont("helvetica","bold"); doc.setFontSize(26); doc.setTextColor(...(hero ? [255,255,255] : NAVY));
+      doc.text(t[0], x + 14, y + 33);
+      doc.setFontSize(7); doc.setCharSpace(.6); doc.setTextColor(...(hero ? SKY : BLUE));
+      doc.text(t[1], x + 14, y + 47, { maxWidth: 140 });
+      doc.setCharSpace(0); doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(...(hero ? [190,205,235] : MUTED));
+      doc.text(t[2], x + 14, y + 59);
     });
 
-    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(100,106,120);
-    doc.text("SHOT MAP", 40, 412);
-    const mapW = 250, mapH = mapW * 77 / 85;
-    doc.addImage(scoutMapCanvas(d.shots).toDataURL("image/png"), "PNG", 40, 420, mapW, mapH);
-    const ly = 420 + mapH + 16;
-    doc.setFillColor(58,85,184); doc.circle(46, ly - 3, 3.5, "F");
-    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(60,66,80);
-    doc.text("Save", 54, ly);
-    doc.setFillColor(255,107,122); doc.circle(96, ly - 3, 3.5, "F");
-    doc.text("Goal", 104, ly);
-    doc.setFontSize(8); doc.setTextColor(120,126,140);
-    doc.text(d.shots.length + " shots, each tagged from game film.", 40, ly + 16);
+    // Shot map card (left)
+    const rowY = 232 + Math.ceil(tiles.length / 3) * 80 + 6;
+    const mapCardW = 250, mapW = 226, mapH = mapW * 77 / 85;
+    card(40, rowY, mapCardW, mapH + 62);
+    label("SHOT MAP", 54, rowY + 22);
+    doc.addImage(scoutMapCanvas(d.shots).toDataURL("image/png"), "PNG", 52, rowY + 32, mapW, mapH);
+    const ly = rowY + 32 + mapH + 15;
+    doc.setFillColor(58,85,184); doc.circle(60, ly - 3, 3.5, "F");
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(...INK2); doc.text("Save", 68, ly);
+    doc.setFillColor(255,107,122); doc.circle(104, ly - 3, 3.5, "F"); doc.text("Goal", 112, ly);
+    doc.setFontSize(8); doc.setTextColor(...MUTED); doc.text(d.shots.length + " shots tagged from film", 290 - 12, ly, { align:"right" });
 
-    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(100,106,120);
-    doc.text("RECENT GAMES", 320, 412);
-    doc.setFontSize(7.5);
-    const cols = { date:320, opp:372, res:476, sa:508, ga:530, sv:555 };
-    doc.text("DATE", cols.date, 430); doc.text("OPPONENT", cols.opp, 430); doc.text("RES", cols.res, 430);
-    doc.text("SA", cols.sa, 430, { align:"right" }); doc.text("GA", cols.ga, 430, { align:"right" }); doc.text("SV%", cols.sv, 430, { align:"right" });
-    doc.setDrawColor(210,214,224); doc.setLineWidth(.6); doc.line(320, 436, 555, 436);
-    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(40,46,60);
-    d.games.forEach((g, i) => {
-      const y = 451 + i * 17;
-      doc.text(g.date || "", cols.date, y);
-      doc.text(String(g.opp).slice(0, 22), cols.opp, y);
-      doc.text(g.res || "", cols.res, y);
-      doc.text(String(g.sa), cols.sa, y, { align:"right" });
-      doc.text(String(g.ga), cols.ga, y, { align:"right" });
-      doc.text(g.sa ? pct((g.sa - g.ga) / g.sa) : "-", cols.sv, y, { align:"right" });
-    });
-
-    if(email){
-      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(...navy);
-      doc.text("Contact: " + email, 40, 770);
+    // Strengths card (right)
+    const rx = 305, rw = 250;
+    const sp = st.splits || [];
+    const sh = 36 + Math.max(sp.length, 1) * 50;
+    card(rx, rowY, rw, sh);
+    label("WHERE HE IS STRONGEST", rx + 14, rowY + 22, GREEN);
+    if(!sp.length){
+      doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...INK2);
+      doc.text("More tagged games will unlock situation breakdowns.", rx + 14, rowY + 48, { maxWidth: rw - 28 });
     }
-    doc.setDrawColor(210,214,224); doc.line(40, 782, 555, 782);
-    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(120,126,140);
-    doc.text(doc.splitTextToSize("Verified by NETRIX (netrixapp.com). xSV% and GSAx use NETRIX's expected-goals model. High-danger = shots with at least a 15% chance of scoring.", 515), 40, 796);
+    const maxG = Math.max(...sp.map(x => x.gsax), 1);
+    sp.forEach((x, i) => {
+      const y = rowY + 40 + i * 50;
+      doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...NAVY);
+      doc.text(x.label, rx + 14, y + 8);
+      doc.text(pct(x.sv) + " SV%", rx + rw - 14, y + 8, { align:"right" });
+      doc.setFillColor(236,232,225); doc.roundedRect(rx + 14, y + 16, rw - 28, 6, 3, 3, "F");
+      doc.setFillColor(...GREEN); doc.roundedRect(rx + 14, y + 16, Math.max(8, (rw - 28) * Math.min(1, x.gsax / maxG)), 6, 3, 3, "F");
+      doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
+      doc.text(sgn(x.gsax) + " goals above expected  |  " + x.n + " shots", rx + 14, y + 34);
+    });
 
+    // Best games card (right)
+    const by = rowY + sh + 10;
+    const best = d.best || [];
+    if(best.length){
+      const bh = 40 + best.length * 20;
+      card(rx, by, rw, bh);
+      label("BEST PERFORMANCES", rx + 14, by + 22, GREEN);
+      best.forEach((g, i) => {
+        const y = by + 42 + i * 20;
+        doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
+        doc.text(g.date, rx + 14, y);
+        doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...NAVY);
+        doc.text("vs " + String(g.opp).slice(0, 17), rx + 66, y);
+        doc.text((g.sa - g.ga) + "/" + g.sa, rx + rw - 54, y, { align:"right" });
+        doc.setTextColor(...GREEN); doc.text(pct((g.sa - g.ga) / g.sa), rx + rw - 14, y, { align:"right" });
+      });
+    }
+
+    // Contact / link card (left, under the map)
+    const cy = rowY + mapH + 62 + 10;
+    card(40, cy, mapCardW, 64, NAVY);
+    doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setCharSpace(1); doc.setTextColor(...SKY);
+    doc.text(email ? "CONTACT" : "SEE THE FULL BREAKDOWN", 54, cy + 22); doc.setCharSpace(0);
+    doc.setFontSize(email ? 12 : 13); doc.setTextColor(255,255,255);
+    if(email){ doc.textWithLink(email, 54, cy + 44, { url: "mailto:" + email }); }
+    else { doc.textWithLink("netrixapp.com", 54, cy + 44, { url: SITE }); }
+
+    // Footer
+    doc.setFillColor(...NAVY); doc.rect(0, 782, 595.28, 60, "F");
+    doc.addImage(logo, "PNG", 40, 797, 28, 28);
+    doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(255,255,255);
+    doc.text("Verified by NETRIX", 78, 808);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...SKY);
+    doc.textWithLink("netrixapp.com", 78, 821, { url: SITE });
+    doc.setFontSize(6.8); doc.setTextColor(170,184,214);
+    doc.text(doc.splitTextToSize("Only games NETRIX reviewed from uploaded film are included. Every shot is tagged from that film. Expected goals (xG) come from NETRIX's shot-quality model. High-danger = shots with 15%+ chance of scoring.", 270), 285, 800);
+
+    doc.link(0, 0, 595, 92, { url: SITE });
     doc.save(((p.full_name || "goalie").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "goalie") + "-scout-profile.pdf");
   }
   catch(error){

@@ -61,8 +61,27 @@ export function computeStats(games, shots) {
   const covered = sa > 0 && tagged >= sa * 0.85;
   const hd = shots.filter(s => n(s.xg) >= 0.15);
   const hdGoals = hd.filter(s => String(s.outcome || "").toLowerCase().startsWith("goal")).length;
+  const isGoal = s => String(s.outcome || "").toLowerCase().startsWith("goal");
+  const qs = games.filter(g => {
+    const a = n(g.shots_against), b = n(g.goals_against);
+    return a > 0 && ((a - b) / a >= 0.917 || (a < 20 && b <= 2));
+  }).length;
+  // Per-situation splits: only situations where he beats the expected-goals model, strongest first.
+  const defs = [
+    ["hd", "High-danger chances", s => n(s.xg) >= 0.15],
+    ["screen", "Screened shots", s => s.screened === true],
+    ["tip", "Tips and deflections", s => s.deflection === true],
+    ["cross", "Cross-ice passes", s => s.cross_ice === true],
+    ["reb", "Rebound chances", s => s.rebound === true],
+  ];
+  const splits = defs.map(([key, label, f]) => {
+    const sub = shots.filter(f);
+    const goals = sub.filter(isGoal).length;
+    const exp = sub.reduce((a, s) => a + n(s.xg), 0);
+    return { key, label, n: sub.length, sv: sub.length ? (sub.length - goals) / sub.length : null, gsax: exp - goals };
+  }).filter(x => x.n >= 12 && x.gsax > 0.5).sort((a, b) => b.gsax - a.gsax).slice(0, 3);
   return {
-    gp, sa, ga, w, l, t, so, tagged, covered,
+    gp, sa, ga, w, l, t, so, tagged, covered, qs, splits,
     svPct: sa ? (sa - ga) / sa : null,
     gaa: mins ? (ga * 60) / mins : null,
     gsax: covered ? xg - goalsTagged : null,
@@ -107,7 +126,7 @@ async function handleOwner(req, res) {
     const ids = games.map(g => g.id).filter(Number.isFinite);
     const [profiles, shots] = await Promise.all([
       svc(`profiles?select=full_name,team,birth_year,level,league,catches,height_in,weight_lbs&id=eq.${user.id}&limit=1`),
-      ids.length ? svc(`Shots?select=outcome,xg,loc_x,loc_y&user_id=eq.${user.id}&game_id=in.(${ids.join(",")})&limit=5000`) : [],
+      ids.length ? svc(`Shots?select=outcome,xg,loc_x,loc_y,screened,deflection,cross_ice,rebound&user_id=eq.${user.id}&game_id=in.(${ids.join(",")})&limit=5000`) : [],
     ]);
     const label = active ? (seasons.find(s => s.key === active) || {}).label : "All reviewed games";
     return res.status(200).json({
@@ -116,8 +135,9 @@ async function handleOwner(req, res) {
       stats: computeStats(games, shots),
       shots: shots.filter(s => s.loc_x != null && s.loc_y != null)
         .map(s => [Number(s.loc_x), Number(s.loc_y), String(s.outcome || "").toLowerCase().startsWith("goal") ? 1 : 0]),
-      games: games.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 12)
-        .map(g => ({ date: g.date || "", opp: g.opponent || "", res: g.result || "", sa: n(g.shots_against), ga: n(g.goals_against) })),
+      best: games.filter(g => n(g.shots_against) >= 15)
+        .map(g => ({ date: g.date || "", opp: g.opponent || "", res: g.result || "", sa: n(g.shots_against), ga: n(g.goals_against) }))
+        .sort((a, b) => ((b.sa - b.ga) / b.sa - (a.sa - a.ga) / a.sa) || (b.sa - a.sa)).slice(0, 5),
     });
   }
   return res.status(400).json({ error: "Unknown action." });
