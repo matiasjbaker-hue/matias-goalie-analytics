@@ -20822,13 +20822,44 @@ function computeGameReportData(gameId){
 }
 
 
+// Page chrome shared by every report page: cream page, and either the full
+// navy header band (first page) or a slim one (later pages).
+function pdfDecoratePage(doc, first, logoPng){
+
+  doc.setFillColor(246,243,238);
+  doc.rect(0, 0, 595.28, 841.89, "F");
+
+  if(first){
+    doc.setFillColor(10,22,51); doc.rect(0, 0, 595.28, 88, "F");
+    doc.setFillColor(30,63,168); doc.rect(0, 88, 595.28, 4, "F");
+    doc.addImage(logoPng, "PNG", 42, 22, 44, 44);
+    doc.setFont("Sora","bold"); doc.setFontSize(20); doc.setTextColor(255,255,255);
+    doc.setCharSpace(1.5); doc.text("NETRIX", 98, 42); doc.setCharSpace(0);
+    doc.setFont("Sora","normal"); doc.setFontSize(9); doc.setTextColor(111,168,255);
+    doc.text("Goalie analytics from game film", 98, 58);
+    doc.setFont("Sora","bold"); doc.setFontSize(9); doc.setTextColor(255,255,255);
+    doc.text("GAME REPORT", 553, 40, { align:"right" });
+    doc.setFont("Sora","normal"); doc.setFontSize(10); doc.setTextColor(111,168,255);
+    doc.textWithLink("netrixapp.com", 553 - doc.getTextWidth("netrixapp.com"), 58, { url: "https://netrixapp.com" });
+  }
+  else{
+    doc.setFillColor(10,22,51); doc.rect(0, 0, 595.28, 34, "F");
+    doc.setFillColor(30,63,168); doc.rect(0, 34, 595.28, 3, "F");
+    doc.addImage(logoPng, "PNG", 42, 7, 20, 20);
+    doc.setFont("Sora","bold"); doc.setFontSize(10); doc.setTextColor(255,255,255);
+    doc.setCharSpace(1); doc.text("NETRIX", 70, 21); doc.setCharSpace(0);
+  }
+
+}
+
+
 function pdfEnsureSpace(doc, y, needed){
 
   const pageHeight = doc.internal.pageSize.getHeight();
 
-  if(y + needed > pageHeight - 50){
+  if(y + needed > pageHeight - 60){
     doc.addPage();
-    return 56;
+    return 62;
   }
 
   return y;
@@ -20838,17 +20869,21 @@ function pdfEnsureSpace(doc, y, needed){
 
 function pdfSectionHeading(doc, y, text){
 
-  y = pdfEnsureSpace(doc, y, 30);
+  y = pdfEnsureSpace(doc, y, 34);
 
-  doc.setFont("helvetica","bold");
-  doc.setFontSize(12);
-  doc.setTextColor(15,55,40);
-  doc.text(text, 42, y);
+  doc.setFillColor(30,63,168);
+  doc.roundedRect(42, y - 11, 3.5, 15, 1.5, 1.5, "F");
 
-  doc.setDrawColor(210,210,210);
-  doc.line(42, y + 5, 553, y + 5);
+  doc.setFont("Sora","bold");
+  doc.setFontSize(11);
+  doc.setTextColor(10,22,51);
+  doc.text(text, 52, y);
 
-  return y + 22;
+  doc.setDrawColor(224,220,212);
+  doc.setLineWidth(.7);
+  doc.line(42, y + 7, 553, y + 7);
+
+  return y + 24;
 
 }
 
@@ -20857,13 +20892,13 @@ function pdfStatRow(doc, y, label, value, x1, x2){
 
   y = pdfEnsureSpace(doc, y, 16);
 
-  doc.setFont("helvetica","normal");
+  doc.setFont("Sora","normal");
   doc.setFontSize(9.5);
-  doc.setTextColor(90,90,90);
+  doc.setTextColor(91,100,120);
   doc.text(String(label), x1 || 48, y);
 
-  doc.setFont("helvetica","bold");
-  doc.setTextColor(25,25,25);
+  doc.setFont("Sora","bold");
+  doc.setTextColor(10,22,51);
   doc.text(String(value), x2 || 300, y);
 
   return y + 15;
@@ -20877,14 +20912,21 @@ function pdfTableRow(doc, y, cells, widths, isHeader){
 
   let x = 48;
 
-  doc.setFont("helvetica", isHeader ? "bold" : "normal");
+  doc.setFont("Sora", isHeader ? "bold" : "normal");
   doc.setFontSize(9);
-  doc.setTextColor(isHeader ? 60 : 40, isHeader ? 60 : 40, isHeader ? 60 : 40);
+  if(isHeader){ doc.setTextColor(30,63,168); } else { doc.setTextColor(10,22,51); }
 
   cells.forEach((cell, i) => {
     doc.text(String(cell), x, y);
     x += widths[i];
   });
+
+  if(isHeader){
+    doc.setDrawColor(224,220,212);
+    doc.setLineWidth(.7);
+    doc.line(48, y + 4, 48 + widths.reduce((a, b) => a + b, 0) - 8, y + 4);
+    return y + 17;
+  }
 
   return y + 15;
 
@@ -20949,7 +20991,7 @@ function pdfDrawShotMap(doc, ox, oy, width, shotList){
   const pinned = shotList.filter(shotMapHasPin);
 
   pinned.filter(sh => !isGoal(sh)).forEach(sh => {
-    doc.setFillColor(23, 112, 79);
+    doc.setFillColor(58, 85, 184);
     doc.setDrawColor(255, 255, 255);
     doc.setLineWidth(0.3);
     doc.circle(px(Number(sh.loc_x)), py(shotMapSvgY(Number(sh.loc_y))), 1.5 * sc, "FD");
@@ -20996,13 +21038,13 @@ function pdfWorksheetBlock(doc, y, title, color, prompts, lineCount){
 
   y = pdfEnsureSpace(doc, y, 90);
 
-  doc.setFont("helvetica","bold");
+  doc.setFont("Sora","bold");
   doc.setFontSize(10.5);
   doc.setTextColor(color[0], color[1], color[2]);
   doc.text(title, 48, y);
   y += 14;
 
-  doc.setFont("helvetica","italic");
+  doc.setFont("Sora","italic");
   doc.setFontSize(9);
   doc.setTextColor(110,110,110);
 
@@ -21030,7 +21072,7 @@ function pdfGameWorksheet(doc, y){
 
   y = pdfSectionHeading(doc, y, "Game Review Worksheet");
 
-  doc.setFont("helvetica","normal");
+  doc.setFont("Sora","normal");
   doc.setFontSize(9.5);
   doc.setTextColor(60,60,60);
 
@@ -21054,13 +21096,13 @@ function pdfGameWorksheet(doc, y){
   // 3. Action plan table
   y = pdfEnsureSpace(doc, y, 150);
 
-  doc.setFont("helvetica","bold");
+  doc.setFont("Sora","bold");
   doc.setFontSize(10.5);
   doc.setTextColor(20,20,20);
   doc.text("3. My action plan", 48, y);
   y += 14;
 
-  doc.setFont("helvetica","italic");
+  doc.setFont("Sora","italic");
   doc.setFontSize(9);
   doc.setTextColor(110,110,110);
   doc.text("Pick 1\u20133 things. Make each one specific enough that you'd know if you did it.", 48, y);
@@ -21073,7 +21115,7 @@ function pdfGameWorksheet(doc, y){
   doc.setFillColor(238,242,239);
   doc.rect(48, y - 2, 500, 20, "F");
 
-  doc.setFont("helvetica","bold");
+  doc.setFont("Sora","bold");
   doc.setFontSize(9);
   doc.setTextColor(30,30,30);
   heads.forEach((h, i) => doc.text(h, cols[i] + 4, y + 11));
@@ -21107,7 +21149,7 @@ function pdfBulletList(doc, y, bullets){
 
   bullets.forEach(b => {
 
-    doc.setFont("helvetica","normal");
+    doc.setFont("Sora","normal");
     doc.setFontSize(9.5);
     doc.setTextColor(40,40,40);
 
@@ -21185,67 +21227,77 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:"pt", format:"a4" });
+  await scoutLoadFonts(doc);
+
+  const logoPng = scoutLogoPng();
+  pdfDecoratePage(doc, true, logoPng);
+  const origAddPage = doc.addPage.bind(doc);
+  doc.addPage = function(){ origAddPage.apply(doc, arguments); pdfDecoratePage(doc, false, logoPng); return doc; };
 
   const game = data.game;
 
-  let y = 56;
+  let y = 128;
 
-  // Header
-  doc.setFont("helvetica","bold");
-  doc.setFontSize(18);
-  doc.setTextColor(30,63,168);
-  doc.text("NETRIX", 42, y);
+  // Name + game
+  doc.setFont("Sora","bold");
+  doc.setFontSize(26);
+  doc.setTextColor(10,22,51);
+  doc.text(`${goalieInfo.name}`, 42, y);
+  y += 20;
 
-  doc.setFontSize(11);
-  doc.setTextColor(120,120,120);
-  doc.text("Game Report", 42, y + 16);
+  doc.setFont("Sora","normal");
+  doc.setFontSize(10.5);
+  doc.setTextColor(52,64,94);
+  doc.text(`${goalieInfo.team || "No team set"}   |   ${goalieInfo.season}`, 42, y);
+  y += 20;
 
+  const pillAt = (t, x, fill, txt) => {
+    doc.setFont("Sora","bold"); doc.setFontSize(8.5);
+    const w = doc.getTextWidth(t) + 20;
+    doc.setFillColor(fill[0], fill[1], fill[2]); doc.roundedRect(x, y, w, 20, 10, 10, "F");
+    doc.setTextColor(txt[0], txt[1], txt[2]); doc.text(t, x + 10, y + 13.5);
+    return x + w + 8;
+  };
+  let px = pillAt(`${gameDate(game) || "No date"}  vs  ${gameOpponent(game)}`.toUpperCase(), 42, [30,63,168], [255,255,255]);
+  px = pillAt(`RESULT: ${gameResult(game) || "-"}`.toUpperCase(), px, [227,236,252], [30,63,168]);
+  pillAt(String(game.season || seasonLabel(CURRENT_SEASON)).toUpperCase(), px, [227,244,236], [11,90,62]);
   y += 40;
 
-  doc.setDrawColor(15,55,40);
-  doc.setLineWidth(1.2);
-  doc.line(42, y, 553, y);
-  y += 26;
+  // Headline tiles
+  const tiles = [
+    [formatPdfPct(data.svPct), "SAVE %", `${data.saves} saves on ${data.shotsAgainst} shots`],
+    [String(data.goals), "GOALS AGAINST", data.minutes ? `${data.minutes.toFixed(1)} minutes` : ""],
+    [data.gaa !== null ? data.gaa.toFixed(2) : "n/a", "GAA", "this game"]
+  ];
+  if(data.advanced){
+    tiles.push([(data.advanced.gsax >= 0 ? "+" : "") + data.advanced.gsax.toFixed(2), "GSAx", "goals saved above expected"]);
+    tiles.push([formatPdfPct(data.advanced.expectedSV), "EXPECTED SV%", "what the shots called for"]);
+    tiles.push([data.advanced.xGA.toFixed(2), "xGA", "expected goals against"]);
+  }
+  tiles.forEach((t, i) => {
+    const x = 42 + (i % 3) * 173, ty = y + Math.floor(i / 3) * 76;
+    const hero = i === 0;
+    doc.setFillColor(...(hero ? [10,22,51] : [255,255,255]));
+    doc.setDrawColor(224,220,212); doc.setLineWidth(.7);
+    doc.roundedRect(x, ty, 163, 66, 8, 8, "FD");
+    doc.setFont("Sora","bold"); doc.setFontSize(24); doc.setTextColor(...(hero ? [255,255,255] : [10,22,51]));
+    doc.text(String(t[0]), x + 14, ty + 31);
+    doc.setFontSize(7); doc.setCharSpace(.6); doc.setTextColor(...(hero ? [111,168,255] : [30,63,168]));
+    doc.text(t[1], x + 14, ty + 45);
+    doc.setCharSpace(0); doc.setFont("Sora","normal"); doc.setFontSize(7.5);
+    doc.setTextColor(...(hero ? [190,205,235] : [91,100,120]));
+    doc.text(String(t[2] || ""), x + 14, ty + 57, { maxWidth: 140 });
+  });
+  y += Math.ceil(tiles.length / 3) * 76 + 14;
 
-  doc.setFont("helvetica","bold");
-  doc.setFontSize(14);
-  doc.setTextColor(20,20,20);
-  doc.text(`${goalieInfo.name}`, 42, y);
-  y += 16;
-
-  doc.setFont("helvetica","normal");
-  doc.setFontSize(10);
-  doc.setTextColor(90,90,90);
-  doc.text(`${goalieInfo.team || "No team set"} · ${goalieInfo.season}`, 42, y);
-  y += 24;
-
-  doc.setFont("helvetica","bold");
-  doc.setFontSize(11);
-  doc.setTextColor(30,30,30);
-  doc.text(`${gameDate(game) || "No date"}  vs  ${gameOpponent(game)}`, 42, y);
-  y += 15;
-
-  doc.setFont("helvetica","normal");
-  doc.setFontSize(10);
-  doc.setTextColor(90,90,90);
-  doc.text(`Result: ${gameResult(game) || "—"}    Season: ${game.season || seasonLabel(CURRENT_SEASON)}`, 42, y);
-  y += 26;
-
-  // Performance Summary
+  // Performance Summary (the numbers not in the tiles)
   y = pdfSectionHeading(doc, y, "Performance Summary");
   y = pdfStatRow(doc, y, "Shots Against", data.shotsAgainst);
   y = pdfStatRow(doc, y, "Saves", data.saves);
-  y = pdfStatRow(doc, y, "Goals Against", data.goals);
-  y = pdfStatRow(doc, y, "Save Percentage", formatPdfPct(data.svPct));
-  y = pdfStatRow(doc, y, "GAA (this game)", data.gaa !== null ? data.gaa.toFixed(2) : "n/a");
   y = pdfStatRow(doc, y, "Minutes Played", data.minutes ? data.minutes.toFixed(1) : "n/a");
 
   if(data.advanced){
-    y = pdfStatRow(doc, y, "Expected Goals Against (xGA)", data.advanced.xGA.toFixed(2));
-    y = pdfStatRow(doc, y, "Expected SV%", formatPdfPct(data.advanced.expectedSV));
-    y = pdfStatRow(doc, y, "GSAx (Goals Saved Above Expected)", (data.advanced.gsax >= 0 ? "+" : "") + data.advanced.gsax.toFixed(2));
-    y += 4;
-    y = pdfStatRow(doc, y, "Shot Grades — A+ / A / B / C",
+    y = pdfStatRow(doc, y, "Shot Grades: A+ / A / B / C",
       `${data.advanced.grades["A+"]} / ${data.advanced.grades["A"]} / ${data.advanced.grades["B"]} / ${data.advanced.grades["C"]}`);
   }
   else{
@@ -21277,10 +21329,12 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
     const pd = data.periodDetail;
     const signed = v => (v >= 0 ? "+" : "") + v.toFixed(2);
 
-    y = pdfSectionHeading(doc, y, "Shot Maps by Period");
-
     const mapW = 238;
     const mapH = 77 * mapW / 85;
+
+    // keep the heading with its first row of maps
+    y = pdfEnsureSpace(doc, y, mapH + 90);
+    y = pdfSectionHeading(doc, y, "Shot Maps by Period");
 
     for(let i = 0; i < pd.length; i += 2){
 
@@ -21292,14 +21346,14 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
 
         const ox = col === 0 ? 48 : 312;
 
-        doc.setFont("helvetica","bold");
+        doc.setFont("Sora","bold");
         doc.setFontSize(10);
         doc.setTextColor(20,20,20);
         doc.text(`${d.label} Period`, ox, y);
 
         pdfDrawShotMap(doc, ox, y + 6, mapW, d.list);
 
-        doc.setFont("helvetica","normal");
+        doc.setFont("Sora","normal");
         doc.setFontSize(8.5);
         doc.setTextColor(90,90,90);
         doc.text(
@@ -21314,10 +21368,10 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
     }
 
     y = pdfEnsureSpace(doc, y, 14);
-    doc.setFont("helvetica","normal");
+    doc.setFont("Sora","normal");
     doc.setFontSize(8.5);
     doc.setTextColor(90,90,90);
-    doc.text("Green dot = save. Ringed dot = goal against. Only shots tagged on the rink map are plotted.", 48, y);
+    doc.text("Blue dot = save. Ringed dot = goal against. Only shots tagged on the rink map are plotted.", 48, y);
     y += 20;
 
     y = pdfSectionHeading(doc, y, "Expected Goals by Period");
@@ -21459,19 +21513,24 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
 
     const pageHeight = doc.internal.pageSize.getHeight();
 
-    doc.setDrawColor(230,230,230);
-    doc.line(42, pageHeight - 40, 553, pageHeight - 40);
+    doc.setFillColor(10,22,51);
+    doc.rect(0, pageHeight - 46, 595.28, 46, "F");
+    doc.addImage(logoPng, "PNG", 42, pageHeight - 36, 26, 26);
 
-    doc.setFont("helvetica","normal");
+    doc.setFont("Sora","bold");
+    doc.setFontSize(9);
+    doc.setTextColor(255,255,255);
+    doc.text("NETRIX Game Report", 78, pageHeight - 24);
+
+    doc.setFont("Sora","normal");
     doc.setFontSize(8);
-    doc.setTextColor(140,140,140);
+    doc.setTextColor(111,168,255);
+    doc.textWithLink("netrixapp.com", 78, pageHeight - 13, { url: "https://netrixapp.com" });
 
-    doc.text(
-      `Generated ${new Date().toLocaleString()} · xG model ${pdfXgModelLabel(data)} · NETRIX`,
-      42, pageHeight - 26
-    );
-
-    doc.text(`Page ${i} of ${pageCount}`, 500, pageHeight - 26);
+    doc.setFontSize(6.8);
+    doc.setTextColor(170,184,214);
+    doc.text(`Generated ${new Date().toLocaleDateString()} | xG model ${pdfXgModelLabel(data)}`, 553, pageHeight - 24, { align:"right" });
+    doc.text(`Page ${i} of ${pageCount}`, 553, pageHeight - 13, { align:"right" });
 
   }
 
@@ -25573,6 +25632,8 @@ async function scoutLoadFonts(doc){
   }
   doc.addFileToVFS("Sora-Regular.ttf", scoutFontCache[0]); doc.addFont("Sora-Regular.ttf", "Sora", "normal");
   doc.addFileToVFS("Sora-Bold.ttf", scoutFontCache[1]); doc.addFont("Sora-Bold.ttf", "Sora", "bold");
+  doc.addFont("Sora-Regular.ttf", "Sora", "italic");
+  doc.addFont("Sora-Bold.ttf", "Sora", "bolditalic");
 }
 
 async function downloadScoutPdf(button){
@@ -25601,19 +25662,18 @@ async function downloadScoutPdf(button){
 
     doc.setFillColor(...CREAM); doc.rect(0, 0, 595.28, 841.89, "F");
 
-    // Header: light, sits on the page like the site's nav
-    doc.addImage(logo, "PNG", 40, 32, 44, 44);
-    doc.setTextColor(...NAVY); doc.setFont("Sora","bold"); doc.setFontSize(19);
-    doc.setCharSpace(1.5); doc.text("NETRIX", 96, 52); doc.setCharSpace(0);
-    doc.setFont("Sora","normal"); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
-    doc.text("Goalie analytics from game film", 96, 67);
-    doc.setFont("Sora","bold"); doc.setFontSize(7.5); doc.setCharSpace(.8);
-    const vt = "VERIFIED GOALIE PROFILE", vw = doc.getTextWidth(vt) + 28;
-    doc.setFillColor(...NAVY); doc.roundedRect(555 - vw, 33, vw, 22, 11, 11, "F");
-    doc.setTextColor(255,255,255); doc.text(vt, 555 - vw + 14, 47); doc.setCharSpace(0);
-    doc.setFont("Sora","normal"); doc.setFontSize(9.5); doc.setTextColor(...BLUE);
-    doc.textWithLink("netrixapp.com", 555 - doc.getTextWidth("netrixapp.com"), 72, { url: SITE });
-    doc.setDrawColor(215,210,200); doc.setLineWidth(.8); doc.line(40, 94, 555, 94);
+    // Header band
+    doc.setFillColor(...NAVY); doc.rect(0, 0, 595.28, 88, "F");
+    doc.setFillColor(...BLUE); doc.rect(0, 88, 595.28, 4, "F");
+    doc.addImage(logo, "PNG", 40, 22, 44, 44);
+    doc.setTextColor(255,255,255); doc.setFont("Sora","bold"); doc.setFontSize(20);
+    doc.setCharSpace(1.5); doc.text("NETRIX", 96, 42); doc.setCharSpace(0);
+    doc.setFont("Sora","normal"); doc.setFontSize(9); doc.setTextColor(...SKY);
+    doc.text("Goalie analytics from game film", 96, 58);
+    doc.setFont("Sora","bold"); doc.setFontSize(9); doc.setTextColor(255,255,255);
+    doc.text("VERIFIED GOALIE PROFILE", 555, 40, { align:"right" });
+    doc.setFont("Sora","normal"); doc.setFontSize(10); doc.setTextColor(...SKY);
+    doc.textWithLink("netrixapp.com", 555 - doc.getTextWidth("netrixapp.com"), 58, { url: SITE });
 
     // Name block
     doc.setTextColor(...NAVY); doc.setFont("Sora","bold"); doc.setFontSize(32);
@@ -25731,7 +25791,7 @@ async function downloadScoutPdf(button){
     doc.setFontSize(6.8); doc.setTextColor(170,184,214);
     doc.text(doc.splitTextToSize("Only games NETRIX reviewed from uploaded film are included. Every shot is tagged from that film. Expected goals (xG) come from NETRIX's shot-quality model. High-danger = shots with 15%+ chance of scoring.", 270), 285, 800);
 
-    doc.link(40, 32, 160, 46, { url: SITE });
+    doc.link(0, 0, 595, 92, { url: SITE });
     doc.save(((p.full_name || "goalie").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "goalie") + "-scout-profile.pdf");
   }
   catch(error){
