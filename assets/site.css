@@ -1034,90 +1034,103 @@ tr:hover td{
 .recent-form-header{
   display:flex;
   align-items:center;
-  gap:16px;
+  gap:20px;
   flex-wrap:wrap;
 }
 
 .recent-form-badge{
   flex-shrink:0;
-  padding:9px 16px;
+  padding:12px 22px;
   border-radius:var(--radius);
-  font-size:16px;
-  font-weight:700;
-  letter-spacing:-.02em;
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:.02em;
+  line-height:1;
 }
 
-.recent-form-badge.good{
-  background:var(--save);
-  color:var(--face);
-}
-
-.recent-form-badge.bad{
-  background:var(--goal);
-  color:var(--face);
-}
-
-.recent-form-badge.neutral{
-  background:var(--channel);
-  color:var(--ink);
-}
+.recent-form-badge.good{ background:var(--save); color:var(--face); }
+.recent-form-badge.bad{ background:var(--goal); color:var(--face); }
+.recent-form-badge.neutral{ background:var(--channel); color:var(--ink); }
 
 .recent-form-summary{
   color:var(--ink-2);
   font-size:15px;
   line-height:1.6;
   flex:1;
-  min-width:240px;
-  max-width:75ch;
+  min-width:260px;
+  max-width:80ch;
 }
 
-.recent-form-signals{ gap:12px; }
+/* Cards fill the row evenly (5 signals = one row, no orphan) and read value-first. */
+.recent-form-signals{
+  gap:14px;
+  grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
+}
 
 .signal-card{
-  padding:14px 16px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:0;
+  padding:16px 18px 18px;
   border-radius:var(--radius);
   background:var(--pu);
   border:1px solid var(--seam);
+  border-top:3px solid var(--seam-strong);
 }
 
+.signal-card:has(.signal-verdict.up){ border-top-color:var(--save); }
+.signal-card:has(.signal-verdict.down){ border-top-color:var(--goal); }
+
 .signal-label{
+  order:1;
   font-size:11px;
   font-weight:700;
   text-transform:uppercase;
   letter-spacing:.06em;
   color:var(--muted-ink);
-  margin-bottom:6px;
+  margin-bottom:10px;
 }
 
 .signal-values{
+  order:2;
   display:flex;
   align-items:baseline;
   gap:8px;
-  font-size:20px;
+  font-size:32px;
+  line-height:1.1;
   font-weight:800;
+  letter-spacing:-.01em;
 }
 
 .signal-verdict{
-  display:flex;
+  order:3;
+  display:inline-flex;
   align-items:center;
   gap:6px;
+  margin:10px 0 12px;
+  padding:4px 10px;
+  border-radius:999px;
   font-size:11px;
   font-weight:800;
-  letter-spacing:.05em;
+  letter-spacing:.06em;
   text-transform:uppercase;
-  margin-bottom:6px;
+  background:var(--channel);
 }
 
 .signal-verdict.up, .signal-values.up{ color:var(--save); }
 .signal-verdict.down, .signal-values.down{ color:var(--goal); }
 .signal-verdict.flat, .signal-values.flat{ color:var(--muted-ink); }
+.signal-verdict.up{ background:var(--save-wash); }
+.signal-verdict.down{ background:var(--goal-wash); }
 
-.signal-verdict .arrow{ font-size:12px; }
+.signal-verdict .arrow{ font-size:10px; }
 
 .signal-prior{
+  order:4;
   font-size:12px;
+  line-height:1.4;
   color:var(--muted-ink);
-  margin-top:4px;
 }
 
 
