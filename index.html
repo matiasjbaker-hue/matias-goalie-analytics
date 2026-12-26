@@ -1703,20 +1703,21 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
     <p>Your season at a glance: strengths, weaknesses and areas for improvement.</p>
   </div>
 
-  <div class="card section-space" id="scoutCard" style="display:none">
-    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
-      <div style="min-width:220px;flex:1">
-        <h3 style="margin:0 0 4px">Scout PDF</h3>
-        <p class="small-note" id="scoutNote" style="margin:0"></p>
-      </div>
-      <div id="scoutControls" style="display:none;gap:10px;flex-wrap:wrap;align-items:center">
-        <select id="scout-season" aria-label="Season"></select>
-        <input type="email" id="scout-email" placeholder="Contact email (optional)" style="min-width:210px">
-        <button type="button" class="btn-primary" onclick="downloadScoutPdf(this)">Download PDF</button>
-      </div>
+  <div class="scout-banner section-space" id="scoutCard" style="display:none">
+    <div class="scout-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v5m0 0-2-2m2 2 2-2"/></svg>
+    </div>
+    <div class="scout-copy">
+      <div class="scout-title">Scout PDF</div>
+      <div class="scout-note" id="scoutNote"></div>
+      <div class="scout-progress" id="scoutProgress" style="display:none"><span id="scoutBar"></span></div>
+    </div>
+    <div class="scout-controls" id="scoutControls" style="display:none">
+      <select id="scout-season" aria-label="Season"></select>
+      <input type="email" id="scout-email" placeholder="Contact email (optional)" aria-label="Contact email">
+      <button type="button" class="scout-btn" onclick="downloadScoutPdf(this)">Download PDF</button>
     </div>
   </div>
-
 
   <div class="grid grid-4">
 
@@ -25471,17 +25472,21 @@ async function loadScoutCard(){
   try{
     const data = await scoutApi({ action:"get" });
     scoutLoadedAt = Date.now();
-    card.style.display = "";
+    card.style.display = "flex";
     const note = document.getElementById("scoutNote");
     const controls = document.getElementById("scoutControls");
+    const prog = document.getElementById("scoutProgress");
     if(!data.eligible){
       controls.style.display = "none";
+      prog.style.display = data.games < data.minGames ? "block" : "none";
+      document.getElementById("scoutBar").style.width = Math.min(100, data.games / data.minGames * 100) + "%";
       const left = data.minGames - data.games;
       note.textContent = data.games < data.minGames
         ? "Unlocks at " + data.minGames + " reviewed games. You have " + data.games + ". Upload " + left + " more and you can download it."
         : "An active membership is required to download your scout PDF.";
       return;
     }
+    prog.style.display = "none";
     note.textContent = "A one-page PDF of your verified numbers and shot map. Attach it to any email to a scout or coach.";
     const sel = document.getElementById("scout-season");
     sel.innerHTML = "";
