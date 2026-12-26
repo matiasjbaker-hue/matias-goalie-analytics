@@ -4771,6 +4771,27 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
     <p>About the player and analytics platform.</p>
   </div>
 
+  <div class="card section-space" id="scoutCard" style="display:none">
+    <h3>Scout profile</h3>
+    <p class="small-note" id="scoutIntro" style="margin:6px 0 12px">A link you can send to scouts and coaches with your verified numbers and shot map.</p>
+    <div id="scoutLocked" style="display:none"></div>
+    <div id="scoutForm" style="display:none">
+      <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" id="scout-enabled"> <span><strong>Turn on my public profile</strong><br><span class="small-note">Anyone with the link can see it. It stays out of search engines.</span></span></label>
+      <div id="scoutLinkRow" style="display:none;margin:0 0 14px">
+        <input type="text" id="scout-link" readonly onclick="this.select()" style="width:100%;margin-bottom:8px">
+        <button type="button" class="btn-secondary" onclick="copyScoutLink()">Copy link</button>
+        <a class="btn-secondary" id="scout-open" href="#" target="_blank" rel="noopener" style="margin-left:6px;text-decoration:none">View</a>
+      </div>
+      <p class="small-note" style="margin:0 0 6px"><strong>Show on my profile</strong></p>
+      <label style="display:block;margin-bottom:4px"><input type="checkbox" id="scout-show-birth"> Birth year</label>
+      <label style="display:block;margin-bottom:4px"><input type="checkbox" id="scout-show-physical" checked> Height, weight and catching hand</label>
+      <label style="display:block;margin-bottom:12px"><input type="checkbox" id="scout-show-games" checked> Game log</label>
+      <div class="field"><label for="scout-bio">About me (optional, 400 characters)</label><textarea id="scout-bio" maxlength="400" rows="3"></textarea></div>
+      <div class="field"><label for="scout-email">Contact email for scouts (optional)</label><input type="email" id="scout-email" placeholder="you@example.com"></div>
+      <button type="button" class="btn-primary" onclick="saveScoutProfile(this)">Save</button>
+    </div>
+  </div>
+
   <div class="card section-space self-delete-card" id="selfDeleteCard" style="display:none">
     <h3>Your account &amp; data</h3>
     <p class="small-note" style="margin:6px 0 12px">Read our <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. To see or correct your data, email <a href="mailto:matias@netrixapp.com">matias@netrixapp.com</a>. Deleting your account permanently removes your profile, games, stats and notes, and cancels any subscription.</p>
@@ -7016,6 +7037,7 @@ function showTab(id,button){
     renderAboutCard();
     const sd = document.getElementById("selfDeleteCard");
     if(sd){ sd.style.display = currentRole === "admin" ? "none" : ""; }
+    loadScoutCard();
   }
 
   // Coach/admin opening an analytics tab with no goalie picked yet.
@@ -25431,6 +25453,96 @@ function renderAboutCard(){
 
 }
 
+
+
+// ---------- Scout profile ----------
+async function scoutApi(body){
+  const res = await fetch("/api/scout", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + currentSession.access_token },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){ throw new Error(data.error || "Something went wrong."); }
+  return data;
+}
+
+function fillScoutCard(data){
+  const st = data.settings || {};
+  const locked = document.getElementById("scoutLocked");
+  const form = document.getElementById("scoutForm");
+  if(!data.eligible){
+    form.style.display = "none";
+    locked.style.display = "block";
+    locked.innerHTML = data.games < data.minGames
+      ? "<p><strong>Unlocks at " + data.minGames + " reviewed games.</strong> You have " + data.games + ". Upload " + (data.minGames - data.games) + " more game" + (data.minGames - data.games === 1 ? "" : "s") + " and your profile is ready to share.</p>"
+      : "<p><strong>An active membership is required</strong> to share a scout profile.</p>";
+    return;
+  }
+  locked.style.display = "none";
+  form.style.display = "block";
+  document.getElementById("scout-enabled").checked = !!st.enabled;
+  document.getElementById("scout-show-birth").checked = !!st.show_birth_year;
+  document.getElementById("scout-show-physical").checked = st.show_physical !== false;
+  document.getElementById("scout-show-games").checked = st.show_games !== false;
+  document.getElementById("scout-bio").value = st.bio || "";
+  document.getElementById("scout-email").value = st.contact_email || "";
+  const row = document.getElementById("scoutLinkRow");
+  if(st.slug && st.enabled){
+    const url = location.origin + "/p/" + st.slug;
+    document.getElementById("scout-link").value = url;
+    document.getElementById("scout-open").href = url;
+    row.style.display = "block";
+  } else {
+    row.style.display = "none";
+  }
+}
+
+async function loadScoutCard(){
+  const card = document.getElementById("scoutCard");
+  if(!card || !currentSession || currentRole !== "goalie"){ if(card){ card.style.display = "none"; } return; }
+  try{
+    const data = await scoutApi({ action:"get" });
+    card.style.display = "";
+    fillScoutCard(data);
+  }
+  catch(error){
+    console.error(error);
+    card.style.display = "none";
+  }
+}
+
+async function saveScoutProfile(button){
+  button.disabled = true;
+  button.textContent = "Saving...";
+  try{
+    const data = await scoutApi({
+      action:"save",
+      enabled: document.getElementById("scout-enabled").checked,
+      show_birth_year: document.getElementById("scout-show-birth").checked,
+      show_physical: document.getElementById("scout-show-physical").checked,
+      show_games: document.getElementById("scout-show-games").checked,
+      bio: document.getElementById("scout-bio").value,
+      contact_email: document.getElementById("scout-email").value
+    });
+    fillScoutCard(data);
+    showToast("Saved.");
+  }
+  catch(error){
+    showToast(error.message, "error");
+  }
+  finally{
+    button.disabled = false;
+    button.textContent = "Save";
+  }
+}
+
+function copyScoutLink(){
+  const input = document.getElementById("scout-link");
+  input.select();
+  try{ navigator.clipboard.writeText(input.value); }catch(e){ document.execCommand("copy"); }
+  showToast("Link copied.");
+}
 
 function toggleAboutEdit(show){
 
