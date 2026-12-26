@@ -20749,15 +20749,6 @@ function computeGameReportData(gameId){
       })
       .filter(Boolean);
 
-  // Shot location breakdown
-  // Sided zones: pinned shots go to their side, unpinned shots
-  // alternate left/right (whole numbers; unpinned point -> middle point).
-  const locationRows =
-    groupShotsBySidedZone(gameShotsList).map(g => {
-      const sv = g.shots ? ((g.shots - g.goals) / g.shots * 100) : null;
-      return { label: g.label, shots: g.shots, goals: g.goals, svPct: sv };
-    });
-
   // Rebound control totals
   let reboundSummary = null;
 
@@ -20798,7 +20789,7 @@ function computeGameReportData(gameId){
 
   return {
     game, shotsAgainst, saves, goals, minutes, svPct, gaa, advanced,
-    periodRows, periodDetail: buildPeriodDetail(gameShotsList), situationalRows, shotTypeRows, locationRows, reboundSummary, puckSummary,
+    periodRows, periodDetail: buildPeriodDetail(gameShotsList), situationalRows, shotTypeRows, reboundSummary, puckSummary,
     shotCount: gameShotsList.length,
     xgModelVersions: Array.from(new Set(
       gameShotsList.map(s => s.xg_model_version).filter(Boolean)
@@ -21368,20 +21359,6 @@ async function generateGameReportPDF(gameId, buttonEl, options = {}){
 
     data.shotTypeRows.forEach(s => {
       y = pdfTableRow(doc, y, [s.label, s.shots, s.goals, formatPdfPct(s.svPct)], [140,80,80,80]);
-    });
-
-    y += 10;
-
-  }
-
-  // Shot Location Breakdown
-  if(data.locationRows.length){
-
-    y = pdfSectionHeading(doc, y, "Shot Location Breakdown");
-    y = pdfTableRow(doc, y, ["Location","Shots","Goals","SV%"], [140,80,80,80], true);
-
-    data.locationRows.forEach(l => {
-      y = pdfTableRow(doc, y, [l.label, l.shots, l.goals, formatPdfPct(l.svPct)], [140,80,80,80]);
     });
 
     y += 10;
@@ -24255,16 +24232,11 @@ function renderGameOverviewBreakdowns(game, m){
 
     }).filter(Boolean);
 
-    const locRows = [...r.locationRows]
-      .sort((a,b) => b.shots - a.shots)
-      .map(l => `<tr><td>${escapeHtml(l.label)}</td><td>${l.shots}</td><td>${l.goals}</td>${goSvCell(l.svPct)}</tr>`);
-
     cardsB.push(`
       <div class="card">
         <h3>Shot Quality</h3>
         ${goRowsTable(["Grade","Shots","GA","SV%"], gradeRows)}
         <div class="small-note">A+ = most dangerous chances. Goals on B/C shots are the ones a goalie owns most.</div>
-        ${locRows.length ? `<h3 style="margin-top:18px">Shot Location</h3>${goRowsTable(["Location","Shots","GA","SV%"], locRows)}` : ""}
       </div>
     `);
 
