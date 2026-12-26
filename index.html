@@ -2352,7 +2352,6 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
     </div>
 
-
     <div class="card">
 
       <h3>Breakaways</h3>
@@ -2377,7 +2376,6 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       </div>
 
     </div>
-
 
     <div class="card">
 
@@ -2434,32 +2432,63 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
     </div>
 
-
     <div class="card">
 
-      <h3>One-Timers</h3>
+      <h3>Deflections</h3>
 
       <div class="stat-list">
 
         <div class="stat-row">
           <span class="stat-name">Shots</span>
-          <span class="stat-value" id="oneTimerShots">—</span>
+          <span class="stat-value" id="deflectionShots">—</span>
         </div>
 
         <div class="stat-row">
           <span class="stat-name">SV%</span>
-          <span class="stat-value" id="oneTimerSV">—</span>
+          <span class="stat-value" id="deflectionSV">—</span>
         </div>
 
         <div class="stat-row">
           <span class="stat-name">Goals</span>
-          <span class="stat-value" id="oneTimerGoals">—</span>
+          <span class="stat-value" id="deflectionGoals">—</span>
         </div>
 
       </div>
 
     </div>
 
+  </div>
+
+
+  <div class="section-heading">
+    <h3>Pass &amp; Possession</h3>
+    <p>Each tag on its own. A shot can carry several tags, so cards overlap. The league baseline is set so untagged shots average their actual goal rate (5.4%). Tagged shots get an xG factor, fitted so the average xG of each tagged group equals its target rate: royal road 36%, rebound 31.3%, screened 11.6%, deflection 12.5%, breakaway 32.7%, low-to-high 28.6%; double royal road (x1.35 on top) is provisional; turnover 1.15, draw 1.05. The factors live in the xg_tag_factors table. GSAx is expected goals minus actual goals, so positive is good.</p>
+  </div>
+
+  <div class="grid grid-3 section-space">
+
+    <div class="card">
+      <h3>Low-to-High Pass</h3>
+      <div class="stat-list">
+        <div class="stat-row">
+          <span class="stat-name">Shots</span>
+          <span class="stat-value" id="pcLowHighShots">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">SV%</span>
+          <span class="stat-value" id="pcLowHighSV">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">Goals</span>
+          <span class="stat-value" id="pcLowHighGoals">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">GSAx</span>
+          <span class="stat-value" id="pcLowHighGsax">—</span>
+        </div>
+      </div>
+      <div class="small-note">Shot came off a pass from low to high, so the goalie has to track the puck up and reset.</div>
+    </div>
 
     <div class="card">
 
@@ -2486,6 +2515,29 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
     </div>
 
+    <div class="card">
+      <h3>Double Royal Road</h3>
+      <div class="stat-list">
+        <div class="stat-row">
+          <span class="stat-name">Shots</span>
+          <span class="stat-value" id="pcDoubleShots">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">SV%</span>
+          <span class="stat-value" id="pcDoubleSV">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">Goals</span>
+          <span class="stat-value" id="pcDoubleGoals">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-name">GSAx</span>
+          <span class="stat-value" id="pcDoubleGsax">—</span>
+        </div>
+      </div>
+      <div class="small-note">A royal road pass with a second option available.</div>
+    </div>
+
   </div>
 
 
@@ -2493,29 +2545,28 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
 
     <div class="card">
 
-      <h3>Deflections</h3>
+      <h3>One-Timers</h3>
 
       <div class="stat-list">
 
         <div class="stat-row">
           <span class="stat-name">Shots</span>
-          <span class="stat-value" id="deflectionShots">—</span>
+          <span class="stat-value" id="oneTimerShots">—</span>
         </div>
 
         <div class="stat-row">
           <span class="stat-name">SV%</span>
-          <span class="stat-value" id="deflectionSV">—</span>
+          <span class="stat-value" id="oneTimerSV">—</span>
         </div>
 
         <div class="stat-row">
           <span class="stat-name">Goals</span>
-          <span class="stat-value" id="deflectionGoals">—</span>
+          <span class="stat-value" id="oneTimerGoals">—</span>
         </div>
 
       </div>
 
     </div>
-
 
     <div class="card">
 
@@ -2545,7 +2596,6 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       </div>
 
     </div>
-
 
     <div class="card">
 
@@ -2579,81 +2629,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
   </div>
 
 
-  <div class="section-heading">
-    <h3>Pass &amp; Possession</h3>
-    <p>Each tag on its own. A shot can carry several tags, so cards overlap. The league baseline is set so untagged shots average their actual goal rate (5.4%). Tagged shots get an xG factor, fitted so the average xG of each tagged group equals its target rate: royal road 36%, rebound 31.3%, screened 11.6%, deflection 12.5%, breakaway 32.7%, low-to-high 28.6%; double and triple royal road (x1.35, x1.50 on top) are provisional; turnover 1.15, draw 1.05. The factors live in the xg_tag_factors table. GSAx is expected goals minus actual goals, so positive is good.</p>
-  </div>
-
   <div class="grid grid-3 section-space">
-
-    <div class="card">
-      <h3>Low-to-High Pass</h3>
-      <div class="stat-list">
-        <div class="stat-row">
-          <span class="stat-name">Shots</span>
-          <span class="stat-value" id="pcLowHighShots">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">SV%</span>
-          <span class="stat-value" id="pcLowHighSV">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">Goals</span>
-          <span class="stat-value" id="pcLowHighGoals">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">GSAx</span>
-          <span class="stat-value" id="pcLowHighGsax">—</span>
-        </div>
-      </div>
-      <div class="small-note">Shot came off a pass from low to high, so the goalie has to track the puck up and reset.</div>
-    </div>
-
-    <div class="card">
-      <h3>Double Royal Road</h3>
-      <div class="stat-list">
-        <div class="stat-row">
-          <span class="stat-name">Shots</span>
-          <span class="stat-value" id="pcDoubleShots">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">SV%</span>
-          <span class="stat-value" id="pcDoubleSV">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">Goals</span>
-          <span class="stat-value" id="pcDoubleGoals">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">GSAx</span>
-          <span class="stat-value" id="pcDoubleGsax">—</span>
-        </div>
-      </div>
-      <div class="small-note">A royal road pass with a second option available.</div>
-    </div>
-
-    <div class="card">
-      <h3>Triple Royal Road</h3>
-      <div class="stat-list">
-        <div class="stat-row">
-          <span class="stat-name">Shots</span>
-          <span class="stat-value" id="pcTripleShots">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">SV%</span>
-          <span class="stat-value" id="pcTripleSV">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">Goals</span>
-          <span class="stat-value" id="pcTripleGoals">—</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-name">GSAx</span>
-          <span class="stat-value" id="pcTripleGsax">—</span>
-        </div>
-      </div>
-      <div class="small-note">A royal road pass with two more options after it.</div>
-    </div>
 
     <div class="card">
       <h3>Off a Turnover</h3>
@@ -2712,7 +2688,7 @@ try{ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){ document.docum
       <div class="field"><label for="plfResult">Result</label>
         <select id="plfResult" onchange="renderPassLanes()"><option value="">All</option><option value="goal">Goals</option><option value="save">Saves</option></select></div>
       <div class="field"><label for="plfType">Pass type</label>
-        <select id="plfType" onchange="renderPassLanes()"><option value="">All</option><option value="royal">Any royal road</option><option value="double">Double royal road</option><option value="triple">Triple royal road</option><option value="lowhigh">Low-to-high</option></select></div>
+        <select id="plfType" onchange="renderPassLanes()"><option value="">All</option><option value="royal">Any royal road</option><option value="double">Double royal road</option><option value="lowhigh">Low-to-high</option></select></div>
       <div class="field"><label for="plfFrom">Pass from</label>
         <select id="plfFrom" onchange="renderPassLanes()"></select></div>
       <div class="field"><label for="plfGame">Game</label>
