@@ -27,6 +27,8 @@ const ROUTES = {
   payment: () => import("../_lib/admin-payment.js"),
   // not admin-only: any signed-in goalie may send a film link (verified in the handler)
   "film-link": () => import("../_lib/submit-film-link.js"),
+  // same inbox email, for film uploaded directly on the site (owner or their coach only)
+  "film-upload": () => import("../_lib/film-upload-notice.js"),
   // called by the database when someone signs up; trusts nothing in the request (see the handler)
   "signup-alert": () => import("../_lib/admin-signup-alert.js"),
 };

@@ -30376,6 +30376,15 @@ async function uploadGameVideo(){
 
     }
 
+    // Tell the inbox, like a pasted film link does. Never blocks the upload.
+    if(rootId){
+      fetch("/api/admin/film-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: currentSession.access_token, videoId: rootId, fileCount: files.length })
+      }).catch(() => {});
+    }
+
     statusEl.textContent = forName
       ? (currentRole === "coach"
           ? `Uploaded for ${forName}. We'll tag it and the stats will appear in their account once it's approved.`
