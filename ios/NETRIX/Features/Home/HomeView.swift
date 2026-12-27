@@ -24,12 +24,18 @@ struct HomeView: View {
             .padding(.horizontal, NX.margin)
             .padding(.bottom, NX.S.xxl)
             .background(alignment: .top) {
-                if !store.games.isEmpty { HeroBackdrop() }
+                if !store.games.isEmpty || goaliePhoto != nil { HeroBackdrop(photo: goaliePhoto) }
             }
         }
         .refreshable { await app.refreshStore() }
         .hidesTabBarOnScroll()
         .nxScreen()
+    }
+
+    /// The goalie on screen: your own photo, or the goalie a coach picked.
+    private var goaliePhoto: UIImage? {
+        let own = app.selectedGoalieId == nil || app.selectedGoalieId == app.me?.id
+        return AvatarCodec.image(from: own ? app.me?.avatarURL : (store.profile?.avatarURL ?? app.selectedGoalie?.avatarURL))
     }
 
     @ViewBuilder private var content: some View {
@@ -50,6 +56,7 @@ struct HomeView: View {
                 hero
                 // Insight sits right under the score and its numbers, above This season.
                 insight.padding(.top, 34)
+                if app.me?.role == .goalie { ScoutReportCard().padding(.top, 12) }
                 season.padding(.top, 44)
                 stopping.padding(.top, 34)
                 goalsProfile.padding(.top, 34)
@@ -464,7 +471,7 @@ struct HomeView: View {
                 .buttonStyle(.plain)
             }
             VStack(spacing: 0) {
-                ForEach(Array(store.entries.prefix(3).enumerated()), id: \.element.id) { i, entry in
+                ForEach(Array(store.recentEntries.enumerated()), id: \.element.id) { i, entry in
                     NavigationLink(value: route(for: entry)) {
                         HStack(spacing: 12) {
                             FGThumb()
@@ -479,7 +486,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if i < min(3, store.entries.count) - 1 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                    if i < store.recentEntries.count - 1 { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
                 }
             }
             .padding(.horizontal, 14)
@@ -530,14 +537,21 @@ struct AdminEntryCard: View {
     }
 }
 
-/// Figma hero: the goalie photo, blurred, under a royal tint, fading into the page.
+/// Figma hero: the goalie's profile photo (or the stock one), blurred, under a royal tint, fading into the page.
 struct HeroBackdrop: View {
+    var photo: UIImage? = nil
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width + 60
             ZStack {
-                Image("HeroPhoto").resizable().scaledToFill().frame(width: w, height: 660).clipped().blur(radius: 6, opaque: true)
-                NX.royal.opacity(0.55)
+                if let photo {
+                    // Profile photos are 200 px, so they get a heavier blur, and a lighter tint keeps them recognisable.
+                    Image(uiImage: photo).resizable().interpolation(.high).scaledToFill().frame(width: w, height: 660).clipped().blur(radius: 14, opaque: true)
+                    NX.royal.opacity(0.35)
+                } else {
+                    Image("HeroPhoto").resizable().scaledToFill().frame(width: w, height: 660).clipped().blur(radius: 6, opaque: true)
+                    NX.royal.opacity(0.55)
+                }
                 LinearGradient(stops: [.init(color: FG.base.opacity(0.55), location: 0), .init(color: FG.base.opacity(0.35), location: 0.30),
                                        .init(color: FG.base.opacity(0.85), location: 0.75), .init(color: FG.base, location: 1)],
                                startPoint: .top, endPoint: .bottom)

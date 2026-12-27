@@ -49,12 +49,27 @@ enum APIClient {
         ])
     }
 
-    static func sendFilmLink(url: String, note: String?, game: String, jerseyColor: String?) async throws {
-        struct Done: Decodable { let ok: Bool? }
-        var body: [String: AnyEncodable] = ["url": AnyEncodable(url), "game": AnyEncodable(game)]
+    /// Emails the link to the analysts and saves it. Returns the saved row's id (nil if only the email went out).
+    static func sendFilmLink(_ link: FilmLink, note: String?, game: String) async throws -> String? {
+        struct Done: Decodable { let id: FlexID? }
+        var body: [String: AnyEncodable] = ["url": AnyEncodable(link.url), "game": AnyEncodable(game),
+                                            "opponent": AnyEncodable(link.opponent), "date": AnyEncodable(link.date)]
         if let note, !note.isEmpty { body["note"] = AnyEncodable(note) }
-        if let jerseyColor, !jerseyColor.isEmpty { body["jerseyColor"] = AnyEncodable(jerseyColor) }
-        let _: Done = try await post("api/admin/film-link", body)
+        if let jersey = link.jersey, !jersey.isEmpty { body["jerseyColor"] = AnyEncodable(jersey) }
+        if let goalie = link.goalieName, !goalie.isEmpty { body["goalie"] = AnyEncodable(goalie) }
+        let done: Done = try await post("api/admin/film-link", body)
+        return done.id?.value
+    }
+
+    /// Fixes the opponent and date of a link already sent (own links only; the analysts get an email).
+    static func updateFilmLink(id: String, opponent: String, date: String) async throws {
+        struct Done: Decodable { let updated: Bool? }
+        let _: Done = try await post("api/admin/film-link", ["updateId": AnyEncodable(id), "opponent": AnyEncodable(opponent), "date": AnyEncodable(date)])
+    }
+
+    /// Scout report data (api/scout): "get" for what's unlocked, "stats" for one season's verified numbers.
+    static func scout<T: Decodable>(action: String, season: String = "") async throws -> T {
+        try await post("api/scout", ["action": AnyEncodable(action), "season": AnyEncodable(season)], bearer: true)
     }
 
     /// A signed link (30 minutes) to stream a game film or clip the caller can see.
@@ -90,14 +105,15 @@ enum APIClient {
         try await post(path, fields)
     }
 
-    private static func post<T: Decodable>(_ path: String, _ fields: [String: AnyEncodable]) async throws -> T {
+    private static func post<T: Decodable>(_ path: String, _ fields: [String: AnyEncodable], bearer: Bool = false) async throws -> T {
         let session = try await SupabaseClient.shared.validSession()
         var body = fields
-        body["accessToken"] = AnyEncodable(session.accessToken)
+        if !bearer { body["accessToken"] = AnyEncodable(session.accessToken) }
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: path))
         request.httpMethod = "POST"
         request.timeoutInterval = 60
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if bearer { request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization") }
         request.httpBody = try JSONEncoder().encode(body)
         let data: Data
         let response: URLResponse

@@ -110,7 +110,7 @@ struct SubmitFlowView: View {
                 case .details: detailsStep
                 case .notes: notesStep
                 case .review: reviewStep
-                case .done: SubmittedView(opponent: opponent, date: date, viaLink: sentLink, onTrack: { dismiss() }, onHome: { dismiss() })
+                case .done: SubmittedView(opponent: opponent, date: date, viaLink: sentLink, onTrack: { dismiss(); app.pendingRoute = "history" }, onHome: { dismiss() })
                 }
             }
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
@@ -169,20 +169,26 @@ struct SubmitFlowView: View {
                     if let footageError {
                         Label(footageError, systemImage: "exclamationmark.circle").font(.nxBodyS).foregroundStyle(NX.error)
                     }
-                    if uploads.job == nil && !preparing {
+                    if !hasFilm && !preparing {
                         Text("or").font(.nxBodyS).foregroundStyle(NX.textMuted).frame(maxWidth: .infinity)
                         NXTextField(label: "Paste a video link", icon: "link", text: $link, keyboard: .URL,
                                     contentType: .URL, autocapitalization: .never, submitLabel: .done)
-                        Text("Make sure the link is viewable by anyone with it.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                        if !link.trimmed.isEmpty && !linkValid {
+                            Label((cleanLink?.count ?? 0) > 600 ? "That link is too long. Use the site's Share button to get a shorter one."
+                                  : "Paste the full link to your film, like https://drive.google.com/…", systemImage: "exclamationmark.circle")
+                                .font(.nxCaption).foregroundStyle(NX.error)
+                        } else {
+                            Text("Google Drive, Dropbox, Hudl, YouTube and others. Make sure anyone with the link can view it.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                        }
                     }
                 }
                 .padding(.horizontal, NX.margin)
             }
             .scrollDismissesKeyboard(.interactively)
             VStack(spacing: 4) {
-                Button("Continue") { useLink = uploads.job == nil; step = .details }
+                Button("Continue") { useLink = !hasFilm; step = .details }
                     .buttonStyle(.nxPrimary)
-                    .disabled(!(uploads.awaitingDetails && uploads.job?.state != .failed) && !linkValid)
+                    .disabled(!hasFilm && !linkValid)
                 if uploads.awaitingDetails && uploads.job?.state == .uploading {
                     Button("Cancel upload") { uploads.cancel() }.buttonStyle(.nxTertiary).frame(height: 44)
                 }
@@ -191,10 +197,11 @@ struct SubmitFlowView: View {
         }
     }
 
-    private var linkValid: Bool {
-        guard let url = URL(string: link.trimmed), let scheme = url.scheme?.lowercased() else { return false }
-        return (scheme == "https" || scheme == "http") && url.host != nil
-    }
+    /// Film picked or recorded for this submission. A different game still uploading doesn't count,
+    /// so a link can be sent while it finishes.
+    private var hasFilm: Bool { uploads.awaitingDetails && uploads.job?.state != .failed }
+    private var cleanLink: String? { FilmLinks.cleanURL(link) }
+    private var linkValid: Bool { cleanLink.map { $0.count <= 600 } ?? false }
 
     @ViewBuilder private var dropzone: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -359,17 +366,7 @@ struct SubmitFlowView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NX.S.l) {
                     Text("Game details").font(.nxH1).foregroundStyle(.white).padding(.top, NX.S.l)
-                    HStack(spacing: NX.S.m) {
-                        Image(systemName: "calendar").foregroundStyle(NX.textSecondary).frame(width: 20)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Game date").font(.nxCaption).foregroundStyle(NX.textMuted)
-                            DatePicker("Game date", selection: $date, in: ...Date(), displayedComponents: .date).labelsHidden()
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, NX.S.l).frame(height: 64)
-                    .background(RoundedRectangle(cornerRadius: 20).fill(NX.field))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(NX.borderSubtle))
+                    GameDateField(date: $date)
                     NXTextField(label: "Opponent", icon: "shield", text: $opponent, autocapitalization: .words)
                     label("Venue")
                     HStack { ForEach(["Home", "Away", "Neutral"], id: \.self) { v in ChoiceChip(title: v, selected: venue == v) { venue = v } } }
@@ -448,7 +445,7 @@ struct SubmitFlowView: View {
                     label("Footage")
                     HStack {
                         Image(systemName: useLink ? "link" : "film").foregroundStyle(NX.ice)
-                        Text(useLink ? link.trimmed : footageSummary).font(.nxBody).foregroundStyle(.white).lineLimit(1)
+                        Text(useLink ? (cleanLink ?? link.trimmed) : footageSummary).font(.nxBody).foregroundStyle(.white).lineLimit(1)
                         Spacer()
                     }
                     .nxCard(radius: NX.R.lg)
@@ -500,8 +497,14 @@ struct SubmitFlowView: View {
                     let g = "\(Fmt.isoDay.string(from: date)) vs \(opponent.trimmed) (\(venue)), final \(teamGoals)-\(oppGoals)"
                     var note = notes.trimmed
                     if !focus.isEmpty { note = "Focus: \(focus.sorted().joined(separator: ", "))\n" + note }
-                    try await APIClient.sendFilmLink(url: link.trimmed, note: note, game: g, jerseyColor: jersey.trimmed)
+                    guard let url = cleanLink else { throw AppError(message: "Go back and paste the full link to your film.") }
+                    // A coach's link names the goalie it's for.
+                    let goalie = app.selectedGoalieId == app.me?.id ? nil : app.selectedGoalie?.fullName
+                    try await FilmLinks.send(FilmLink(url: url, opponent: opponent.trimmed, date: Fmt.isoDay.string(from: date), jersey: jersey.trimmed,
+                                                      goalieName: goalie, teamGoals: Int(teamGoals), opponentGoals: Int(oppGoals), createdAt: Date()),
+                                             note: note, game: g)
                     sentLink = true
+                    Task { await app.refreshStore() }
                     Haptics.success()
                     step = .done
                 } catch { submitError = error.localizedDescription }
@@ -532,7 +535,7 @@ struct SubmittedView: View {
                 VStack(spacing: NX.S.l) {
                     HaloIcon(systemName: "checkmark", badge: false, tint: NX.success).padding(.top, NX.S.l)
                     Text(viaLink ? "Link sent" : "Game submitted").font(.nxH1).foregroundStyle(.white)
-                    Text(viaLink ? "We'll pull your film from the link and start the analysis. It shows in History once it's in."
+                    Text(viaLink ? "We'll pull your film from the link and start the analysis. It's in History as Pending, where you can still fix the opponent or date."
                                  : "An analyst will review it shortly. We will let you know when your report is ready.")
                         .font(.nxBody).foregroundStyle(NX.textSecondary).multilineTextAlignment(.center).padding(.horizontal, NX.S.l)
                     HStack(spacing: NX.S.m) {
@@ -591,5 +594,37 @@ struct StepLine: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The game date in the same field style as the text inputs. The whole row opens the calendar.
+struct GameDateField: View {
+    @Binding var date: Date
+    @State private var open = false
+    var body: some View {
+        VStack(spacing: 0) {
+            Button { Haptics.select(); withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } } label: {
+                HStack(spacing: NX.S.m) {
+                    Image(systemName: "calendar").foregroundStyle(NX.textSecondary).frame(width: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Game date").font(.nxCaption).foregroundStyle(NX.textMuted)
+                        Text(Fmt.longDate.string(from: date)).font(.nxBodyL).foregroundStyle(.white)
+                    }
+                    Spacer()
+                    Text(open ? "Done" : "Change").font(.nxLabel).foregroundStyle(NX.ice)
+                }
+                .padding(.horizontal, NX.S.l).frame(height: 64)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                DatePicker("Game date", selection: $date, in: ...Date(), displayedComponents: .date)
+                    .datePickerStyle(.graphical).labelsHidden().tint(NX.ice).environment(\.colorScheme, .dark)
+                    .padding(.horizontal, NX.S.s)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 20).fill(NX.field))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(NX.borderSubtle))
+        .onChange(of: date) { _, _ in withAnimation(.easeInOut(duration: 0.2)) { open = false } }
     }
 }

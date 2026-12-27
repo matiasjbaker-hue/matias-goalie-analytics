@@ -252,6 +252,8 @@ struct Shot: Decodable, Hashable {
         if let d = possessionSeconds { return d > 2 ? "extended" : "quick" }
         return "unknown"
     }
+    /// Any royal road tag (old triple tags still count).
+    var isRoyalRoad: Bool { crossIce || doubleRoyalRoad || tripleRoyalRoad }
     /// Website reboundTagKind: good / bad / goal from the rebound outcome tag.
     var reboundKind: String? {
         guard let t = reboundTag, !t.isEmpty else { return nil }
@@ -402,8 +404,12 @@ struct GameVideo: Decodable, Identifiable, Hashable {
     let publishedTimes: [String: Double]
     let cuts: [ClosedRange<Double>]
     let flags: [(t: Double, note: String)]
+    /// Set when this request is a pasted film link rather than an uploaded video.
+    let link: FilmLink?
 
-    static func == (l: GameVideo, r: GameVideo) -> Bool { l.id == r.id && l.reviewStatusRaw == r.reviewStatusRaw && l.gameId == r.gameId }
+    static func == (l: GameVideo, r: GameVideo) -> Bool {
+        l.id == r.id && l.reviewStatusRaw == r.reviewStatusRaw && l.gameId == r.gameId && l.requested == r.requested
+    }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     init(from decoder: Decoder) throws {
@@ -426,6 +432,16 @@ struct GameVideo: Decodable, Identifiable, Hashable {
         publishedTimes = marks?.times ?? [:]
         cuts = marks?.cuts ?? []
         flags = marks?.flags ?? []
+        link = nil
+    }
+
+    /// A film link shown as a pending game.
+    init(link l: FilmLink) {
+        id = FlexID(l.requestId); userId = nil; gameId = nil
+        requested = RequestedGame(date: l.date, opponent: l.opponent, team_goals: l.teamGoals, opponent_goals: l.opponentGoals)
+        status = "link"; reviewStatus = .received; createdAt = l.createdAt; approvedAt = nil; adminNote = nil
+        parentVideoId = nil; reviewStatusRaw = "received"; storagePath = nil; durationSeconds = nil; partOrder = nil
+        publishedTimes = [:]; cuts = []; flags = []; link = l
     }
 }
 

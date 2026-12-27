@@ -200,7 +200,6 @@ struct GameReport {
     let periodRows: [BreakdownRow]
     let situationRows: [BreakdownRow]
     let shotTypeRows: [BreakdownRow]
-    let locationRows: [BreakdownRow]
     let gradeRows: [BreakdownRow]
     let reboundZones: [ReboundZoneRow]
     let reboundSample: Int
@@ -246,28 +245,6 @@ struct GameReport {
             return row(label, shots.filter { $0.shotType == k || $0.shotType == k + " shot" })
         }.sorted { $0.shots > $1.shots }
         gradeRows = ["A+", "A", "B", "C"].compactMap { g in row(g, shots.filter { ($0.grade ?? "C") == g }) }
-
-        // Sided zones: pinned shots by position; unpinned sided labels alternate left / right.
-        var counters: [String: Int] = [:], zones: [String: (Int, Int)] = [:]
-        for s in shots {
-            var label: String
-            if let x = s.locX, let y = s.locY { label = ShotRules.zoneFromPin(x, y) }
-            else {
-                let raw = (s.location ?? "").trimmingCharacters(in: .whitespaces)
-                let key = raw.lowercased()
-                if raw.isEmpty { label = "Unknown" }
-                else if key == "point" { label = "Middle point" }
-                else if ShotRules.sidedBases.contains(key) {
-                    let ck = key + "|" + (s.isGoal ? "goal" : "save")
-                    let n = counters[ck] ?? 0; counters[ck] = n + 1
-                    label = (n % 2 == 0 ? "Left " : "Right ") + key
-                } else { label = raw }
-            }
-            let z = zones[label] ?? (0, 0)
-            zones[label] = (z.0 + 1, z.1 + (s.isGoal ? 1 : 0))
-        }
-        locationRows = zones.map { BreakdownRow(label: $0.key, shots: $0.value.0, saves: nil, goals: $0.value.1) }
-            .sorted { $0.shots > $1.shots }
 
         // Rebound control by zone (sum of every row for the game)
         func s(_ k: KeyPath<ReboundControl, Int>) -> Int { rebounds.reduce(0) { $0 + $1[keyPath: k] } }

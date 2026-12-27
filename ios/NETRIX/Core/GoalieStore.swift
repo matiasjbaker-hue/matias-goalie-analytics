@@ -104,7 +104,10 @@ final class GoalieStore: ObservableObject {
                 .map { GameMetrics(game: $0, shots: shotsByGame[$0.id.value] ?? [], rebounds: reboundsByGame[$0.id.value] ?? []) }
                 .sorted { ($0.game.date ?? .distantPast) > ($1.game.date ?? .distantPast) }
             // Film whose game already exists is shown as that game; the rest are open requests.
-            requests = videos.filter { $0.gameId == nil && $0.reviewStatus != .approved && ($0.status ?? "") != "clip" }
+            // Pasted film links wait here too until their film is added.
+            let films = videos.filter { ($0.status ?? "") != "clip" }
+            let links = await FilmLinks.pending(goalieId: goalieId, goalieName: profiles.first?.fullName, games: gameRows, films: films)
+            requests = films.filter { $0.gameId == nil && $0.reviewStatus != .approved } + links.map { GameVideo(link: $0) }
             notes = noteRows
             access = accessRows.first
             approvedFilms = videos.filter { $0.gameId != nil && ($0.status ?? "") != "clip" }
@@ -132,6 +135,12 @@ final class GoalieStore: ObservableObject {
     var entries: [GameEntry] {
         let all = requests.map { GameEntry(kind: .request($0)) } + games.map { GameEntry(kind: .analysed($0)) }
         return all.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+
+    /// Home's short list: up to two games still being worked on, then the newest reports.
+    var recentEntries: [GameEntry] {
+        let waiting = entries.filter { $0.video != nil }.prefix(2)
+        return Array((waiting + entries.filter { $0.metrics != nil }).prefix(3))
     }
 
     // MARK: Seasons (same rules as the website's season picker)
@@ -315,6 +324,8 @@ extension GoalieStore {
         puckByGame = Dictionary(grouping: puck, by: { $0.gameId ?? "" })
         self.games = games.map { GameMetrics(game: $0, shots: byGame[$0.id.value] ?? [], rebounds: reboundsByGame[$0.id.value] ?? []) }
         requests = decode(#"[{"id":99,"user_id":"sample","review_status":"in_review","created_at":"\#(ISO8601DateFormatter().string(from: Date()))","requested_game":{"date":"\#(Fmt.isoDay.string(from: Date()))","opponent":"Bay Storm","team_goals":2,"opponent_goals":1,"goalie_note":"Watch my post integration.","focus_areas":["Positioning"]}}]"#)
+        requests.append(GameVideo(link: FilmLink(ownerId: "sample", url: "https://drive.google.com/file/d/sample", opponent: "River City", date: Fmt.isoDay.string(from: Date().addingTimeInterval(-86400)),
+                                                 teamGoals: 3, opponentGoals: 2, createdAt: Date().addingTimeInterval(-3600))))
         notes = decode(#"[{"id":1,"text":"Strong lateral movement. Work on tracking the second-chance rebound earlier.","game_id":1,"created_at":"\#(ISO8601DateFormatter().string(from: Date().addingTimeInterval(-7200)))"}]"#)
     }
 }

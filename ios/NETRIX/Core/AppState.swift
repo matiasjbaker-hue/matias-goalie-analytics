@@ -116,6 +116,9 @@ final class AppState: ObservableObject {
     }
 
     func refreshStore(force: Bool = true) async {
+        #if DEBUG
+        if Self.debugScreen != nil { return } // sample data has no session to refresh
+        #endif
         guard let id = selectedGoalieId else { return }
         await store.load(goalieId: id, force: force)
         if store.error == .signedOut { await signOut() }
@@ -170,7 +173,7 @@ extension AppState {
     func applyDebugScreen(_ screen: String) {
         let json = #"[{"id":"sample","full_name":"Alex Morgan","role":"goalie","team":"Northside Wolves","season":"2026-27","level":"U18 · AAA / Elite","catches":"L"}]"#
         me = (try? JSONDecoder().decode([Profile].self, from: Data(json.utf8)))?.first
-        if screen == "avatar" || screen == "crop" { me?.avatarURL = AvatarCodec.dataURL(from: Self.debugPhoto) }
+        if screen == "avatar" || screen == "crop" || screen == "homephoto" { me?.avatarURL = AvatarCodec.dataURL(from: Self.debugPhoto) }
         selectedGoalieId = "sample"
         switch screen {
         case "intro": UserDefaults.standard.set(false, forKey: "seenIntro"); phase = .signedOut

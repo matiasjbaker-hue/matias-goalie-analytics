@@ -19,8 +19,9 @@ struct SkillTrendsView: View {
                     recentForm(sorted)
                     baseline(sorted)
                     peerCard
-                    stopping
-                    factors(sorted)
+                    let trends = inlineTrends(sorted)
+                    stopping(trends)
+                    factors(sorted, trends)
                     seasonLong(sorted)
                     focus
                 }
@@ -147,25 +148,37 @@ struct SkillTrendsView: View {
                 Text(movers.isEmpty ? "Performance has stayed roughly flat over your last \(recentG.count) games compared to the \(priorG.count) before that — no clear trend yet."
                      : "Comparing your last \(recentG.count) games to the \(priorG.count) before that: " + movers.map { "\($0.label) \($0.tone == .up ? "improved" : "dropped") (\($0.fmt($0.prior)) → \($0.fmt($0.recent)))" }.joined(separator: "; ") + ".")
                     .font(.sora(13)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(signals, id: \.label) { s in
-                        VStack(alignment: .leading, spacing: 4) {
-                            StatName(text: s.label, font: .sora(11), color: .white.opacity(0.6))
-                            Text("\(s.tone == .up ? "▲ IMPROVING" : s.tone == .down ? "▼ DECLINING" : "– STEADY")").font(.sora(10, .bold))
-                                .foregroundStyle(s.tone == .up ? NX.success : s.tone == .down ? NX.error : .white.opacity(0.6))
-                            Text(s.fmt(s.recent)).font(.sora(20, .light)).foregroundStyle(.white).monospacedDigit()
-                            Text("was \(s.fmt(s.prior)) in the previous \(priorG.count) games").font(.sora(10)).foregroundStyle(.white.opacity(0.5))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.05)))
+                // One row of cards, number first (website signal cards).
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(signals, id: \.label) { signalCard($0, prior: priorG.count).containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 10) }
                     }
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
                 formChart(sorted, recent: Set(recentG.map(\.game.id.value)), prior: Set(priorG.map(\.game.id.value)))
                 Text("Bright bars = the last \(recentG.count) games used above. Muted bars = the \(priorG.count) games compared against.").font(.nxCaption).foregroundStyle(NX.textMuted)
             }
         }
         .fgCard(padding: 16)
+    }
+
+    private func toneColor(_ t: GameKPI.Tone) -> Color { t == .up ? NX.success : t == .down ? NX.error : .white.opacity(0.65) }
+
+    private func signalCard(_ s: Signal, prior: Int) -> some View {
+        let c = toneColor(s.tone)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(s.fmt(s.recent)).font(.sora(26, .semibold)).foregroundStyle(s.tone == .flat ? .white : c).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            StatName(text: s.label, font: .sora(11, .semibold), color: .white.opacity(0.7))
+            Text(s.tone == .up ? "▲ Improving" : s.tone == .down ? "▼ Declining" : "– Steady").font(.sora(10, .bold)).foregroundStyle(c)
+                .padding(.horizontal, 9).padding(.vertical, 4).background(Capsule().fill(c.opacity(0.14)))
+            Text("was \(s.fmt(s.prior)) in the \(prior) before").font(.sora(10)).foregroundStyle(.white.opacity(0.5)).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.05)))
+        .overlay(alignment: .top) { Rectangle().fill(c.opacity(s.tone == .flat ? 0.4 : 1)).frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
     struct Signal { let label: String; let fmt: (Double) -> String; let recent: Double; let prior: Double; let tone: GameKPI.Tone }
@@ -232,31 +245,42 @@ struct SkillTrendsView: View {
                     .font(.sora(13)).foregroundStyle(.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(Dictionary(grouping: rows, by: \.0.group).sorted { a, b in (rows.firstIndex { $0.0.group == a.key } ?? 0) < (rows.firstIndex { $0.0.group == b.key } ?? 0) }), id: \.key) { group, items in
                     Text(group).font(.sora(12, .bold)).foregroundStyle(.white).padding(.top, 6)
-                    ForEach(items, id: \.0.label) { d, s, r in
-                        HStack(alignment: .firstTextBaseline) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                StatName(text: d.label, font: .sora(12), color: .white.opacity(0.8))
-                                Text("Season \(d.fmt(s.0!)) (\(s.1) \(d.noun))").font(.sora(10)).foregroundStyle(.white.opacity(0.45))
-                            }
-                            Spacer()
-                            if let rv = r.0, r.1 >= d.minN {
-                                let delta = rv - s.0!, tone = classify(delta, d.thr, d.lowerIsBetter)
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text("\(d.fmt(rv))").font(.sora(13, .semibold)).foregroundStyle(.white).monospacedDigit()
-                                    Text("\(tone == .up ? "▲" : tone == .down ? "▼" : "–") \(delta >= 0 ? "+" : "−")\(String(format: d.pts ? "%.1f" : "%.2f", abs(delta)))\(d.pts ? " pts" : "")\(r.1 < d.minN * 2 && tone != .flat ? " (small sample)" : "")")
-                                        .font(.sora(10, .semibold)).foregroundStyle(tone == .up ? NX.success : tone == .down ? NX.error : .white.opacity(0.5))
-                                }
-                            } else {
-                                Text(r.1 > 0 ? "\(r.0.map(d.fmt) ?? "—") · too few" : "No recent data").font(.sora(11)).foregroundStyle(.white.opacity(0.45))
-                            }
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 10) {
+                        GridRow {
+                            Text("Stat").frame(maxWidth: .infinity, alignment: .leading)
+                            Text("Last \(w)").gridColumnAlignment(.trailing)
+                            Text("Change").gridColumnAlignment(.trailing)
+                            Text("Read").gridColumnAlignment(.leading)
                         }
+                        .font(.sora(10, .semibold)).foregroundStyle(.white.opacity(0.5))
+                        ForEach(items, id: \.0.label) { d, s, r in baselineRow(d, s, r) }
                     }
                 }
-                Text("Baseline is your whole season. A stat is only judged once the recent games have enough of that shot or play; small samples swing a lot.")
+                Text("Baseline is your whole season. A stat is only judged once the recent games have enough of that shot or play; small samples (*) swing a lot.")
                     .font(.nxCaption).foregroundStyle(NX.textMuted)
             }
         }
         .fgCard(padding: 16)
+    }
+
+    /// Every column uses the same small text size, as the website's table does.
+    @ViewBuilder private func baselineRow(_ d: Def, _ s: (Double?, Int), _ r: (Double?, Int)) -> some View {
+        let judged = r.0 != nil && r.1 >= d.minN
+        let delta = (r.0 ?? 0) - (s.0 ?? 0)
+        let tone = judged ? classify(delta, d.thr, d.lowerIsBetter) : .flat
+        GridRow {
+            VStack(alignment: .leading, spacing: 2) {
+                StatName(text: d.label, font: .sora(12), color: .white.opacity(0.85))
+                Text("Season \(d.fmt(s.0 ?? 0)) (\(s.1) \(d.noun))").font(.sora(10)).foregroundStyle(.white.opacity(0.45))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(r.1 > 0 ? (r.0.map(d.fmt) ?? "—") : "—").foregroundStyle(.white.opacity(judged ? 1 : 0.5))
+            Text(judged ? "\(delta >= 0 ? "+" : "−")\(String(format: d.pts ? "%.1f" : "%.2f", abs(delta)))\(d.pts ? " pts" : "")" : "—").foregroundStyle(toneColor(tone))
+            Text(!judged ? "Too few" : (tone == .up ? "▲ Improving" : tone == .down ? "▼ Declining" : "– Steady") + (r.1 < d.minN * 2 && tone != .flat ? "*" : ""))
+                .foregroundStyle(toneColor(tone)).frame(width: 78, alignment: .leading)
+        }
+        .font(.sora(11, .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
     }
 
     // MARK: Vs peers (Supabase rpc peer_benchmarks, anonymous averages)
@@ -319,31 +343,81 @@ struct SkillTrendsView: View {
 
     // MARK: Stopping + incremental game factors (website renderIncremental)
 
-    private var stopping: some View {
+    struct Chip { let window: Int; let value: String?; let word: String; let tone: GameKPI.Tone }
+
+    /// Website renderInlineTrends: the last 3 and last 5 games against the season, for each stat below.
+    private func inlineTrends(_ sorted: [GameMetrics]) -> [String: [Chip]] {
+        let season = ctx(sorted)
+        let windows = [3, 5].map { ($0, sorted.count > $0 ? ctx(Array(sorted.suffix($0))) : nil) }
+        var out: [String: [Chip]] = [:]
+        for d in defs where Self.inlineStats.contains(d.label) {
+            guard let base = d.calc(season).0 else { continue }
+            out[d.label] = windows.map { w, c in
+                guard let c else { return Chip(window: w, value: nil, word: "Need more games", tone: .flat) }
+                let r = d.calc(c)
+                guard let v = r.0, r.1 >= d.minN else { return Chip(window: w, value: nil, word: "Too few \(d.noun)", tone: .flat) }
+                let tone = classify(v - base, d.thr, d.lowerIsBetter)
+                // More or fewer shots isn't good or bad, so those only say higher or lower.
+                let neutral = d.label.hasPrefix("Shots per")
+                let word = neutral ? (tone == .up ? "▲ Higher" : tone == .down ? "▼ Lower" : "– In line")
+                                   : (tone == .up ? "▲ Improving" : tone == .down ? "▼ Declining" : "– Steady")
+                return Chip(window: w, value: d.fmt(v), word: word, tone: neutral ? .flat : tone)
+            }
+        }
+        return out
+    }
+    private static let inlineStats: Set<String> = [
+        "SV% above expected", "GSAx per 60", "High-danger SV%", "Good rebound %", "Rush SV%", "Screened SV%", "One-timer SV%", "Rebound-shot SV%",
+        "Shots per 60", "Goals per 60", "Shots per game", "Extended-possession SV%", "Quick-release SV%", "Quality start %",
+    ]
+
+    /// Two chips side by side, one line each: "Last 3  91.2%  ▲ Improving".
+    @ViewBuilder private func chips(_ list: [Chip]?) -> some View {
+        if let list {
+            HStack(spacing: 8) {
+                ForEach(list, id: \.window) { c in
+                    (Text("Last \(c.window)  ").foregroundStyle(.white.opacity(0.5))
+                     + Text(c.value.map { $0 + "  " } ?? "").foregroundStyle(.white).fontWeight(.semibold)
+                     + Text(c.word).foregroundStyle(toneColor(c.tone)))
+                        .font(.sora(10)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 9).frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(c.value == nil ? 0.02 : 0.06)))
+                        .overlay(alignment: .leading) { Rectangle().fill(toneColor(c.tone).opacity(c.tone == .flat ? 0.35 : 1)).frame(width: 3) }
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                }
+            }
+        }
+    }
+
+    private func stopping(_ trends: [String: [Chip]]) -> some View {
         let shots = store.seasonShots
         let a = ShotAdvanced(shots)
         let hd = SubsetStats(shots.filter(\.isHighDangerByLocation))
         let g = store.seasonRebounds.reduce(0) { $0 + $1.good }, b = store.seasonRebounds.reduce(0) { $0 + $1.bad }
         return VStack(alignment: .leading, spacing: 10) {
             Text("Stopping").font(.fgSection).foregroundStyle(.white).padding(.top, 6)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                stat("SV% above expected", a.shots > 0 ? Fmt.signed(a.actualSV - a.expectedSV) + "%" : "—")
-                stat("GSAx", a.shots > 0 ? String(format: "%.2f", a.gsax) : "—")
-                stat("High-danger SV%", hd.sv.map { String(format: "%.1f%%", $0) } ?? "—")
-                stat("Good rebound %", g + b > 0 ? String(format: "%.1f%%", Double(g) / Double(g + b) * 100) : "—")
-            }
+            stat("SV% above expected", a.shots > 0 ? Fmt.signed(a.actualSV - a.expectedSV) + "%" : "—", trends["SV% above expected"])
+            stat("GSAx", a.shots > 0 ? String(format: "%.2f", a.gsax) : "—", trends["GSAx per 60"], note: "Last 3 and last 5 are per 60 minutes.")
+            stat("High-danger SV%", hd.sv.map { String(format: "%.1f%%", $0) } ?? "—", trends["High-danger SV%"])
+            stat("Good rebound %", g + b > 0 ? String(format: "%.1f%%", Double(g) / Double(g + b) * 100) : "—", trends["Good rebound %"])
         }
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FGCardLabel(text: label)
-            Text(value).font(.sora(26, .light)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+    private func stat(_ label: String, _ value: String, _ trend: [Chip]?, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                FGCardLabel(text: label)
+                Spacer()
+                Text(value).font(.sora(24, .light)).foregroundStyle(.white).monospacedDigit().lineLimit(1)
+            }
+            chips(trend)
+            if let note, trend != nil { Text(note).font(.nxCaption).foregroundStyle(NX.textMuted) }
         }
         .fgCard(padding: 16, radius: 22)
     }
 
-    @ViewBuilder private func factors(_ sorted: [GameMetrics]) -> some View {
+    @ViewBuilder private func factors(_ sorted: [GameMetrics], _ trends: [String: [Chip]]) -> some View {
         let shots = store.seasonShots
         let s = SummaryMetrics(games: sorted)
         let rush = SubsetStats(shots.filter(\.rush)), screen = SubsetStats(shots.filter(\.screened))
@@ -354,23 +428,24 @@ struct SkillTrendsView: View {
         let best = svs.max(), worst = svs.min()
         VStack(alignment: .leading, spacing: 10) {
             Text("Incremental game factors").font(.fgSection).foregroundStyle(.white).padding(.top, 6)
-            factor("Rush defence", [("Rush SV%", pct(rush.sv)), ("Rush goals", "\(rush.goals)"), ("Rush shots", "\(rush.shots)")])
-            factor("Net-front", [("Screened SV%", pct(screen.sv)), ("One-timer SV%", pct(one.sv)), ("Rebound-shot SV%", pct(reb.sv))])
-            factor("Workload", [("Shots per 60", Fmt.num(s.shotsPer60, digits: 1)), ("Goals per 60", Fmt.num(s.gaa, digits: 2)), ("Shots per game", Fmt.num(s.shotsPerGame, digits: 1))])
-            factor("Release context", [("Extended-possession SV%", pct(ext.sv)), ("Quick-release SV%", pct(quick.sv)), ("Shots with a release tag", "\(ext.shots + quick.shots) of \(shots.count)")])
-            factor("Quality starts", [("Quality start %", svs.isEmpty ? "—" : pct(Double(qs) / Double(svs.count) * 100)), ("Quality starts", svs.isEmpty ? "—" : "\(qs) of \(svs.count)"), ("Really bad starts (<85%)", svs.isEmpty ? "—" : "\(rbs)")])
-            factor("Consistency", [("Best game SV%", pct(best)), ("Worst game SV%", pct(worst)), ("Swing", best.flatMap { b in worst.map { String(format: "%.1f pts", b - $0) } } ?? "—")])
+            factor("Rush defence", [("Rush SV%", pct(rush.sv)), ("Rush goals", "\(rush.goals)"), ("Rush shots", "\(rush.shots)")], trends)
+            factor("Net-front", [("Screened SV%", pct(screen.sv)), ("One-timer SV%", pct(one.sv)), ("Rebound-shot SV%", pct(reb.sv))], trends)
+            factor("Workload", [("Shots per 60", Fmt.num(s.shotsPer60, digits: 1)), ("Goals per 60", Fmt.num(s.gaa, digits: 2)), ("Shots per game", Fmt.num(s.shotsPerGame, digits: 1))], trends)
+            factor("Release context", [("Extended-possession SV%", pct(ext.sv)), ("Quick-release SV%", pct(quick.sv)), ("Shots with a release tag", "\(ext.shots + quick.shots) of \(shots.count)")], trends)
+            factor("Quality starts", [("Quality start %", svs.isEmpty ? "—" : pct(Double(qs) / Double(svs.count) * 100)), ("Quality starts", svs.isEmpty ? "—" : "\(qs) of \(svs.count)"), ("Really bad starts (<85%)", svs.isEmpty ? "—" : "\(rbs)")], trends)
+            factor("Consistency", [("Best game SV%", pct(best)), ("Worst game SV%", pct(worst)), ("Swing", best.flatMap { b in worst.map { String(format: "%.1f pts", b - $0) } } ?? "—")], trends)
             Text("A quality start is a game at .915 or better.").font(.nxCaption).foregroundStyle(NX.textMuted)
         }
     }
 
     private func pct(_ v: Double?) -> String { v.map { String(format: "%.1f%%", $0) } ?? "—" }
 
-    private func factor(_ title: String, _ rows: [(String, String)]) -> some View {
+    private func factor(_ title: String, _ rows: [(String, String)], _ trends: [String: [Chip]] = [:]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.sora(14, .semibold)).foregroundStyle(.white)
             ForEach(rows, id: \.0) { r in
-                HStack { Text(r.0).font(.sora(12)).foregroundStyle(.white.opacity(0.6)); Spacer(); Text(r.1).font(.sora(14, .semibold)).foregroundStyle(.white).monospacedDigit() }
+                HStack { StatName(text: r.0, color: .white.opacity(0.6)); Spacer(); Text(r.1).font(.sora(14, .semibold)).foregroundStyle(.white).monospacedDigit() }
+                chips(trends[r.0])
             }
         }
         .fgCard(padding: 16, radius: 20)

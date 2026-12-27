@@ -45,6 +45,7 @@ struct MainTabView: View {
             }
             // Room for the floating bar and its fade, so the last row always scrolls fully clear of both.
             .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 112 : 0) }
+            .environment(\.isTabBarHidden, barHidden)
             .environment(\.setTabBarHidden) { hide in
                 guard hide != barHidden else { return }
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { barHidden = hide }
@@ -142,6 +143,8 @@ extension MainTabView {
         case "inbox": homePath.append(AppRoute.inbox)
         case "notifsettings": tab = .profile; profilePath.append(AppRoute.notifications)
         case "avatar": tab = .profile
+        case "scout": homePath.append(AppRoute.scout)
+        case "link": if let v = store.requests.first(where: { $0.link != nil }) { homePath.append(AppRoute.request(v)) }
         default: break
         }
     }
@@ -222,41 +225,55 @@ private struct AdminRoute: View {
 
 private struct SetTabBarHiddenKey: EnvironmentKey { static let defaultValue: (Bool) -> Void = { _ in } }
 extension EnvironmentValues {
+    var isTabBarHidden: Bool {
+        get { self[IsTabBarHiddenKey.self] }
+        set { self[IsTabBarHiddenKey.self] = newValue }
+    }
     var setTabBarHidden: (Bool) -> Void {
         get { self[SetTabBarHiddenKey.self] }
         set { self[SetTabBarHiddenKey.self] = newValue }
     }
 }
 
+private struct IsTabBarHiddenKey: EnvironmentKey { static let defaultValue = false }
+
 /// On a tab's main page: scrolling down hides the floating bar, scrolling up (or reaching the
-/// top) brings it back, so it never sits over what you're reading.
+/// top) brings it back, so it never sits over what you're reading or about to tap.
 private struct HidesTabBarOnScroll: ViewModifier {
     @Environment(\.setTabBarHidden) private var setHidden
+    // The real state: the bar also comes back on its own when a page opens or closes.
+    @Environment(\.isTabBarHidden) private var hidden
     @State private var anchor: CGFloat = 0
-    @State private var hidden = false
+
+    struct Position: Equatable { let y: CGFloat; let maxY: CGFloat }
 
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
-            content.onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in
-                update(y)
-            }
+            content.onScrollGeometryChange(for: Position.self, of: { g in
+                Position(y: g.contentOffset.y + g.contentInsets.top,
+                         maxY: g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height)
+            }) { _, p in update(p) }
         } else {
-            content
+            // iOS 17 can't report the scroll position, so follow the finger instead.
+            content.simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { v in
+                if v.translation.height < -24 { set(true) } else if v.translation.height > 24 { set(false) }
+            })
         }
     }
 
-    private func update(_ y: CGFloat) {
-        if y < 40 { anchor = y; set(false); return }
+    private func update(_ p: Position) {
+        // The bounce at the end of the page isn't scrolling up: without this the bar came back over the last button.
+        let y = min(p.y, max(0, p.maxY))
+        if y < 24 { anchor = y; set(false); return }
         if hidden {
             if y > anchor { anchor = y } else if anchor - y > 24 { anchor = y; set(false) }
         } else {
-            if y < anchor { anchor = y } else if y - anchor > 24 { anchor = y; set(true) }
+            if y < anchor { anchor = y } else if y - anchor > 16 { anchor = y; set(true) }
         }
     }
 
     private func set(_ h: Bool) {
         guard h != hidden else { return }
-        hidden = h
         setHidden(h)
     }
 }
@@ -279,6 +296,7 @@ enum AppRoute: Hashable {
     case admin
     case personalInfo, athleteInfo, teamLevel, notifications, accountSettings, help
     case inbox
+    case scout
 }
 
 extension View {
@@ -304,6 +322,7 @@ extension View {
             case .accountSettings: AccountSettingsView()
             case .help: HelpView()
             case .inbox: InboxView()
+            case .scout: ScoutReportView()
             }
         }
     }

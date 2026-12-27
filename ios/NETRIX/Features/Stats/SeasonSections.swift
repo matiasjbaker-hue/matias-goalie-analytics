@@ -147,34 +147,69 @@ struct ShotSituationsView: View {
     @State private var laneType = "all"
     @State private var laneFrom = ""
     @State private var laneGame = ""
+    @State private var mapType = ""
+    @State private var mapSituation = ""
+
+    /// Website shot map filters.
+    private static let mapTypes = [("", "All shot types"), ("wrist", "Wrist"), ("slap", "Slap"), ("snap", "Snap"), ("flick", "Flick"),
+                                   ("backhand", "Backhand"), ("deke", "Deke"), ("wraparound", "Wraparound")]
+    private static let mapSituations: [(String, String, (Shot) -> Bool)] = [
+        ("", "All situations", { _ in true }), ("rush", "Rush", { $0.rush }), ("rebound", "Rebound", { $0.isReboundShot }),
+        ("screened", "Screened", { $0.screened }), ("breakaway", "Breakaway", { $0.breakaway }), ("onetimer", "One-timer", { $0.isOneTimer }),
+        ("royal", "Royal road", { $0.isRoyalRoad }), ("double", "Double royal road", { $0.doubleRoyalRoad }),
+        ("lowhigh", "Low-to-high", { $0.passLowToHigh }), ("deflection", "Deflection", { $0.deflection }),
+        ("extended", "Extended possession", { $0.releaseCategory == "extended" }), ("quick", "Quick release", { $0.releaseCategory == "quick" }),
+        ("turnover", "Off a turnover", { $0.turnoverShot }), ("draw", "Off a draw", { $0.drawShot }),
+    ]
+
+    private func shotMapCard(_ shots: [Shot]) -> some View {
+        let filtered = !mapType.isEmpty || !mapSituation.isEmpty
+        let test = Self.mapSituations.first { $0.0 == mapSituation }?.2 ?? { _ in true }
+        let list = shots.filter { (mapType.isEmpty || $0.shotType == mapType || $0.shotType == mapType + " shot") && test($0) }
+        let pinned = list.filter { $0.locX != nil }.count, goals = list.filter(\.isGoal).count
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                FGCardLabel(text: "Shot map")
+                Spacer()
+                if filtered {
+                    Button("Reset") { Haptics.select(); mapType = ""; mapSituation = "" }
+                        .font(.sora(12, .semibold)).foregroundStyle(NX.ice)
+                        .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                        .accessibilityLabel("Reset shot map filters")
+                }
+            }
+            Text("Every pinned shot this season, as seen from your net.").font(.nxCaption).foregroundStyle(NX.textMuted)
+            HStack(spacing: 8) {
+                filterMenu("Shot type", $mapType, Self.mapTypes)
+                filterMenu("Situation", $mapSituation, Self.mapSituations.map { ($0.0, $0.1) })
+            }
+            ShotMapView(shots: list, onTap: { detail = $0 }).clipShape(RoundedRectangle(cornerRadius: 10))
+            ShotMapLegend()
+            Text(filtered
+                 ? (list.isEmpty ? "No shots match those filters."
+                    : "\(list.count) shot\(list.count == 1 ? "" : "s") match, \(goals) goal\(goals == 1 ? "" : "s") against, SV% \(pct(SubsetStats(list).sv)). \(pinned) \(pinned == 1 ? "has" : "have") a pinned location.")
+                 : pinned == 0 ? "No pinned shots yet. Shots tagged on the rink map appear here. Older shots were tagged by zone only, so they can't be plotted."
+                 : "\(pinned) of \(shots.count) shots have a pinned location\(pinned < shots.count ? " (older shots were tagged by zone only, so they aren't plotted)." : ".") Tap a dot for details.")
+                .font(.nxCaption).foregroundStyle(NX.textMuted)
+        }
+        .fgCard(padding: 16)
+    }
 
     var body: some View {
         let shots = store.seasonShots
-        let pinned = shots.filter { $0.locX != nil }.count
         let situations: [(String, [Shot])] = [
             ("Rush / transition", shots.filter(\.rush)), ("Breakaways", shots.filter(\.breakaway)),
             ("Rebound shots", shots.filter(\.isReboundShot)), ("Screened shots", shots.filter(\.screened)),
-            ("One-timers", shots.filter(\.isOneTimer)), ("Royal road", shots.filter(\.crossIce)),
             ("Deflections", shots.filter(\.deflection)),
-            ("Extended possession (shot in stride)", shots.filter { $0.releaseCategory == "extended" }),
-            ("Quick release", shots.filter { $0.releaseCategory == "quick" }),
         ]
         let pass: [(String, (Shot) -> Bool)] = [
-            ("Low-to-high pass", { $0.passLowToHigh }), ("Double royal road", { $0.doubleRoyalRoad }),
-            ("Triple royal road", { $0.tripleRoyalRoad }), ("Off a turnover", { $0.turnoverShot }), ("Off a draw", { $0.drawShot }),
+            ("Low-to-high pass", { $0.passLowToHigh }), ("Royal road", { $0.crossIce }), ("Double royal road", { $0.doubleRoyalRoad }),
+            ("One-timers", { $0.isOneTimer }), ("Extended possession (shot in stride)", { $0.releaseCategory == "extended" }),
+            ("Quick release", { $0.releaseCategory == "quick" }), ("Off a turnover", { $0.turnoverShot }), ("Off a draw", { $0.drawShot }),
         ]
         let passTagged = shots.filter { s in pass.contains { $0.1(s) } }.count
         SectionScreen(title: "Shot situations", subtitle: "Find the situations, shot qualities and play types that give you the most room to improve.") {
-            VStack(alignment: .leading, spacing: 10) {
-                FGCardLabel(text: "Shot map")
-                Text("Every pinned shot this season, as seen from your net.").font(.nxCaption).foregroundStyle(NX.textMuted)
-                ShotMapView(shots: shots, onTap: { detail = $0 }).clipShape(RoundedRectangle(cornerRadius: 10))
-                ShotMapLegend()
-                Text(pinned == 0 ? "No pinned shots yet. Shots tagged on the rink map appear here. Older shots were tagged by zone only, so they can't be plotted."
-                     : "\(pinned) of \(shots.count) shots have a pinned location\(pinned < shots.count ? " (older shots were tagged by zone only, so they aren't plotted)." : ".") Tap a dot for details.")
-                    .font(.nxCaption).foregroundStyle(NX.textMuted)
-            }
-            .fgCard(padding: 16)
+            shotMapCard(shots)
 
             sectionTitle("Situation-specific performance", "Use these breakdowns to identify technical or tactical situations that deserve more practice.")
             grid2 { ForEach(situations, id: \.0) { situationCard($0.0, SubsetStats($0.1)) } }
@@ -187,7 +222,7 @@ struct ShotSituationsView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 FGCardLabel(text: "Development priority")
-                Text(priority(situations)).font(.sora(14)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                Text(priority(situations + pass.map { ($0.0, shots.filter($0.1)) })).font(.sora(14)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
             }
             .fgCard(padding: 16)
         }
@@ -218,8 +253,8 @@ struct ShotSituationsView: View {
     private func lanesCard(_ shots: [Shot]) -> some View {
         let base = shots.filter { ShotMapView.passOrigin($0) != nil }
         let types: [String: (Shot) -> Bool] = [
-            "royal": { $0.crossIce || $0.doubleRoyalRoad || $0.tripleRoyalRoad }, "double": { $0.doubleRoyalRoad },
-            "triple": { $0.tripleRoyalRoad }, "lowhigh": { $0.passLowToHigh },
+            "royal": { $0.isRoyalRoad }, "double": { $0.doubleRoyalRoad },
+            "lowhigh": { $0.passLowToHigh },
         ]
         let list = base.filter { s in
             (laneResult == "all" || (laneResult == "goal") == s.isGoal) && (laneType == "all" || types[laneType]!(s))
@@ -230,7 +265,7 @@ struct ShotSituationsView: View {
             FGCardLabel(text: "Passing lanes before the shot")
             HStack(spacing: 8) {
                 filterMenu("Result", $laneResult, [("all", "All"), ("goal", "Goals"), ("save", "Saves")])
-                filterMenu("Pass", $laneType, [("all", "All passes"), ("royal", "Royal road (any)"), ("double", "Double royal road"), ("triple", "Triple royal road"), ("lowhigh", "Low-to-high")])
+                filterMenu("Pass", $laneType, [("all", "All passes"), ("royal", "Royal road (any)"), ("double", "Double royal road"), ("lowhigh", "Low-to-high")])
             }
             HStack(spacing: 8) {
                 filterMenu("From", $laneFrom, [("", "From anywhere")] + ShotMapView.passAnchors.keys.sorted().map { ($0, ShotMapView.passLabels[$0] ?? $0) })
@@ -265,20 +300,23 @@ struct ShotSituationsView: View {
         let order = ["5v5", "4v4", "3v3", "4v5", "3v5", "3v4", "5v6", "5v4", "5v3", "4v3"]
         let cats: [(ShotRules.Strength, String)] = [(.even, "Even strength"), (.outnumbered, "Penalty kill (outnumbered)"), (.advantage, "Power play (we have the advantage)")]
         var rows: [[String]] = []
+        var headings: Set<Int> = []
         for (c, label) in cats {
             let list = shots.filter { ShotRules.strength($0.strength) == c }
             guard !list.isEmpty else { continue }
-            rows.append(r(label, SubsetStats(list)))
-            for st in order where ShotRules.strength(st) == c {
-                let sub = list.filter { $0.strength == st }
-                if !sub.isEmpty { rows.append(r("   " + st, SubsetStats(sub))) }
+            // Category rows are headings only; the numbers live on the exact-skater rows.
+            headings.insert(rows.count)
+            rows.append([label])
+            let rank = { (st: String) in order.firstIndex(of: st) ?? 99 }
+            for (st, sub) in Dictionary(grouping: list, by: { $0.strength ?? "" }).sorted(by: { (rank($0.key), $0.key) < (rank($1.key), $1.key) }) {
+                rows.append(r("   " + st, SubsetStats(sub)))
             }
         }
         let untagged = shots.filter { ShotRules.strength($0.strength) == .untagged }
         if !untagged.isEmpty { rows.append(r("Not tagged", SubsetStats(untagged))) }
         if !shots.isEmpty { rows.append(r("All shots", SubsetStats(shots))) }
         return TableCard(title: "Game strength", headers: ["Strength", "Shots", "GA", "SV%", "xGA", "GSAx"], rows: rows,
-                         note: rows.isEmpty ? "No shots yet." : "Strength is tagged on each shot (5v5, 4v5...). Penalty kill = your team is short-handed.")
+                         note: rows.isEmpty ? "No shots yet." : "Strength is tagged on each shot (5v5, 4v5...). Penalty kill = your team is short-handed.", headingRows: headings)
     }
     private func r(_ label: String, _ s: SubsetStats) -> [String] {
         [label, "\(s.shots)", "\(s.goals)", pct(s.sv), s.xga.map { String(format: "%.2f", $0) } ?? "—", signed2(s.gsax)]

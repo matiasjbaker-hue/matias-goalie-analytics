@@ -3,7 +3,7 @@ import UIKit
 
 /// The website's game PDF (generateGameReportPDF), as a printable multi-page document: the same
 /// sections in the same order (header, Performance Summary, Period Breakdown, period detail,
-/// situations, shot types, locations, rebound control, puck playing), plus the analyst's feedback.
+/// situations, shot types, rebound control, puck playing), plus the analyst's feedback.
 /// Every number comes from GameReport, the same data the game page shows.
 enum ReportExporter {
     @MainActor
@@ -73,7 +73,6 @@ private final class ReportLayout {
         periodDetail()
         breakdown("Shot Situations", "Situation", report.situationRows)
         breakdown("Shot Types", "Shot Type", report.shotTypeRows)
-        breakdown("Shot Locations", "Location", report.locationRows)
         rebounds()
         puck()
         feedback()

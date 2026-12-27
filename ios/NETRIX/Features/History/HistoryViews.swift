@@ -170,9 +170,13 @@ private struct FilterSheet: View {
 struct AnalysisProgressView: View {
     let video: GameVideo
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var app: AppState
     @EnvironmentObject private var store: GoalieStore
+    @State private var editing = false
 
-    private var entry: GameEntry { GameEntry(kind: .request(video)) }
+    /// The request as it is now, so an edited date shows straight away.
+    private var current: GameVideo { store.requests.first { $0.id == video.id } ?? video }
+    private var entry: GameEntry { GameEntry(kind: .request(current)) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -187,15 +191,19 @@ struct AnalysisProgressView: View {
                             StatusChip(status: entry.status)
                         }
                         Spacer()
+                        if let link = current.link, link.ownerId == app.me?.id {
+                            Button("Edit") { editing = true }.font(.nxLabel).foregroundStyle(NX.ice)
+                                .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Edit opponent and date")
+                        }
                     }
                     .nxCard(radius: 20)
 
                     VStack(alignment: .leading, spacing: NX.S.l) {
                         Overline("Status", color: NX.textMuted)
                         StepLine(title: "Submitted",
-                                 subtitle: "Footage received" + (video.createdAt.map { " · \(Fmt.dayMonth.string(from: $0)), \($0.formatted(date: .omitted, time: .shortened))" } ?? ""),
+                                 subtitle: (video.link == nil ? "Footage received" : "Link received") + (video.createdAt.map { " · \(Fmt.dayMonth.string(from: $0)), \($0.formatted(date: .omitted, time: .shortened))" } ?? ""),
                                  state: .done)
-                        StepLine(title: "In review", subtitle: video.reviewStatus == .received ? "Waiting for an analyst" : "Analyst is reviewing your game",
+                        StepLine(title: "In review", subtitle: video.link != nil ? "We'll add your film from the link you sent" : video.reviewStatus == .received ? "Waiting for an analyst" : "Analyst is reviewing your game",
                                  state: video.reviewStatus == .received ? .todo : .active)
                         StepLine(title: "Report ready", subtitle: "You will see it in History", state: .todo)
                     }
@@ -240,12 +248,55 @@ struct AnalysisProgressView: View {
             .padding(.bottom, NX.S.s)
         }
         .nxScreen()
+        .sheet(isPresented: $editing) {
+            if let link = current.link {
+                EditLinkSheet(link: link).presentationDetents([.medium, .large])
+                    .presentationBackground(Color(hex: 0x111318)).presentationCornerRadius(28)
+            }
+        }
     }
 
     private var subtitle: String {
         var parts: [String] = []
         if let d = entry.date { parts.append(Fmt.shortDate.string(from: d)) }
-        if let r = video.requested, let t = r.team_goals, let o = r.opponent_goals { parts.append("\(t)–\(o)") }
+        if let r = current.requested, let t = r.team_goals, let o = r.opponent_goals { parts.append("\(t)–\(o)") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Fix the opponent or game date of a film link already sent.
+private struct EditLinkSheet: View {
+    let link: FilmLink
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var opponent = ""
+    @State private var date = Date()
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NX.S.l) {
+            Text("Edit game details").font(.nxH2).foregroundStyle(.white)
+            NXTextField(label: "Opponent", icon: "shield", text: $opponent, autocapitalization: .words)
+            GameDateField(date: $date)
+            if let error { Label(error, systemImage: "exclamationmark.circle").font(.nxBodyS).foregroundStyle(NX.error) }
+            Spacer(minLength: 0)
+            Button("Save changes", action: save).buttonStyle(.nxPrimary(loading: saving)).disabled(saving || opponent.trimmed.isEmpty)
+        }
+        .padding(NX.margin).padding(.top, NX.S.s)
+        .onAppear { opponent = link.opponent; date = DateParse.parse(link.date) ?? link.createdAt }
+    }
+
+    private func save() {
+        saving = true; error = nil
+        Task {
+            defer { saving = false }
+            do {
+                try await FilmLinks.update(link, opponent: opponent.trimmed, date: Fmt.isoDay.string(from: date))
+                await app.refreshStore()
+                Haptics.success()
+                dismiss()
+            } catch { self.error = error.localizedDescription }
+        }
     }
 }

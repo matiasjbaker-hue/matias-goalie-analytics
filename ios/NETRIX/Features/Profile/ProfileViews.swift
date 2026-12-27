@@ -31,6 +31,11 @@ struct ProfileView: View {
                         NavigationLink(value: AppRoute.teamLevel) { ListRow(icon: "slider.horizontal.3", title: "Team & competition level") }
                     }
                 }
+                if app.me?.role == .goalie {
+                    group("Recruiting") {
+                        NavigationLink(value: AppRoute.scout) { ListRow(icon: "doc.text", title: "Scouting report") }
+                    }
+                }
                 group("Preferences") {
                     NavigationLink(value: AppRoute.notifications) { ListRow(icon: "bell", title: "Notification preferences") }
                     NavigationLink(value: AppRoute.accountSettings) { ListRow(icon: "lock", title: "Account settings") }

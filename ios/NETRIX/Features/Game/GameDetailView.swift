@@ -281,7 +281,6 @@ struct GameDetailView: View {
             if !r.gradeRows.isEmpty {
                 simple("Shot quality", "Grade", r.gradeRows, note: "A+ = most dangerous chances. Goals on B/C shots are the ones a goalie owns most.")
             }
-            if !r.locationRows.isEmpty { simple("Shot location", "Location", r.locationRows) }
             if !r.reboundZones.isEmpty {
                 TableCard(title: "Rebound control", headers: ["Zone", "Held", "Reb", "GA", "Ctrl %"],
                           rows: r.reboundZones.map { [$0.label, "\($0.held)", "\($0.reb)", "\($0.goals)", $0.ctrlPct.map { String(format: "%.0f%%", $0) } ?? "—"] })
@@ -503,13 +502,15 @@ struct TableCard: View {
     var svColumn: Int? = nil
     var svValues: [Double?] = []
     var note: String? = nil
+    /// Rows that are group headings: bold, no numbers.
+    var headingRows: Set<Int> = []
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 3) {
                 Text(title).font(.fgCardLabel).tracking(12 * 0.06).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
                 StatInfoButton(StatGlossary.terms(in: ([title] + headers).joined(separator: " | ")))
             }
-            MiniTable(headers: headers, rows: rows, svColumn: svColumn, svValues: svValues)
+            MiniTable(headers: headers, rows: rows, svColumn: svColumn, svValues: svValues, headingRows: headingRows)
             if let note { Text(note).font(.nxCaption).foregroundStyle(NX.textMuted) }
         }
         .fgCard(padding: 16)
@@ -521,6 +522,7 @@ struct MiniTable: View {
     let rows: [[String]]
     var svColumn: Int? = nil
     var svValues: [Double?] = []
+    var headingRows: Set<Int> = []
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
             GridRow {
@@ -530,6 +532,10 @@ struct MiniTable: View {
                 }
             }
             ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
+                if headingRows.contains(r) {
+                    Text(row[0]).font(.sora(13, .semibold)).foregroundStyle(.white).padding(.top, r == 0 ? 0 : 6)
+                        .gridCellColumns(headers.count).accessibilityAddTraits(.isHeader)
+                } else {
                 GridRow {
                     ForEach(Array(row.enumerated()), id: \.offset) { i, cell in
                         Text(cell).font(.sora(13, i == 0 ? .regular : .semibold)).monospacedDigit()
@@ -537,6 +543,7 @@ struct MiniTable: View {
                             .lineLimit(i == 0 ? 2 : 1).minimumScaleFactor(0.7)
                             .frame(maxWidth: i == 0 ? .infinity : nil, alignment: i == 0 ? .leading : .trailing)
                     }
+                }
                 }
             }
         }
