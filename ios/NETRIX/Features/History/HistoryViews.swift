@@ -250,7 +250,7 @@ struct AnalysisProgressView: View {
         .nxScreen()
         .sheet(isPresented: $editing) {
             if let link = current.link {
-                EditLinkSheet(link: link).presentationDetents([.medium, .large])
+                EditLinkSheet(link: link).presentationDetents([.large])
                     .presentationBackground(Color(hex: 0x111318)).presentationCornerRadius(28)
             }
         }
@@ -276,11 +276,16 @@ private struct EditLinkSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NX.S.l) {
-            Text("Edit game details").font(.nxH2).foregroundStyle(.white)
-            NXTextField(label: "Opponent", icon: "shield", text: $opponent, autocapitalization: .words)
-            GameDateField(date: $date)
-            if let error { Label(error, systemImage: "exclamationmark.circle").font(.nxBodyS).foregroundStyle(NX.error) }
-            Spacer(minLength: 0)
+            // Scrolls, so the open calendar never pushes Save off a small screen.
+            ScrollView {
+                VStack(alignment: .leading, spacing: NX.S.l) {
+                    Text("Edit game details").font(.nxH2).foregroundStyle(.white)
+                    NXTextField(label: "Opponent", icon: "shield", text: $opponent, autocapitalization: .words)
+                    GameDateField(date: $date)
+                    if let error { Label(error, systemImage: "exclamationmark.circle").font(.nxBodyS).foregroundStyle(NX.error) }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
             Button("Save changes", action: save).buttonStyle(.nxPrimary(loading: saving)).disabled(saving || opponent.trimmed.isEmpty)
         }
         .padding(NX.margin).padding(.top, NX.S.s)

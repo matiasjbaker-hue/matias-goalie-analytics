@@ -98,7 +98,7 @@ struct ScoutReportView: View {
                     }
                 }
                 .buttonStyle(.nxPrimary(loading: making))
-                .padding(.horizontal, NX.margin).padding(.bottom, NX.S.s)
+                .padding(.horizontal, NX.margin).padding(.top, NX.S.m).padding(.bottom, NX.S.s)
             }
         }
         .nxScreen()

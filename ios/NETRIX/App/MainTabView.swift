@@ -43,8 +43,6 @@ struct MainTabView: View {
                     NavigationStack(path: $profilePath) { ProfileView().withAppDestinations() }
                 }
             }
-            // Room for the floating bar and its fade, so the last row always scrolls fully clear of both.
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: atRoot ? 112 : 0) }
             .environment(\.isTabBarHidden, barHidden)
             .environment(\.setTabBarHidden) { hide in
                 guard hide != barHidden else { return }
@@ -76,7 +74,11 @@ struct MainTabView: View {
         }
         .task(id: app.selectedGoalieId) {
             #if DEBUG
-            if let screen = AppState.debugScreen { openDebug(screen); return }
+            if let screen = AppState.debugScreen {
+                // A page opened while the splash is still fading out never gets touches.
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                openDebug(screen); return
+            }
             #endif
             await app.refreshStore(force: false)
         }
@@ -248,10 +250,16 @@ private struct HidesTabBarOnScroll: ViewModifier {
     struct Position: Equatable { let y: CGFloat; let maxY: CGFloat }
 
     func body(content: Content) -> some View {
+        // Room for the floating bar, so the last row always scrolls clear of it. It has to sit on the page
+        // itself: an inset outside the NavigationStack doesn't reach the scroll view.
+        tracked(content.contentMargins(.bottom, 112, for: .scrollContent))
+    }
+
+    @ViewBuilder private func tracked(_ content: some View) -> some View {
         if #available(iOS 18.0, *) {
             content.onScrollGeometryChange(for: Position.self, of: { g in
                 Position(y: g.contentOffset.y + g.contentInsets.top,
-                         maxY: g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height)
+                         maxY: g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.bounds.height)
             }) { _, p in update(p) }
         } else {
             // iOS 17 can't report the scroll position, so follow the finger instead.

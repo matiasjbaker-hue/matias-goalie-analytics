@@ -160,6 +160,7 @@ struct SubmitFlowView: View {
 
     private var footageStep: some View {
         VStack(spacing: 0) {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: NX.S.l) {
                     Text("Add your game footage").font(.nxH1).foregroundStyle(.white).padding(.top, NX.S.l)
@@ -180,11 +181,17 @@ struct SubmitFlowView: View {
                         } else {
                             Text("Google Drive, Dropbox, Hudl, YouTube and others. Make sure anyone with the link can view it.").font(.nxCaption).foregroundStyle(NX.textMuted)
                         }
+                        Color.clear.frame(height: 1).id("linkEnd")
                     }
                 }
                 .padding(.horizontal, NX.margin)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Keep the whole link field above Continue while the keyboard is up.
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                withAnimation { proxy.scrollTo("linkEnd", anchor: .bottom) }
+            }
+            }
             VStack(spacing: 4) {
                 Button("Continue") { useLink = !hasFilm; step = .details }
                     .buttonStyle(.nxPrimary)
