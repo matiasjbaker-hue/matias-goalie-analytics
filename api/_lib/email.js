@@ -411,9 +411,9 @@ export function contactAddress() {
 }
 
 // Extra people who get a copy of internal alerts (signup alerts, film links).
-// Override with INTERNAL_COPY_TO (comma separated); set it to "none" to turn off.
+// Nobody by default. Set INTERNAL_COPY_TO (comma separated) to add addresses.
 export function internalCopyAddresses() {
-  const raw = process.env.INTERNAL_COPY_TO == null ? "nik@usedine.com" : String(process.env.INTERNAL_COPY_TO);
+  const raw = process.env.INTERNAL_COPY_TO == null ? "none" : String(process.env.INTERNAL_COPY_TO);
   if (raw.trim().toLowerCase() === "none") return [];
   const me = contactAddress().toLowerCase();
   return raw.split(",").map((x) => x.trim()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x) && x.toLowerCase() !== me);
