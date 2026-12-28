@@ -183,6 +183,15 @@ async function updateLink(req, res, { accessToken, updateId, opponent, date }) {
       res.status(400).json({ error: "Enter the opponent and the game date." });
       return;
     }
+    // Read what's saved now, so an unchanged "Save" doesn't send a second,
+    // identical email, and a real change can say what it was before.
+    let before = null;
+    try {
+      const cur = await fetch(`${SUPABASE_URL}/rest/v1/film_links?id=eq.${id}&user_id=eq.${encodeURIComponent(user.id)}&select=opponent,game_date,game_text`, { headers: serviceHeaders() });
+      const curRows = cur.ok ? await cur.json() : [];
+      before = curRows[0] || null;
+    } catch (e) { /* fall through: treat as changed */ }
+    const unchanged = !!before && String(before.opponent || "").trim().toLowerCase() === opp.toLowerCase() && String(before.game_date || "") === dateOk;
     const patch = await fetch(`${SUPABASE_URL}/rest/v1/film_links?id=eq.${id}&user_id=eq.${encodeURIComponent(user.id)}`, {
       method: "PATCH",
       headers: serviceHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
@@ -194,14 +203,19 @@ async function updateLink(req, res, { accessToken, updateId, opponent, date }) {
       return;
     }
     const row = rows[0];
+    if (unchanged) {
+      res.status(200).json({ updated: true });
+      return;
+    }
     try {
       const email = await import("./email.js");
       if (email.emailConfigured()) {
         let profile = null;
         try { profile = await getProfile(user.id); } catch (e) { /* name is optional */ }
         const name = oneLine((profile && profile.full_name) || user.email || "A goalie", 80);
-        const text = `${name} changed the game details on a film link they sent.\n\nNew details: ${row.game_text}\nLink: ${row.url}\nAccount email: ${user.email || "unknown"}\n\nUse these details when you add the game.`;
-        const html = `<p><strong>${email.escapeHtml(name)}</strong> changed the game details on a film link they sent.</p><p>New details: <strong>${email.escapeHtml(row.game_text)}</strong><br>Link: <a href="${email.escapeHtml(row.url)}">${email.escapeHtml(row.url)}</a><br>Account email: ${email.escapeHtml(user.email || "unknown")}</p><p>Use these details when you add the game.</p>`;
+        const was = before && before.game_text ? `Was: ${before.game_text}\n` : "";
+        const text = `${name} changed the game details on a film link they sent.\n\n${was}New details: ${row.game_text}\nLink: ${row.url}\nAccount email: ${user.email || "unknown"}\n\nUse these details when you add the game.`;
+        const html = `<p><strong>${email.escapeHtml(name)}</strong> changed the game details on a film link they sent.</p><p>${before && before.game_text ? `Was: ${email.escapeHtml(before.game_text)}<br>` : ""}New details: <strong>${email.escapeHtml(row.game_text)}</strong><br>Link: <a href="${email.escapeHtml(row.url)}">${email.escapeHtml(row.url)}</a><br>Account email: ${email.escapeHtml(user.email || "unknown")}</p><p>Use these details when you add the game.</p>`;
         await email.sendInternal(await email.makeTransport(), {
           from: email.fromAddress(),
           replyTo: user.email || email.contactAddress(),
