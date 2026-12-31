@@ -64,6 +64,8 @@ struct SubmitFlowView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var showFiles = false
     @State private var preparing = false
+    /// How much of the picked video has been read (or downloaded from iCloud), when iOS says.
+    @State private var prepared: Progress?
     @State private var footageError: String?
     @State private var link = ""
     @State private var useLink = false
@@ -215,8 +217,13 @@ struct SubmitFlowView: View {
         VStack(spacing: NX.S.m) {
             if preparing {
                 ProgressView().tint(NX.ice).scaleEffect(1.3).frame(height: 48)
-                Text("Preparing video…").font(.sora(16, .semibold)).foregroundStyle(.white)
-                Text("Large games can take a minute.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    let done = prepared?.fractionCompleted ?? 0
+                    Text(done > 0 && done < 1 ? "Preparing video… \(Int(done * 100))%" : "Preparing video…")
+                        .font(.sora(16, .semibold)).foregroundStyle(.white).monospacedDigit()
+                }
+                Text("Videos kept in iCloud have to download to your iPhone first.").font(.nxCaption).foregroundStyle(NX.textMuted)
+                    .multilineTextAlignment(.center)
             } else if let state = uploadState {
                 ZStack {
                     Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
@@ -261,9 +268,12 @@ struct SubmitFlowView: View {
     private func importPhoto(_ item: PhotosPickerItem) async {
         footageError = nil
         preparing = true
-        defer { preparing = false; photoItem = nil }
+        defer { preparing = false; prepared = nil; photoItem = nil }
         do {
-            guard let movie = try await item.loadTransferable(type: PickedMovie.self) else {
+            let picked: PickedMovie? = try await withCheckedThrowingContinuation { c in
+                prepared = item.loadTransferable(type: PickedMovie.self) { c.resume(with: $0) }
+            }
+            guard let movie = picked else {
                 footageError = "That video couldn't be opened. Try another one, or use Files."; return
             }
             await startUpload(movie.url)
@@ -280,7 +290,14 @@ struct SubmitFlowView: View {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).\(url.pathExtension)")
         do {
-            try FileManager.default.copyItem(at: url, to: tmp)
+            // Off the main thread, so the screen doesn't freeze while a big file is copied or downloaded.
+            try await Task.detached(priority: .userInitiated) {
+                var coordination: NSError?, copy: Error?
+                NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &coordination) { ready in
+                    do { try FileManager.default.copyItem(at: ready, to: tmp) } catch { copy = error }
+                }
+                if let e = coordination ?? copy { throw e }
+            }.value
             await startUpload(tmp)
         } catch {
             footageError = "That file couldn't be read. Make sure it's fully downloaded, then try again."

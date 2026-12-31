@@ -136,7 +136,7 @@ struct ScoutReportView: View {
         let short = s.games < s.minGames
         return VStack(alignment: .leading, spacing: 12) {
             FGCardLabel(text: "Not available yet")
-            Text(short ? "Unlocks at \(s.minGames) games reviewed from film. You have \(s.games), so \(s.minGames - s.games) more to go."
+            Text(short ? "Unlocks at \(s.minGames) reviewed games. You have \(s.games). Upload \(s.minGames - s.games) more and you can download it."
                  : "This account doesn't have active access to the scouting report right now.")
                 .font(.sora(14)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
             if short { ProgressView(value: Double(s.games), total: Double(max(1, s.minGames))).tint(NX.ice) }
@@ -318,7 +318,7 @@ enum ScoutPDF {
         // Strongest situations (right)
         let rx: CGFloat = 305, rw: CGFloat = 250, sh = 36 + CGFloat(max(st.splits.count, 1)) * 50
         box(CGRect(x: rx, y: rowY, width: rw, height: sh), .white)
-        text("STRONGEST SITUATIONS", rx + 14, rowY + 22, 8, bold: true, green, spacing: 1)
+        text("WHERE HE IS STRONGEST", rx + 14, rowY + 22, 8, bold: true, green, spacing: 1)
         if st.splits.isEmpty { text("More tagged games will unlock situation breakdowns.", rx + 14, rowY + 48, 9, ink, maxWidth: rw - 28) }
         let top = max(st.splits.map(\.gsax).max() ?? 1, 1)
         for (i, s) in st.splits.enumerated() {

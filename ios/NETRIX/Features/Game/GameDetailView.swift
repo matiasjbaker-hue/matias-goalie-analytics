@@ -83,7 +83,7 @@ struct GameDetailView: View {
     private var pdfButtons: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("PDF report").font(.fgSection).foregroundStyle(.white)
-            Text("The full game report: summary, periods, shot quality, situations, shot types, locations, rebounds and puck playing.")
+            Text("The full game report: summary, periods, shot quality, situations, shot types, rebounds and puck playing.")
                 .font(.sora(13)).foregroundStyle(.white.opacity(0.65))
             HStack(spacing: 10) {
                 Button { if pdfURL == nil { makePDF(current) }; savingPDF = pdfURL != nil } label: {

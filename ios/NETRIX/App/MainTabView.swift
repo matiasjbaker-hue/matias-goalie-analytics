@@ -81,6 +81,8 @@ struct MainTabView: View {
             }
             #endif
             await app.refreshStore(force: false)
+            // Asked once, when the goalie's games are on screen; otherwise report alerts could never arrive.
+            if store.hasLoaded { await ReportWatcher.requestPermissionIfNeeded() }
         }
         .onChange(of: app.pendingRoute) { _, route in if let route { open(route); app.pendingRoute = nil } }
         .onAppear { if let route = app.pendingRoute { open(route); app.pendingRoute = nil } }

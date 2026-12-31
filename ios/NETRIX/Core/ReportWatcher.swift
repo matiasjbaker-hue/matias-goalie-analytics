@@ -62,7 +62,7 @@ enum ReportWatcher {
                 out.append(Change(title: "Analyst review started", body: "An analyst is reviewing vs \(opp).", route: "request:\(r.id.value)", pref: .reports))
             case .needsAttention:
                 out.append(Change(title: "Your game needs attention", body: r.adminNote ?? "The analyst needs something from you for vs \(opp).",
-                                  route: "request:\(r.id.value)", pref: .reports))
+                                  route: "request:\(r.id.value)", pref: .feedback))
             default: break
             }
         }
@@ -122,7 +122,10 @@ enum ReportWatcher {
             let videos: [GameVideo] = try await db.select("game_videos",
                 query: "\(q)&parent_video_id=is.null&select=id,user_id,game_id,requested_game,status,review_status,admin_note,created_at")
             let notes: [CoachNote] = (try? await db.select("coach_notes", query: "goalie_id=eq.\(uid)&select=id,text,game_id,created_at")) ?? []
-            let requests = videos.filter { $0.gameId == nil && $0.reviewStatus != .approved && ($0.status ?? "") != "clip" }
+            let films = videos.filter { ($0.status ?? "") != "clip" }
+            // Pasted links count too, so this matches what the app itself remembers.
+            let links = await FilmLinks.pending(goalieId: uid, goalieName: nil, games: games, films: films)
+            let requests = films.filter { $0.gameId == nil && $0.reviewStatus != .approved } + links.map { GameVideo(link: $0) }
             let old = loadSnapshot(uid)
             post(diff(old: old, games: games, requests: requests, notes: notes))
             save(snapshot(games: games, requests: requests, notes: notes), for: uid)

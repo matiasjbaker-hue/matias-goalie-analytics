@@ -46,18 +46,24 @@ final class UploadManager: NSObject, ObservableObject {
 
     var backgroundCompletionHandler: (() -> Void)?
 
-    private let ioQueue = DispatchQueue(label: "netrix.upload.io", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "netrix.upload.io", qos: .userInitiated)
     private var inFlight: [Int: URLSessionTask] = [:]
     /// Parts whose file is being cut from the source video, not yet handed to the session.
     private var preparing: Set<Int> = []
     private var inFlightBytes: [Int: Int64] = [:]
-    private let maxQueuedParts = 12
+    private static let minQueuedParts = 12, maxQueuedParts = 400
+    private static let spaceToKeepFree: Int64 = 2_000_000_000
+    /// False after a launch until iOS has reported the parts that finished while the app was closed,
+    /// so those aren't sent a second time.
+    private var reconnected = false
+    private var isFinishing = false
+    private var isRefreshingLinks = false
 
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.background(withIdentifier: AppConfig.uploadSessionID)
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
-        config.httpMaximumConnectionsPerHost = 4
+        config.httpMaximumConnectionsPerHost = 6
         config.timeoutIntervalForResource = 60 * 60 * 24
         let queue = OperationQueue.main
         return URLSession(configuration: config, delegate: self, delegateQueue: queue)
@@ -108,7 +114,7 @@ final class UploadManager: NSObject, ObservableObject {
         let id = UUID().uuidString
         let ext = file.pathExtension.isEmpty ? "mp4" : file.pathExtension.lowercased()
         let dest = Self.jobDir(id).appendingPathComponent("source.\(ext)")
-        // The film is moved (not copied) into the app, but up to 12 parts (300 MB) are cut ahead of the upload.
+        // The film is moved (not copied) into the app, but at least 12 parts (300 MB) are cut ahead of the upload.
         let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage ?? Int64.max
         if free < 500_000_000 {
@@ -139,9 +145,11 @@ final class UploadManager: NSObject, ObservableObject {
                   requested: nil, jerseyColor: nil)
         save()
         recomputeProgress()
+        reconnected = true
         enqueueParts()
+        // Asked on the side: the film is already uploading while the question is on screen.
         if UserDefaults.standard.object(forKey: "notify.uploads") as? Bool ?? true {
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            Task { await ReportWatcher.requestPermissionIfNeeded() }
         }
     }
 
@@ -187,7 +195,14 @@ final class UploadManager: NSObject, ObservableObject {
                     for t in tasks {
                         if let n = self.partNumber(of: t), t.state == .running || t.state == .suspended { self.inFlight[n] = t }
                     }
-                    self.enqueueParts()
+                    if self.reconnected { self.enqueueParts(); return }
+                    // Woken by iOS: urlSessionDidFinishEvents carries on once every finished part is reported.
+                    guard self.backgroundCompletionHandler == nil else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        guard self.backgroundCompletionHandler == nil else { return }
+                        self.reconnected = true
+                        self.enqueueParts()
+                    }
                 }
             }
         case .finishing:
@@ -237,53 +252,75 @@ final class UploadManager: NSObject, ObservableObject {
         return Int(parts[1])
     }
 
+    /// How many parts may wait in the system's queue. Once the app is closed iOS only wakes it when the whole
+    /// queue is done, and waits longer each time, so as much of the game as fits on the phone is queued up front.
+    private func queueLimit(partSize: Int) -> Int {
+        let free = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage ?? 0
+        let room = Int(max(0, free - Self.spaceToKeepFree) / Int64(max(1, partSize)))
+        return min(Self.maxQueuedParts, max(Self.minQueuedParts, inFlight.count + room))
+    }
+
     private func enqueueParts() {
-        guard let j = job, j.state == .uploading else { return }
+        guard reconnected, let j = job, j.state == .uploading else { return }
         if j.completed.count == j.totalParts {
             if j.requested != nil { Task { await finish() } }
             return
         }
         let pending = (1...j.totalParts).filter { j.completed[$0] == nil && inFlight[$0] == nil && !preparing.contains($0) }
-        let slots = max(0, maxQueuedParts - inFlight.count - preparing.count)
+        guard !pending.isEmpty else { return }
+        let slots = max(0, queueLimit(partSize: j.partSize) - inFlight.count - preparing.count)
         let batch = Array(pending.prefix(slots))
         guard !batch.isEmpty else { return }
         let jobId = j.id, source = URL(fileURLWithPath: j.sourcePath)
-        let ranges = batch.map { ($0, j.partRange($0), j.partURLs[$0]!) }
+        let ranges = batch.map { ($0, j.partRange($0)) }
         // Reserve the slots now so a second call doesn't queue the same parts.
-        for (n, _, _) in ranges { preparing.insert(n) }
+        preparing.formUnion(batch)
+        // Keep cutting for a while if the user leaves the app straight away.
+        let keepAlive = BackgroundTime("Preparing film")
         ioQueue.async { [weak self] in
-            var ready: [(Int, URL, URL)] = []
-            var failure: String?
+            var failed = false
             do {
                 let handle = try FileHandle(forReadingFrom: source)
                 defer { try? handle.close() }
-                for (n, range, url) in ranges {
+                for (n, range) in ranges {
                     let dest = Self.partFile(jobId, n)
-                    if !FileManager.default.fileExists(atPath: dest.path) {
+                    try autoreleasepool {
+                        let have = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? NSNumber)?.int64Value
+                        guard have != Int64(range.count) else { return }
                         try handle.seek(toOffset: UInt64(range.lowerBound))
-                        let data = handle.readData(ofLength: Int(range.count))
+                        let data = try handle.read(upToCount: range.count) ?? Data()
+                        guard data.count == range.count else { throw CocoaError(.fileReadCorruptFile) }
                         try data.write(to: dest, options: .atomic)
                     }
-                    ready.append((n, dest, url))
+                    // Each part starts sending as soon as it's cut.
+                    DispatchQueue.main.async { self?.send(part: n, file: dest, jobId: jobId) }
                 }
             } catch {
-                failure = "The video file couldn't be read. Pick it again."
+                failed = true
             }
             DispatchQueue.main.async {
-                guard let self else { return }
-                for (n, _, _) in ranges { self.preparing.remove(n) }
-                guard self.job?.id == jobId else { return }
-                if let failure { self.fail(failure); return }
-                for (n, file, url) in ready {
-                    var request = URLRequest(url: url)
-                    request.httpMethod = "PUT"
-                    let task = self.session.uploadTask(with: request, fromFile: file)
-                    task.taskDescription = "\(jobId):\(n)"
-                    self.inFlight[n] = task
-                    task.resume()
+                defer { keepAlive.end() }
+                guard let self, self.job?.id == jobId else { return }
+                self.preparing.subtract(batch)
+                // A full phone only stops the upload when nothing is left to send.
+                if failed && self.inFlight.isEmpty && self.job?.state == .uploading {
+                    self.fail("The video couldn't be read. Check that your iPhone has free space, then tap Try again.")
                 }
             }
         }
+    }
+
+    private func send(part n: Int, file: URL, jobId: String) {
+        guard let j = job, j.id == jobId else { return }
+        preparing.remove(n)
+        guard j.state == .uploading, j.completed[n] == nil, inFlight[n] == nil, let url = j.partURLs[n] else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        let task = session.uploadTask(with: request, fromFile: file)
+        task.taskDescription = "\(jobId):\(n)"
+        inFlight[n] = task
+        task.resume()
     }
 
     private func fail(_ message: String) {
@@ -311,18 +348,25 @@ final class UploadManager: NSObject, ObservableObject {
     /// Re-signs the parts that haven't uploaded yet, then queues them again.
     @MainActor
     private func refreshPartLinks() async {
-        guard var j = job, j.state == .uploading else { return }
+        guard var j = job, j.state == .uploading, !isRefreshingLinks else { return }
+        isRefreshingLinks = true
+        defer { isRefreshingLinks = false }
         let missing = (1...j.totalParts).filter { j.completed[$0] == nil }
         guard !missing.isEmpty else { enqueueParts(); return }
         do {
             let fresh = try await APIClient.resignParts(key: j.key, uploadId: j.uploadId, partNumbers: missing)
+            // Parts may have finished while the new links were on their way.
+            guard let now = job, now.id == j.id, now.state == .uploading else { return }
+            j = now
             for (n, url) in fresh { j.partURLs[n] = url }
             j.urlsIssuedAt = Date()
             j.retries = [:]
             job = j
             save()
-            for t in inFlight.values { t.cancel() }
+            let old = inFlight.values
             inFlight = [:]; inFlightBytes = [:]
+            for t in old { t.cancel() }
+            reconnected = true
             enqueueParts()
         } catch {
             fail("The upload link expired and couldn't be refreshed. Check your connection, then tap Try again.")
@@ -333,7 +377,11 @@ final class UploadManager: NSObject, ObservableObject {
 
     @MainActor
     private func finish() async {
-        guard var j = job, j.state != .done, let requested = j.requested else { return }
+        // Only once at a time, or the game would be submitted twice.
+        guard !isFinishing, var j = job, j.state != .done, let requested = j.requested else { return }
+        isFinishing = true
+        let keepAlive = BackgroundTime("Submitting game")
+        defer { isFinishing = false; keepAlive.end() }
         j.state = .finishing
         job = j
         save()
@@ -369,6 +417,19 @@ final class UploadManager: NSObject, ObservableObject {
     }
 }
 
+/// Asks iOS for a little more running time when the app is left mid-step. Use on the main thread.
+private final class BackgroundTime {
+    private var id: UIBackgroundTaskIdentifier = .invalid
+    init(_ name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [self] in end() }
+    }
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 extension Notification.Name {
     static let filmUploadFinished = Notification.Name("netrix.filmUploadFinished")
 }
@@ -383,8 +444,9 @@ extension UploadManager: URLSessionTaskDelegate, URLSessionDataDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let n = partNumber(of: task), var j = job else { return }
-        inFlight[n] = nil
-        inFlightBytes[n] = nil
+        // A replaced task (its link was refreshed) must not clear the one that took its place.
+        let isCurrent = inFlight[n] == nil || inFlight[n]?.taskIdentifier == task.taskIdentifier
+        if isCurrent { inFlight[n] = nil; inFlightBytes[n] = nil }
         let http = task.response as? HTTPURLResponse
         if error == nil, let http, (200..<300).contains(http.statusCode),
            let etag = http.value(forHTTPHeaderField: "ETag") {
@@ -396,7 +458,9 @@ extension UploadManager: URLSessionTaskDelegate, URLSessionDataDelegate {
             enqueueParts()
             return
         }
-        if (error as? URLError)?.code == .cancelled, j.state != .uploading { return }
+        guard isCurrent, j.state == .uploading else { return }
+        // Cancelled by iOS (the app was force-quit): just queue it again.
+        if (error as? URLError)?.code == .cancelled { enqueueParts(); return }
         // 403 from storage = the part link expired: get fresh links and carry on.
         if http?.statusCode == 403 {
             Task { await refreshPartLinks() }
@@ -414,6 +478,9 @@ extension UploadManager: URLSessionTaskDelegate, URLSessionDataDelegate {
     }
 
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        // Everything that finished while the app was closed is recorded now; queue the rest.
+        reconnected = true
+        enqueueParts()
         let handler = backgroundCompletionHandler
         backgroundCompletionHandler = nil
         handler?()
